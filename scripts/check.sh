@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-for f in scripts/*.sh scripts/tests/*.sh scripts/e2e/*.py; do
+for f in scripts/*.sh scripts/*.py scripts/tests/*.sh scripts/e2e/*.py; do
   case "$f" in
     *.sh) bash -n "$f" ;;
     *.py) python3 -m py_compile "$f" ;;

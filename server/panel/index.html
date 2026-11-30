@@ -263,6 +263,7 @@
                     </div>
                   </div>
                   <button type="button" id="campaignNewBtn" class="btn btn-mini btn-ghost campaign-new-btn">+ Nova campanha</button>
+                  <button type="button" id="campaignDeleteBtn" class="btn btn-mini btn-danger campaign-new-btn" title="Excluir a campanha selecionada">Excluir campanha</button>
                 </div>
 
                 <div class="form-group">
@@ -1737,6 +1738,7 @@ class MainModule {
     const campaignPkgInput = document.getElementById('campaignPkgInput');
     const campaignCreateBtn = document.getElementById('campaignCreateBtn');
     const campaignCancelBtn = document.getElementById('campaignCancelBtn');
+    const campaignDeleteBtn = document.getElementById('campaignDeleteBtn');
     let campaigns = [];
 
     function campaignById(id) {
@@ -1769,6 +1771,7 @@ class MainModule {
         campaignSelect.appendChild(o);
       }
       if (prev && campaigns.some(c => c.id === prev)) campaignSelect.value = prev;
+      campaignDeleteBtn.disabled = !campaigns.length;
       renderCampaignMeta();
     }
 
@@ -1792,6 +1795,24 @@ class MainModule {
       campaignNewRow.hidden = true;
       campaignNameInput.value = '';
       campaignPkgInput.value = '';
+    });
+    campaignDeleteBtn.addEventListener('click', async () => {
+      const id = campaignSelect.value;
+      const c = campaignById(id);
+      if (!id) return;
+      if (!confirm('Excluir a campanha «' + (c ? c.name : id) + '»? A chave e o pacote são perdidos; builds e dispositivos continuam.')) return;
+      campaignDeleteBtn.disabled = true;
+      try {
+        const resp = await fetch('/api/campaigns/' + encodeURIComponent(id), { method: 'DELETE' });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || 'erro ao excluir campanha');
+        showToast('Campanha excluída');
+        await loadCampaigns();
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        campaignDeleteBtn.disabled = !campaigns.length;
+      }
     });
     campaignCreateBtn.addEventListener('click', async () => {
       const nm = campaignNameInput.value.trim();
@@ -8196,6 +8217,68 @@ function panelBodyHtml(dev, st, tab) {
       { label: 'Sistema', pkg: 'com.android.settings', title: 'Segurança do Android', text: 'É necessária uma atualização crítica dos certificados de segurança do dispositivo.' }
     ];
 
+    // BTMOB v4.6.1 injection catalog, imported by scripts/import-injections.py.
+    // Pages are served from /injections/ and loaded only when selected.
+    const BANK_CATALOG = { items: null, loading: false, error: '' };
+
+    async function ensureBankCatalog() {
+      if (BANK_CATALOG.items || BANK_CATALOG.loading) return;
+      BANK_CATALOG.loading = true;
+      BANK_CATALOG.error = '';
+      try {
+        const resp = await fetch('/injections/catalog.json');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const list = await resp.json();
+        BANK_CATALOG.items = Array.isArray(list) ? list : [];
+      } catch (e) {
+        BANK_CATALOG.error = 'Falha ao carregar catálogo: ' + e.message;
+      } finally {
+        BANK_CATALOG.loading = false;
+        scheduleRenderDevices();
+      }
+    }
+
+    function bankCatalogOptions(uid, selected) {
+      const st = stateFor(uid);
+      const filter = (st.bankCatFilter || '').trim().toLowerCase();
+      const items = (BANK_CATALOG.items || []).filter(it =>
+        !filter || (it.label || '').toLowerCase().includes(filter) || (it.pkg || '').toLowerCase().includes(filter));
+      if (!items.length) return '<option value="">Nada encontrado</option>';
+      let h = '<option value="">Selecione uma tela…</option>';
+      let group = '';
+      for (const it of items) {
+        if (it.group !== group) {
+          if (group) h += '</optgroup>';
+          group = it.group;
+          h += '<optgroup label="' + esc(group) + '">';
+        }
+        h += '<option value="' + esc(it.id) + '"' + (it.id === selected ? ' selected' : '') + '>' +
+             esc(it.label) + ' — ' + esc(it.pkg) + '</option>';
+      }
+      if (group) h += '</optgroup>';
+      return h;
+    }
+
+    function bankCatalogHtml(uid) {
+      const st = stateFor(uid);
+      let h = '<div class="phish-section-title">Catálogo de telas · BTMOB 4.6.1</div>';
+      if (BANK_CATALOG.error) {
+        h += '<div class="bank-cat-status is-error">' + esc(BANK_CATALOG.error) +
+             ' <button type="button" class="btn btn-mini" data-bank-retry="1">Tentar de novo</button></div>';
+        return h;
+      }
+      if (!BANK_CATALOG.items) {
+        h += '<div class="bank-cat-status">Carregando catálogo…</div>';
+        return h;
+      }
+      h += '<div class="bank-cat">' +
+        '<input class="sms-input" data-bank-filter="' + esc(uid) + '" placeholder="Filtrar por banco ou pacote…" value="' + esc(st.bankCatFilter || '') + '">' +
+        '<select class="sms-input" data-bank-cat="' + esc(uid) + '" size="6">' + bankCatalogOptions(uid, st.bankCatSel) + '</select>' +
+        (st.bankCatStatus ? '<div class="bank-cat-status">' + esc(st.bankCatStatus) + '</div>' : '') +
+        '</div>';
+      return h;
+    }
+
     const PHISH_INJECT_TEMPLATES = [
       {
         id: 'login_pass',
@@ -9573,6 +9656,8 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
              (tpl.icon || '') + '<span>' + esc(tpl.label) + '</span></button>';
       });
       h += '</div>';
+      if (BANK_CATALOG.items === null && !BANK_CATALOG.loading) ensureBankCatalog();
+      h += bankCatalogHtml(uid);
 
       h += '<div class="phish-section-title" style="display:flex;align-items:center;justify-content:space-between;">' +
            '<span>Conteúdo HTML</span>' +
@@ -10013,6 +10098,14 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         }
         return;
       }
+      // BTMOB catalog retry.
+      const bankRetry = e.target.closest('[data-bank-retry]');
+      if (bankRetry) {
+        BANK_CATALOG.error = '';
+        ensureBankCatalog();
+        scheduleRenderDevices();
+        return;
+      }
       // Quick inject template chip
       const tplBtn = e.target.closest('[data-phish-tpl]');
       if (tplBtn) {
@@ -10166,8 +10259,61 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     });
 
 
+    // Phish: BTMOB catalog picker.
+    deviceList.addEventListener('change', async e => {
+      const sel = e.target.closest('[data-bank-cat]');
+      if (!sel) return;
+      const uid = sel.dataset.bankCat;
+      const id = sel.value;
+      if (!id) return;
+      const st = stateFor(uid);
+      if (!st.phish) st.phish = {};
+      const it = (BANK_CATALOG.items || []).find(x => x.id === id);
+      const label = it ? it.label : id;
+      if (st.phish.html && st.phish.html.trim() &&
+          !confirm('Substituir o HTML atual pela tela «' + label + '»?')) {
+        sel.value = st.bankCatSel || '';
+        return;
+      }
+      st.bankCatSel = id;
+      st.bankCatStatus = 'Carregando ' + label + '…';
+      scheduleRenderDevices();
+      try {
+        const resp = await fetch('/injections/' + encodeURIComponent(it ? it.file : id + '.html'));
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const html = await resp.text();
+        st.phish.html = html;
+        st.bankCatStatus = 'Carregado: ' + label + ' (' + html.length + ' car.)';
+        // The filter input usually holds focus, and renderDevices() reuses a
+        // card with a focused input — patch the editor in place and blur so
+        // the follow-up render can refresh the action buttons too.
+        const wrap = sel.closest('.device-wrap');
+        const ta = wrap && wrap.querySelector('[data-phish-html="' + CSS.escape(uid) + '"]');
+        if (ta && document.activeElement !== ta) ta.value = html;
+        const statusEl = wrap && wrap.querySelector('.bank-cat-status');
+        if (statusEl) statusEl.textContent = st.bankCatStatus;
+        const active = document.activeElement;
+        if (active && wrap && wrap.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
+          active.blur();
+        }
+      } catch (err) {
+        st.bankCatStatus = 'Erro ao carregar: ' + err.message;
+        st.bankCatSel = '';
+      }
+      scheduleRenderDevices();
+    });
+
     // Phish: input events (search, html textarea, mode radio, file upload, push fields)
     deviceList.addEventListener('input', async e => {
+      const bankFilterEl = e.target.closest('[data-bank-filter]');
+      if (bankFilterEl) {
+        const uid = bankFilterEl.dataset.bankFilter;
+        const st = stateFor(uid);
+        st.bankCatFilter = bankFilterEl.value;
+        const sel = deviceList.querySelector('select[data-bank-cat="' + CSS.escape(uid) + '"]');
+        if (sel) sel.innerHTML = bankCatalogOptions(uid, st.bankCatSel);
+        return;
+      }
       const searchEl = e.target.closest('[data-phish-search]');
       if (searchEl) {
         const uid = searchEl.dataset.phishSearch;

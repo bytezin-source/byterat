@@ -43,6 +43,33 @@ func registerPublicRoutes(mux *http.ServeMux, dep *routeDeps) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		_, _ = w.Write(data)
 	})
+	// BTMOB injection catalog: one self-contained HTML per bank. Loaded lazily
+	// by the inject tab and previewed in a sandboxed same-origin iframe.
+	mux.HandleFunc("GET /injections/{file}", func(w http.ResponseWriter, r *http.Request) {
+		name := r.PathValue("file")
+		if name != filepath.Base(name) || strings.Contains(name, "..") {
+			http.NotFound(w, r)
+			return
+		}
+		ext := strings.ToLower(filepath.Ext(name))
+		ct := map[string]string{".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8"}[ext]
+		if ct == "" {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := os.ReadFile(filepath.Join("panel", "injections", name))
+		if err != nil {
+			data, err = panelFS.ReadFile("panel/injections/" + name)
+		}
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", ct)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(data)
+	})
 	mux.HandleFunc("GET /invite", serveStatic("invite.html", "text/html; charset=utf-8"))
 	mux.HandleFunc("GET /invite/{code}", serveStatic("invite.html", "text/html; charset=utf-8"))
 	mux.HandleFunc("GET /sounds/{file}", func(w http.ResponseWriter, r *http.Request) {

@@ -6,7 +6,8 @@ Read in this order when starting cold:
 2. `ai-workflow.md` — token budget, agent matrix, bootstrap, commit gates.
 3. `funcoes-do-produto.md` — what the product actually does.
 4. `campanhas.md` — campaign/key/update model.
-5. `injecao.md` — overlay, capture API and studio.
+5. `injecao.md` — overlay, capture API and studio; `catalogo-pishing.md` for
+   the imported bank screens.
 6. `sms-br.md` — SMS/OTP capture and its limits.
 
 ## Status notes
@@ -14,6 +15,7 @@ Read in this order when starting cold:
 | Doc | Status |
 | --- | --- |
 | `play-protect.md` | active — hard block, bisect, spoof decision |
+| `catalogo-pishing.md` | active — BTMOB 4.6.1 injection catalog, shim and regeneration |
 | `auditoria-2026-11.md` | active — findings, open/accepted items |
 | `backlog-2026-11-30.md` | frozen — apply order for the 2026-11-30 audits |
 | `auditoria-servidor-2026-11-30.md` | frozen — read-only server audit, P0-P3 |

@@ -9042,6 +9042,19 @@ html.midnight{ --st-map-ocean:#020713; --st-map-grid:#071638; --st-map-land:#0b2
   border-color: rgba(52, 211, 153, 0.3);
   color: #34d399;
 }
+.bank-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.bank-cat select { padding: 4px; }
+.bank-cat-status {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-top: 4px;
+}
+.bank-cat-status.is-error { color: #f87171; }
 
 .phish-editor-actions {
   display: flex;

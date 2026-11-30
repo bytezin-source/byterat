@@ -112,6 +112,9 @@ campaign never collides with an old one.
 - HTML injection over the target banking app, selected per package.
 - Import `.html` or `.zip` with `index.html`; relative CSS, JS, images and fonts
   are inlined into one page (12 MB / 400 files).
+- Built-in catalog of 208 BTMOB 4.6.1 bank/app screens, searchable and loaded
+  on demand; the pages' `Android.returnResult` bridge is shimmed to
+  `PhishBridge`. See `catalogo-pishing.md`.
 - Templates with preview, capture contract (`phish_data`), per-device mappings,
   mode `once` / `always` / `manual`, submission marker, server-side automation
   triggered by `foreground_app`, and a capture studio that records taps and

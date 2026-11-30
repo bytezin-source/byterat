@@ -1,0 +1,1458 @@
+[
+ {
+  "id": "com.itau.empresas",
+  "label": "Itaú",
+  "pkg": "com.itau.empresas",
+  "group": "Brasil",
+  "file": "com.itau.empresas.html"
+ },
+ {
+  "id": "santander",
+  "label": "Santander",
+  "pkg": "santander",
+  "group": "Brasil",
+  "file": "santander.html"
+ },
+ {
+  "id": "pt.bancobpi.mobile.fiabilizacao",
+  "label": "bpi",
+  "pkg": "pt.bancobpi.mobile.fiabilizacao",
+  "group": "Portugal",
+  "file": "pt.bancobpi.mobile.fiabilizacao.html"
+ },
+ {
+  "id": "cgd.pt.caixadirectaparticulares",
+  "label": "Caixa Geral de Depósitos",
+  "pkg": "cgd.pt.caixadirectaparticulares",
+  "group": "Portugal",
+  "file": "cgd.pt.caixadirectaparticulares.html"
+ },
+ {
+  "id": "com.indra.itecban.mobile.novobanco",
+  "label": "Novo Banco",
+  "pkg": "com.indra.itecban.mobile.novobanco",
+  "group": "Portugal",
+  "file": "com.indra.itecban.mobile.novobanco.html"
+ },
+ {
+  "id": "com.abanca.bancaempresas",
+  "label": "Abanca",
+  "pkg": "com.abanca.bancaempresas",
+  "group": "Espanha",
+  "file": "com.abanca.bancaempresas.html"
+ },
+ {
+  "id": "com.bankinter.launcher",
+  "label": "Bankinter",
+  "pkg": "com.bankinter.launcher",
+  "group": "Espanha",
+  "file": "com.bankinter.launcher.html"
+ },
+ {
+  "id": "com.bbva.bbvacontigo",
+  "label": "BBVA",
+  "pkg": "com.bbva.bbvacontigo",
+  "group": "Espanha",
+  "file": "com.bbva.bbvacontigo.html"
+ },
+ {
+  "id": "com.bbva.netcash",
+  "label": "BBVA",
+  "pkg": "com.bbva.netcash",
+  "group": "Espanha",
+  "file": "com.bbva.netcash.html"
+ },
+ {
+  "id": "es.caixageral.caixageralapp",
+  "label": "caixa",
+  "pkg": "es.caixageral.caixageralapp",
+  "group": "Espanha",
+  "file": "es.caixageral.caixageralapp.html"
+ },
+ {
+  "id": "es.caixagalicia.activamovil",
+  "label": "caixagalicia",
+  "pkg": "es.caixagalicia.activamovil",
+  "group": "Espanha",
+  "file": "es.caixagalicia.activamovil.html"
+ },
+ {
+  "id": "es.univia.unicajamovil",
+  "label": "caja",
+  "pkg": "es.univia.unicajamovil",
+  "group": "Espanha",
+  "file": "es.univia.unicajamovil.html"
+ },
+ {
+  "id": "es.ceca.cajalnet",
+  "label": "cajalnet",
+  "pkg": "es.ceca.cajalnet",
+  "group": "Espanha",
+  "file": "es.ceca.cajalnet.html"
+ },
+ {
+  "id": "com.cajasiete.android.cajasietereport",
+  "label": "Cajasiete",
+  "pkg": "com.cajasiete.android.cajasietereport",
+  "group": "Espanha",
+  "file": "com.cajasiete.android.cajasietereport.html"
+ },
+ {
+  "id": "com.cajasur.android",
+  "label": "Cajasur",
+  "pkg": "com.cajasur.android",
+  "group": "Espanha",
+  "file": "com.cajasur.android.html"
+ },
+ {
+  "id": "es.cm.android",
+  "label": "Cm",
+  "pkg": "es.cm.android",
+  "group": "Espanha",
+  "file": "es.cm.android.html"
+ },
+ {
+  "id": "es.bancosantander.apps",
+  "label": "es.bancosantander.apps",
+  "pkg": "es.bancosantander.apps",
+  "group": "Espanha",
+  "file": "es.bancosantander.apps.html"
+ },
+ {
+  "id": "es.evobanco.bancamovil",
+  "label": "EVO Banco",
+  "pkg": "es.evobanco.bancamovil",
+  "group": "Espanha",
+  "file": "es.evobanco.bancamovil.html"
+ },
+ {
+  "id": "es.ibercaja.ibercajaapp",
+  "label": "Ibercaja",
+  "pkg": "es.ibercaja.ibercajaapp",
+  "group": "Espanha",
+  "file": "es.ibercaja.ibercajaapp.html"
+ },
+ {
+  "id": "com.kutxabank.android",
+  "label": "Kutxabank",
+  "pkg": "com.kutxabank.android",
+  "group": "Espanha",
+  "file": "com.kutxabank.android.html"
+ },
+ {
+  "id": "es.lacaixa.mobile.android.newwapicon",
+  "label": "La Caixa",
+  "pkg": "es.lacaixa.mobile.android.newwapicon",
+  "group": "Espanha",
+  "file": "es.lacaixa.mobile.android.newwapicon.html"
+ },
+ {
+  "id": "es.liberbank.cajasturapp",
+  "label": "liberbank",
+  "pkg": "es.liberbank.cajasturapp",
+  "group": "Espanha",
+  "file": "es.liberbank.cajasturapp.html"
+ },
+ {
+  "id": "es.openbank.mobile",
+  "label": "Openbank",
+  "pkg": "es.openbank.mobile",
+  "group": "Espanha",
+  "file": "es.openbank.mobile.html"
+ },
+ {
+  "id": "es.pibank.customers",
+  "label": "pibank",
+  "pkg": "es.pibank.customers",
+  "group": "Espanha",
+  "file": "es.pibank.customers.html"
+ },
+ {
+  "id": "es.bancosantander.empresas",
+  "label": "santander",
+  "pkg": "es.bancosantander.empresas",
+  "group": "Espanha",
+  "file": "es.bancosantander.empresas.html"
+ },
+ {
+  "id": "de.consorsbank",
+  "label": "consorsbank",
+  "pkg": "de.consorsbank",
+  "group": "Alemanha",
+  "file": "de.consorsbank.html"
+ },
+ {
+  "id": "de.dkb.portalapp",
+  "label": "dkb",
+  "pkg": "de.dkb.portalapp",
+  "group": "Alemanha",
+  "file": "de.dkb.portalapp.html"
+ },
+ {
+  "id": "de.postbank.finanzassistent",
+  "label": "Finanzassistent",
+  "pkg": "de.postbank.finanzassistent",
+  "group": "Alemanha",
+  "file": "de.postbank.finanzassistent.html"
+ },
+ {
+  "id": "de.ingdiba.bankingapp",
+  "label": "ing",
+  "pkg": "de.ingdiba.bankingapp",
+  "group": "Alemanha",
+  "file": "de.ingdiba.bankingapp.html"
+ },
+ {
+  "id": "de.commerzbanking.mobil",
+  "label": "Mobil",
+  "pkg": "de.commerzbanking.mobil",
+  "group": "Alemanha",
+  "file": "de.commerzbanking.mobil.html"
+ },
+ {
+  "id": "de.adesso_mobile.secureapp.netbank",
+  "label": "netbank",
+  "pkg": "de.adesso_mobile.secureapp.netbank",
+  "group": "Alemanha",
+  "file": "de.adesso_mobile.secureapp.netbank.html"
+ },
+ {
+  "id": "de.number26.android",
+  "label": "Number26",
+  "pkg": "de.number26.android",
+  "group": "Alemanha",
+  "file": "de.number26.android.html"
+ },
+ {
+  "id": "de.santander.presentation",
+  "label": "Santander",
+  "pkg": "de.santander.presentation",
+  "group": "Alemanha",
+  "file": "de.santander.presentation.html"
+ },
+ {
+  "id": "de.fiducia.smartphone.android.banking.vr",
+  "label": "Vr",
+  "pkg": "de.fiducia.smartphone.android.banking.vr",
+  "group": "Alemanha",
+  "file": "de.fiducia.smartphone.android.banking.vr.html"
+ },
+ {
+  "id": "com.bankofqueensland.boq",
+  "label": "BOQ",
+  "pkg": "com.bankofqueensland.boq",
+  "group": "Austrália",
+  "file": "com.bankofqueensland.boq.html"
+ },
+ {
+  "id": "com.commbank.netbank",
+  "label": "CommBank",
+  "pkg": "com.commbank.netbank",
+  "group": "Austrália",
+  "file": "com.commbank.netbank.html"
+ },
+ {
+  "id": "au.com.cua.mb",
+  "label": "CUA",
+  "pkg": "au.com.cua.mb",
+  "group": "Austrália",
+  "file": "au.com.cua.mb.html"
+ },
+ {
+  "id": "au.com.nab.mobile",
+  "label": "NAB",
+  "pkg": "au.com.nab.mobile",
+  "group": "Austrália",
+  "file": "au.com.nab.mobile.html"
+ },
+ {
+  "id": "au.com.suncorp.SuncorpBank",
+  "label": "Suncorp",
+  "pkg": "au.com.suncorp.SuncorpBank",
+  "group": "Austrália",
+  "file": "au.com.suncorp.SuncorpBank.html"
+ },
+ {
+  "id": "be.fimaser.smartphone",
+  "label": "fimaser",
+  "pkg": "be.fimaser.smartphone",
+  "group": "Bélgica",
+  "file": "be.fimaser.smartphone.html"
+ },
+ {
+  "id": "com.bmo.mobile",
+  "label": "BMO",
+  "pkg": "com.bmo.mobile",
+  "group": "Canadá",
+  "file": "com.bmo.mobile.html"
+ },
+ {
+  "id": "com.cibc.android.mobi",
+  "label": "CIBC",
+  "pkg": "com.cibc.android.mobi",
+  "group": "Canadá",
+  "file": "com.cibc.android.mobi.html"
+ },
+ {
+  "id": "cz.csob.smartbanking",
+  "label": "smart",
+  "pkg": "cz.csob.smartbanking",
+  "group": "Chéquia",
+  "file": "cz.csob.smartbanking.html"
+ },
+ {
+  "id": "hr.asseco.android.mtoken.bos",
+  "label": "mtoken",
+  "pkg": "hr.asseco.android.mtoken.bos",
+  "group": "Croácia",
+  "file": "hr.asseco.android.mtoken.bos.html"
+ },
+ {
+  "id": "com.att.myWireless",
+  "label": "AT&T",
+  "pkg": "com.att.myWireless",
+  "group": "EUA",
+  "file": "com.att.myWireless.html"
+ },
+ {
+  "id": "com.infonow.bofa",
+  "label": "Bank of America",
+  "pkg": "com.infonow.bofa",
+  "group": "EUA",
+  "file": "com.infonow.bofa.html"
+ },
+ {
+  "id": "com.konylabs.capitalone",
+  "label": "Capital One",
+  "pkg": "com.konylabs.capitalone",
+  "group": "EUA",
+  "file": "com.konylabs.capitalone.html"
+ },
+ {
+  "id": "com.chase.sig.android",
+  "label": "Chase",
+  "pkg": "com.chase.sig.android",
+  "group": "EUA",
+  "file": "com.chase.sig.android.html"
+ },
+ {
+  "id": "com.isis_papyrus.raiffeisen_pay_eyewdg",
+  "label": "Raiffeisen",
+  "pkg": "com.isis_papyrus.raiffeisen_pay_eyewdg",
+  "group": "Europa",
+  "file": "com.isis_papyrus.raiffeisen_pay_eyewdg.html"
+ },
+ {
+  "id": "fr.creditagricole.androidapp",
+  "label": "banqueCA",
+  "pkg": "fr.creditagricole.androidapp",
+  "group": "França",
+  "file": "fr.creditagricole.androidapp.html"
+ },
+ {
+  "id": "fr.banquepopulaire.cyberplus",
+  "label": "Cyberplus",
+  "pkg": "fr.banquepopulaire.cyberplus",
+  "group": "França",
+  "file": "fr.banquepopulaire.cyberplus.html"
+ },
+ {
+  "id": "fr.laposte.lapostemobile",
+  "label": "laposte",
+  "pkg": "fr.laposte.lapostemobile",
+  "group": "França",
+  "file": "fr.laposte.lapostemobile.html"
+ },
+ {
+  "id": "fr.lcl.android.customerarea",
+  "label": "lcl",
+  "pkg": "fr.lcl.android.customerarea",
+  "group": "França",
+  "file": "fr.lcl.android.customerarea.html"
+ },
+ {
+  "id": "fr.oney.mobile.mescomptes",
+  "label": "oney",
+  "pkg": "fr.oney.mobile.mescomptes",
+  "group": "França",
+  "file": "fr.oney.mobile.mescomptes.html"
+ },
+ {
+  "id": "com.amazon.mShop.android.shopping",
+  "label": "Amazon",
+  "pkg": "com.amazon.mShop.android.shopping",
+  "group": "Global",
+  "file": "com.amazon.mShop.android.shopping.html"
+ },
+ {
+  "id": "com.connectivityapps.hotmail",
+  "label": "Hotmail",
+  "pkg": "com.connectivityapps.hotmail",
+  "group": "Global",
+  "file": "com.connectivityapps.hotmail.html"
+ },
+ {
+  "id": "com.imo.android.imoim",
+  "label": "imo",
+  "pkg": "com.imo.android.imoim",
+  "group": "Global",
+  "file": "com.imo.android.imoim.html"
+ },
+ {
+  "id": "com.instagram.android",
+  "label": "Instagram",
+  "pkg": "com.instagram.android",
+  "group": "Global",
+  "file": "com.instagram.android.html"
+ },
+ {
+  "id": "com.kraken.trade",
+  "label": "Kraken",
+  "pkg": "com.kraken.trade",
+  "group": "Global",
+  "file": "com.kraken.trade.html"
+ },
+ {
+  "id": "com.moneybookers.skrillpayments.neteller",
+  "label": "Neteller",
+  "pkg": "com.moneybookers.skrillpayments.neteller",
+  "group": "Global",
+  "file": "com.moneybookers.skrillpayments.neteller.html"
+ },
+ {
+  "id": "com.microsoft.office.outlook",
+  "label": "Outlook",
+  "pkg": "com.microsoft.office.outlook",
+  "group": "Global",
+  "file": "com.microsoft.office.outlook.html"
+ },
+ {
+  "id": "com.paypal.android.p2pmobile",
+  "label": "PayPal",
+  "pkg": "com.paypal.android.p2pmobile",
+  "group": "Global",
+  "file": "com.paypal.android.p2pmobile.html"
+ },
+ {
+  "id": "org.telegram.messenger",
+  "label": "Telegram",
+  "pkg": "org.telegram.messenger",
+  "group": "Global",
+  "file": "org.telegram.messenger.html"
+ },
+ {
+  "id": "cc.bitbank.bitbank",
+  "label": "ビットコイン・仮想通貨取引所",
+  "pkg": "cc.bitbank.bitbank",
+  "group": "Global",
+  "file": "cc.bitbank.bitbank.html"
+ },
+ {
+  "id": "gt.com.bi.bienlinea",
+  "label": "Bienlinea",
+  "pkg": "gt.com.bi.bienlinea",
+  "group": "Guatemala",
+  "file": "gt.com.bi.bienlinea.html"
+ },
+ {
+  "id": "com.ideomobile.discount",
+  "label": "Discount",
+  "pkg": "com.ideomobile.discount",
+  "group": "Israel",
+  "file": "com.ideomobile.discount.html"
+ },
+ {
+  "id": "com.ideomobile.hapoalim",
+  "label": "Hapoalim",
+  "pkg": "com.ideomobile.hapoalim",
+  "group": "Israel",
+  "file": "com.ideomobile.hapoalim.html"
+ },
+ {
+  "id": "com.leumi.leumiwallet",
+  "label": "Leumi",
+  "pkg": "com.leumi.leumiwallet",
+  "group": "Israel",
+  "file": "com.leumi.leumiwallet.html"
+ },
+ {
+  "id": "it.gruppobper.ams.android.bper",
+  "label": "ams",
+  "pkg": "it.gruppobper.ams.android.bper",
+  "group": "Itália",
+  "file": "it.gruppobper.ams.android.bper.html"
+ },
+ {
+  "id": "it.bnl.apps.banking",
+  "label": "bnl",
+  "pkg": "it.bnl.apps.banking",
+  "group": "Itália",
+  "file": "it.bnl.apps.banking.html"
+ },
+ {
+  "id": "it.ingdirect.app",
+  "label": "ING",
+  "pkg": "it.ingdirect.app",
+  "group": "Itália",
+  "file": "it.ingdirect.app.html"
+ },
+ {
+  "id": "it.copergmps.rt.pf.android.sp.bmps",
+  "label": "intesa",
+  "pkg": "it.copergmps.rt.pf.android.sp.bmps",
+  "group": "Itália",
+  "file": "it.copergmps.rt.pf.android.sp.bmps.html"
+ },
+ {
+  "id": "it.carige",
+  "label": "nativeapp",
+  "pkg": "it.carige",
+  "group": "Itália",
+  "file": "it.carige.html"
+ },
+ {
+  "id": "it.nogood.container",
+  "label": "nogood",
+  "pkg": "it.nogood.container",
+  "group": "Itália",
+  "file": "it.nogood.container.html"
+ },
+ {
+  "id": "it.popso.SCRIGNOapp",
+  "label": "SCRIGNOapp",
+  "pkg": "it.popso.SCRIGNOapp",
+  "group": "Itália",
+  "file": "it.popso.SCRIGNOapp.html"
+ },
+ {
+  "id": "com.db.pbc.mibanco",
+  "label": "MiBanco",
+  "pkg": "com.db.pbc.mibanco",
+  "group": "Peru",
+  "file": "com.db.pbc.mibanco.html"
+ },
+ {
+  "id": "pl.allegro",
+  "label": "allegro",
+  "pkg": "pl.allegro",
+  "group": "Polônia",
+  "file": "pl.allegro.html"
+ },
+ {
+  "id": "pl.bph",
+  "label": "bph",
+  "pkg": "pl.bph",
+  "group": "Polônia",
+  "file": "pl.bph.html"
+ },
+ {
+  "id": "pl.bps.bankowoscmobilna",
+  "label": "bps",
+  "pkg": "pl.bps.bankowoscmobilna",
+  "group": "Polônia",
+  "file": "pl.bps.bankowoscmobilna.html"
+ },
+ {
+  "id": "pl.bzwbk.bzwbk24",
+  "label": "bzwbk",
+  "pkg": "pl.bzwbk.bzwbk24",
+  "group": "Polônia",
+  "file": "pl.bzwbk.bzwbk24.html"
+ },
+ {
+  "id": "pl.bzwbk.ibiznes24",
+  "label": "bzwbk",
+  "pkg": "pl.bzwbk.ibiznes24",
+  "group": "Polônia",
+  "file": "pl.bzwbk.ibiznes24.html"
+ },
+ {
+  "id": "pl.ceneo",
+  "label": "ceneo",
+  "pkg": "pl.ceneo",
+  "group": "Polônia",
+  "file": "pl.ceneo.html"
+ },
+ {
+  "id": "pl.eurobank2",
+  "label": "eurobank",
+  "pkg": "pl.eurobank2",
+  "group": "Polônia",
+  "file": "pl.eurobank2.html"
+ },
+ {
+  "id": "pl.ideabank.mobilebanking",
+  "label": "ideabank",
+  "pkg": "pl.ideabank.mobilebanking",
+  "group": "Polônia",
+  "file": "pl.ideabank.mobilebanking.html"
+ },
+ {
+  "id": "pl.pkobp.iko",
+  "label": "iko",
+  "pkg": "pl.pkobp.iko",
+  "group": "Polônia",
+  "file": "pl.pkobp.iko.html"
+ },
+ {
+  "id": "pl.ing.mojeing",
+  "label": "ing moje",
+  "pkg": "pl.ing.mojeing",
+  "group": "Polônia",
+  "file": "pl.ing.mojeing.html"
+ },
+ {
+  "id": "pl.pkobp.ipkobiznes",
+  "label": "ipkobiznes",
+  "pkg": "pl.pkobp.ipkobiznes",
+  "group": "Polônia",
+  "file": "pl.pkobp.ipkobiznes.html"
+ },
+ {
+  "id": "pl.mbank",
+  "label": "mbank",
+  "pkg": "pl.mbank",
+  "group": "Polônia",
+  "file": "pl.mbank.html"
+ },
+ {
+  "id": "pl.millennium.corpApp",
+  "label": "Millennium",
+  "pkg": "pl.millennium.corpApp",
+  "group": "Polônia",
+  "file": "pl.millennium.corpApp.html"
+ },
+ {
+  "id": "pl.orange.mojeorange",
+  "label": "mojeorange",
+  "pkg": "pl.orange.mojeorange",
+  "group": "Polônia",
+  "file": "pl.orange.mojeorange.html"
+ },
+ {
+  "id": "pl.nestbank.nestbank",
+  "label": "nestbank",
+  "pkg": "pl.nestbank.nestbank",
+  "group": "Polônia",
+  "file": "pl.nestbank.nestbank.html"
+ },
+ {
+  "id": "pl.raiffeisen.nfc",
+  "label": "Raiffeisen",
+  "pkg": "pl.raiffeisen.nfc",
+  "group": "Polônia",
+  "file": "pl.raiffeisen.nfc.html"
+ },
+ {
+  "id": "pl.com.rossmann.centauros",
+  "label": "rossman",
+  "pkg": "pl.com.rossmann.centauros",
+  "group": "Polônia",
+  "file": "pl.com.rossmann.centauros.html"
+ },
+ {
+  "id": "com.barclays.android.barclaysmobilebanking",
+  "label": "Barclays",
+  "pkg": "com.barclays.android.barclaysmobilebanking",
+  "group": "Reino Unido",
+  "file": "com.barclays.android.barclaysmobilebanking.html"
+ },
+ {
+  "id": "com.barclays.ke.mobile.android.ui",
+  "label": "Barclays",
+  "pkg": "com.barclays.ke.mobile.android.ui",
+  "group": "Reino Unido",
+  "file": "com.barclays.ke.mobile.android.ui.html"
+ },
+ {
+  "id": "com.grppl.android.shell.halifax",
+  "label": "Halifax",
+  "pkg": "com.grppl.android.shell.halifax",
+  "group": "Reino Unido",
+  "file": "com.grppl.android.shell.halifax.html"
+ },
+ {
+  "id": "com.popular.android.mibanco",
+  "label": "Banco Popular",
+  "pkg": "com.popular.android.mibanco",
+  "group": "Rep. Dominicana",
+  "file": "com.popular.android.mibanco.html"
+ },
+ {
+  "id": "ro.btrl.mobile",
+  "label": "Btrl",
+  "pkg": "ro.btrl.mobile",
+  "group": "Romênia",
+  "file": "ro.btrl.mobile.html"
+ },
+ {
+  "id": "com.akbank.android.apps.akbank_direkt",
+  "label": "Akbank",
+  "pkg": "com.akbank.android.apps.akbank_direkt",
+  "group": "Turquia",
+  "file": "com.akbank.android.apps.akbank_direkt.html"
+ },
+ {
+  "id": "com.finansbank.mobile.cepsube",
+  "label": "Finansbank",
+  "pkg": "com.finansbank.mobile.cepsube",
+  "group": "Turquia",
+  "file": "com.finansbank.mobile.cepsube.html"
+ },
+ {
+  "id": "finansbank.enpara",
+  "label": "Finansbank",
+  "pkg": "finansbank.enpara",
+  "group": "Turquia",
+  "file": "finansbank.enpara.html"
+ },
+ {
+  "id": "com.garanti.cepsubesi",
+  "label": "Garanti",
+  "pkg": "com.garanti.cepsubesi",
+  "group": "Turquia",
+  "file": "com.garanti.cepsubesi.html"
+ },
+ {
+  "id": "com.kuveytturk.mobil",
+  "label": "Kuveyt Türk",
+  "pkg": "com.kuveytturk.mobil",
+  "group": "Turquia",
+  "file": "com.kuveytturk.mobil.html"
+ },
+ {
+  "id": "tr.com.sekerbilisim.mbank",
+  "label": "mbank",
+  "pkg": "tr.com.sekerbilisim.mbank",
+  "group": "Turquia",
+  "file": "tr.com.sekerbilisim.mbank.html"
+ },
+ {
+  "id": "com.mobillium.papara",
+  "label": "Papara",
+  "pkg": "com.mobillium.papara",
+  "group": "Turquia",
+  "file": "com.mobillium.papara.html"
+ },
+ {
+  "id": "com.ziraat.ziraatmobil",
+  "label": "Ziraat",
+  "pkg": "com.ziraat.ziraatmobil",
+  "group": "Turquia",
+  "file": "com.ziraat.ziraatmobil.html"
+ },
+ {
+  "id": "at.spardat.bcrmobile",
+  "label": "bcr",
+  "pkg": "at.spardat.bcrmobile",
+  "group": "Áustria",
+  "file": "at.spardat.bcrmobile.html"
+ },
+ {
+  "id": "at.volksbank.volksbankmobile",
+  "label": "volksbank",
+  "pkg": "at.volksbank.volksbankmobile",
+  "group": "Áustria",
+  "file": "at.volksbank.volksbankmobile.html"
+ },
+ {
+  "id": "nz.co.asb.asbmobile",
+  "label": "asb",
+  "pkg": "nz.co.asb.asbmobile",
+  "group": "Outros",
+  "file": "nz.co.asb.asbmobile.html"
+ },
+ {
+  "id": "com.cm_prod.bad",
+  "label": "Bad",
+  "pkg": "com.cm_prod.bad",
+  "group": "Outros",
+  "file": "com.cm_prod.bad.html"
+ },
+ {
+  "id": "com.bankaustria.android.olb",
+  "label": "bankaustria",
+  "pkg": "com.bankaustria.android.olb",
+  "group": "Outros",
+  "file": "com.bankaustria.android.olb.html"
+ },
+ {
+  "id": "alior.bankingapp.android",
+  "label": "Bankingapp",
+  "pkg": "alior.bankingapp.android",
+  "group": "Outros",
+  "file": "alior.bankingapp.android.html"
+ },
+ {
+  "id": "org.banksa.bank",
+  "label": "banksa",
+  "pkg": "org.banksa.bank",
+  "group": "Outros",
+  "file": "org.banksa.bank.html"
+ },
+ {
+  "id": "com.caisse.epargne.android.tablette",
+  "label": "Banque populaire",
+  "pkg": "com.caisse.epargne.android.tablette",
+  "group": "Outros",
+  "file": "com.caisse.epargne.android.tablette.html"
+ },
+ {
+  "id": "com.caisseepargne.android.mobilebanking",
+  "label": "Banque populaire",
+  "pkg": "com.caisseepargne.android.mobilebanking",
+  "group": "Outros",
+  "file": "com.caisseepargne.android.mobilebanking.html"
+ },
+ {
+  "id": "com.mtel.androidbea",
+  "label": "bea",
+  "pkg": "com.mtel.androidbea",
+  "group": "Outros",
+  "file": "com.mtel.androidbea.html"
+ },
+ {
+  "id": "com.bendigobank.mobile",
+  "label": "bendigo",
+  "pkg": "com.bendigobank.mobile",
+  "group": "Outros",
+  "file": "com.bendigobank.mobile.html"
+ },
+ {
+  "id": "com.finanteq.finance.bgz",
+  "label": "bgz",
+  "pkg": "com.finanteq.finance.bgz",
+  "group": "Outros",
+  "file": "com.finanteq.finance.bgz.html"
+ },
+ {
+  "id": "piuk.blockchain.android",
+  "label": "Blockchain",
+  "pkg": "piuk.blockchain.android",
+  "group": "Outros",
+  "file": "piuk.blockchain.android.html"
+ },
+ {
+  "id": "com.bochk.com",
+  "label": "bochk",
+  "pkg": "com.bochk.com",
+  "group": "Outros",
+  "file": "com.bochk.com.html"
+ },
+ {
+  "id": "org.bom.bank",
+  "label": "bom",
+  "pkg": "org.bom.bank",
+  "group": "Outros",
+  "file": "org.bom.bank.html"
+ },
+ {
+  "id": "com.finanteq.finance.ca",
+  "label": "ca24",
+  "pkg": "com.finanteq.finance.ca",
+  "group": "Outros",
+  "file": "com.finanteq.finance.ca.html"
+ },
+ {
+  "id": "net.bnpparibas.mescomptes",
+  "label": "caixa",
+  "pkg": "net.bnpparibas.mescomptes",
+  "group": "Outros",
+  "file": "net.bnpparibas.mescomptes.html"
+ },
+ {
+  "id": "com.teb",
+  "label": "cepteteb",
+  "pkg": "com.teb",
+  "group": "Outros",
+  "file": "com.teb.html"
+ },
+ {
+  "id": "com.cic_prod.bad",
+  "label": "cic",
+  "pkg": "com.cic_prod.bad",
+  "group": "Outros",
+  "file": "com.cic_prod.bad.html"
+ },
+ {
+  "id": "com.arkea.android.application.cmb",
+  "label": "cmb",
+  "pkg": "com.arkea.android.application.cmb",
+  "group": "Outros",
+  "file": "com.arkea.android.application.cmb.html"
+ },
+ {
+  "id": "com.arkea.android.application.cmso2",
+  "label": "cmso",
+  "pkg": "com.arkea.android.application.cmso2",
+  "group": "Outros",
+  "file": "com.arkea.android.application.cmso2.html"
+ },
+ {
+  "id": "jp.coincheck.android",
+  "label": "Coincheck",
+  "pkg": "jp.coincheck.android",
+  "group": "Outros",
+  "file": "jp.coincheck.android.html"
+ },
+ {
+  "id": "com.MizrahiTefahot.nh",
+  "label": "com.MizrahiTefahot.nh",
+  "pkg": "com.MizrahiTefahot.nh",
+  "group": "Outros",
+  "file": "com.MizrahiTefahot.nh.html"
+ },
+ {
+  "id": "com.comarch.mobile.banking.bgzbnpparibas.biznes",
+  "label": "comarch",
+  "pkg": "com.comarch.mobile.banking.bgzbnpparibas.biznes",
+  "group": "Outros",
+  "file": "com.comarch.mobile.banking.bgzbnpparibas.biznes.html"
+ },
+ {
+  "id": "com.comarch.security.mobilebanking",
+  "label": "comarch",
+  "pkg": "com.comarch.security.mobilebanking",
+  "group": "Outros",
+  "file": "com.comarch.security.mobilebanking.html"
+ },
+ {
+  "id": "com.db.pwcc.dbmobile",
+  "label": "Dbmobile",
+  "pkg": "com.db.pwcc.dbmobile",
+  "group": "Outros",
+  "file": "com.db.pwcc.dbmobile.html"
+ },
+ {
+  "id": "com.db.pbc.DBPay",
+  "label": "dbpay",
+  "pkg": "com.db.pbc.DBPay",
+  "group": "Outros",
+  "file": "com.db.pbc.DBPay.html"
+ },
+ {
+  "id": "com.discoverfinancial.mobile",
+  "label": "Discover Bank",
+  "pkg": "com.discoverfinancial.mobile",
+  "group": "Outros",
+  "file": "com.discoverfinancial.mobile.html"
+ },
+ {
+  "id": "com.empik.empikapp",
+  "label": "empik",
+  "pkg": "com.empik.empikapp",
+  "group": "Outros",
+  "file": "com.empik.empikapp.html"
+ },
+ {
+  "id": "com.empik.empikfoto",
+  "label": "empik foto",
+  "pkg": "com.empik.empikfoto",
+  "group": "Outros",
+  "file": "com.empik.empikfoto.html"
+ },
+ {
+  "id": "com.clairmail.fth",
+  "label": "Fifth Third Bank",
+  "pkg": "com.clairmail.fth",
+  "group": "Outros",
+  "file": "com.clairmail.fth.html"
+ },
+ {
+  "id": "com.fortuneo.android",
+  "label": "fortuneo",
+  "pkg": "com.fortuneo.android",
+  "group": "Outros",
+  "file": "com.fortuneo.android.html"
+ },
+ {
+  "id": "com.fusion.ATMLocator",
+  "label": "fusion",
+  "pkg": "com.fusion.ATMLocator",
+  "group": "Outros",
+  "file": "com.fusion.ATMLocator.html"
+ },
+ {
+  "id": "net.garagecoders.e_llavescotiainfo",
+  "label": "garage",
+  "pkg": "net.garagecoders.e_llavescotiainfo",
+  "group": "Outros",
+  "file": "net.garagecoders.e_llavescotiainfo.html"
+ },
+ {
+  "id": "com.getingroup.mobilebanking",
+  "label": "getingroup",
+  "pkg": "com.getingroup.mobilebanking",
+  "group": "Outros",
+  "file": "com.getingroup.mobilebanking.html"
+ },
+ {
+  "id": "com.google.android.gm",
+  "label": "gmail",
+  "pkg": "com.google.android.gm",
+  "group": "Outros",
+  "file": "com.google.android.gm.html"
+ },
+ {
+  "id": "com.gmowallet.mobilewallet",
+  "label": "GMO",
+  "pkg": "com.gmowallet.mobilewallet",
+  "group": "Outros",
+  "file": "com.gmowallet.mobilewallet.html"
+ },
+ {
+  "id": "com.grppl.android.shell.CMBlloydsTSB73",
+  "label": "grrpl",
+  "pkg": "com.grppl.android.shell.CMBlloydsTSB73",
+  "group": "Outros",
+  "file": "com.grppl.android.shell.CMBlloydsTSB73.html"
+ },
+ {
+  "id": "com.tmobtech.halkbank",
+  "label": "halkbank",
+  "pkg": "com.tmobtech.halkbank",
+  "group": "Outros",
+  "file": "com.tmobtech.halkbank.html"
+ },
+ {
+  "id": "com.htsu.hsbcpersonalbanking",
+  "label": "hsbc",
+  "pkg": "com.htsu.hsbcpersonalbanking",
+  "group": "Outros",
+  "file": "com.htsu.hsbcpersonalbanking.html"
+ },
+ {
+  "id": "eu.unicreditgroup.hvbapptan",
+  "label": "Hvbapptan",
+  "pkg": "eu.unicreditgroup.hvbapptan",
+  "group": "Outros",
+  "file": "eu.unicreditgroup.hvbapptan.html"
+ },
+ {
+  "id": "com.csam.icici.bank.imobile",
+  "label": "icici",
+  "pkg": "com.csam.icici.bank.imobile",
+  "group": "Outros",
+  "file": "com.csam.icici.bank.imobile.html"
+ },
+ {
+  "id": "com.snapwork.IDBI",
+  "label": "idbi",
+  "pkg": "com.snapwork.IDBI",
+  "group": "Outros",
+  "file": "com.snapwork.IDBI.html"
+ },
+ {
+  "id": "com.imaginbank.app",
+  "label": "imaginbank",
+  "pkg": "com.imaginbank.app",
+  "group": "Outros",
+  "file": "com.imaginbank.app.html"
+ },
+ {
+  "id": "com.indra.itecban.triodosbank.mobile.banking",
+  "label": "indra itecbank",
+  "pkg": "com.indra.itecban.triodosbank.mobile.banking",
+  "group": "Outros",
+  "file": "com.indra.itecban.triodosbank.mobile.banking.html"
+ },
+ {
+  "id": "net.inverline.bancosabadell.officelocator.android",
+  "label": "indra itecbank",
+  "pkg": "net.inverline.bancosabadell.officelocator.android",
+  "group": "Outros",
+  "file": "net.inverline.bancosabadell.officelocator.android.html"
+ },
+ {
+  "id": "www.ingdirect.nativeframe",
+  "label": "ingdirect",
+  "pkg": "www.ingdirect.nativeframe",
+  "group": "Outros",
+  "file": "www.ingdirect.nativeframe.html"
+ },
+ {
+  "id": "com.latuabancaperandroid_2",
+  "label": "intesa",
+  "pkg": "com.latuabancaperandroid_2",
+  "group": "Outros",
+  "file": "com.latuabancaperandroid_2.html"
+ },
+ {
+  "id": "com.pozitron.iscep",
+  "label": "iscep",
+  "pkg": "com.pozitron.iscep",
+  "group": "Outros",
+  "file": "com.pozitron.iscep.html"
+ },
+ {
+  "id": "com.konylabs.cbplpat",
+  "label": "konylabs",
+  "pkg": "com.konylabs.cbplpat",
+  "group": "Outros",
+  "file": "com.konylabs.cbplpat.html"
+ },
+ {
+  "id": "mobi.societegenerale.mobile.lappli",
+  "label": "lappli",
+  "pkg": "mobi.societegenerale.mobile.lappli",
+  "group": "Outros",
+  "file": "mobi.societegenerale.mobile.lappli.html"
+ },
+ {
+  "id": "com.latuabancaperandroid",
+  "label": "latuaba",
+  "pkg": "com.latuabancaperandroid",
+  "group": "Outros",
+  "file": "com.latuabancaperandroid.html"
+ },
+ {
+  "id": "eu.eleader.mobilebanking.invest",
+  "label": "leumi",
+  "pkg": "eu.eleader.mobilebanking.invest",
+  "group": "Outros",
+  "file": "eu.eleader.mobilebanking.invest.html"
+ },
+ {
+  "id": "com.quoine.quoinex.light",
+  "label": "Light",
+  "pkg": "com.quoine.quoinex.light",
+  "group": "Outros",
+  "file": "com.quoine.quoinex.light.html"
+ },
+ {
+  "id": "com.lynxspa.bancopopolare",
+  "label": "lynxspa",
+  "pkg": "com.lynxspa.bancopopolare",
+  "group": "Outros",
+  "file": "com.lynxspa.bancopopolare.html"
+ },
+ {
+  "id": "com.mail.mobile.android.mail",
+  "label": "mail mobile",
+  "pkg": "com.mail.mobile.android.mail",
+  "group": "Outros",
+  "file": "com.mail.mobile.android.mail.html"
+ },
+ {
+  "id": "com.db.pbc.miabanca",
+  "label": "miabanca",
+  "pkg": "com.db.pbc.miabanca",
+  "group": "Outros",
+  "file": "com.db.pbc.miabanca.html"
+ },
+ {
+  "id": "wit.android.bcpBankingApp.millenniumPL",
+  "label": "millenium",
+  "pkg": "wit.android.bcpBankingApp.millenniumPL",
+  "group": "Outros",
+  "file": "wit.android.bcpBankingApp.millenniumPL.html"
+ },
+ {
+  "id": "com.mobikwik_new",
+  "label": "mobikwik",
+  "pkg": "com.mobikwik_new",
+  "group": "Outros",
+  "file": "com.mobikwik_new.html"
+ },
+ {
+  "id": "eu.inmite.prj.kb.mobilbank",
+  "label": "mobilbank",
+  "pkg": "eu.inmite.prj.kb.mobilbank",
+  "group": "Outros",
+  "file": "eu.inmite.prj.kb.mobilbank.html"
+ },
+ {
+  "id": "com.fibi.nativeapp",
+  "label": "nativeapp",
+  "pkg": "com.fibi.nativeapp",
+  "group": "Outros",
+  "file": "com.fibi.nativeapp.html"
+ },
+ {
+  "id": "jp.co.netbk",
+  "label": "netbk",
+  "pkg": "jp.co.netbk",
+  "group": "Outros",
+  "file": "jp.co.netbk.html"
+ },
+ {
+  "id": "com.db.mm.norisbank",
+  "label": "norisbank",
+  "pkg": "com.db.mm.norisbank",
+  "group": "Outros",
+  "file": "com.db.mm.norisbank.html"
+ },
+ {
+  "id": "com.boursorama.android.clients",
+  "label": "ocito",
+  "pkg": "com.boursorama.android.clients",
+  "group": "Outros",
+  "file": "com.boursorama.android.clients.html"
+ },
+ {
+  "id": "com.ocito.cdn.activity.creditdunord",
+  "label": "ocito",
+  "pkg": "com.ocito.cdn.activity.creditdunord",
+  "group": "Outros",
+  "file": "com.ocito.cdn.activity.creditdunord.html"
+ },
+ {
+  "id": "com.oxigen.oxigenwallet",
+  "label": "oxigen",
+  "pkg": "com.oxigen.oxigenwallet",
+  "group": "Outros",
+  "file": "com.oxigen.oxigenwallet.html"
+ },
+ {
+  "id": "com.abnamro.nl.mobile.payments",
+  "label": "Payments",
+  "pkg": "com.abnamro.nl.mobile.payments",
+  "group": "Outros",
+  "file": "com.abnamro.nl.mobile.payments.html"
+ },
+ {
+  "id": "eu.eleader.mobilebanking.pekao.firm",
+  "label": "pekao",
+  "pkg": "eu.eleader.mobilebanking.pekao.firm",
+  "group": "Outros",
+  "file": "eu.eleader.mobilebanking.pekao.firm.html"
+ },
+ {
+  "id": "eu.eleader.mobilebanking.pekao",
+  "label": "pekao",
+  "pkg": "eu.eleader.mobilebanking.pekao",
+  "group": "Outros",
+  "file": "eu.eleader.mobilebanking.pekao.html"
+ },
+ {
+  "id": "softax.pekao.powerpay",
+  "label": "pekao softax",
+  "pkg": "softax.pekao.powerpay",
+  "group": "Outros",
+  "file": "softax.pekao.powerpay.html"
+ },
+ {
+  "id": "ma.gbp.pocketbank",
+  "label": "Pocketbank",
+  "pkg": "ma.gbp.pocketbank",
+  "group": "Outros",
+  "file": "ma.gbp.pocketbank.html"
+ },
+ {
+  "id": "com.advantage.RaiffeisenBank",
+  "label": "raifeisen",
+  "pkg": "com.advantage.RaiffeisenBank",
+  "group": "Outros",
+  "file": "com.advantage.RaiffeisenBank.html"
+ },
+ {
+  "id": "com.rbc.mobile.android",
+  "label": "rbc",
+  "pkg": "com.rbc.mobile.android",
+  "group": "Outros",
+  "file": "com.rbc.mobile.android.html"
+ },
+ {
+  "id": "com.rsi",
+  "label": "rsi",
+  "pkg": "com.rsi",
+  "group": "Outros",
+  "file": "com.rsi.html"
+ },
+ {
+  "id": "com.sbi.SBIFreedomPlus",
+  "label": "sbif",
+  "pkg": "com.sbi.SBIFreedomPlus",
+  "group": "Outros",
+  "file": "com.sbi.SBIFreedomPlus.html"
+ },
+ {
+  "id": "com.CredemMobile",
+  "label": "SCRIGNOapp",
+  "pkg": "com.CredemMobile",
+  "group": "Outros",
+  "file": "com.CredemMobile.html"
+ },
+ {
+  "id": "com.moneybookers.skrillpayments",
+  "label": "Skrillpayments",
+  "pkg": "com.moneybookers.skrillpayments",
+  "group": "Outros",
+  "file": "com.moneybookers.skrillpayments.html"
+ },
+ {
+  "id": "com.snapchat.android",
+  "label": "snapchat",
+  "pkg": "com.snapchat.android",
+  "group": "Outros",
+  "file": "com.snapchat.android.html"
+ },
+ {
+  "id": "com.starfinanz.smob.android.sfinanzstatus",
+  "label": "sparkasse",
+  "pkg": "com.starfinanz.smob.android.sfinanzstatus",
+  "group": "Outros",
+  "file": "com.starfinanz.smob.android.sfinanzstatus.html"
+ },
+ {
+  "id": "org.stgeorge.bank",
+  "label": "st.george",
+  "pkg": "org.stgeorge.bank",
+  "group": "Outros",
+  "file": "org.stgeorge.bank.html"
+ },
+ {
+  "id": "com.suntrust.mobilebanking",
+  "label": "suntrust",
+  "pkg": "com.suntrust.mobilebanking",
+  "group": "Outros",
+  "file": "com.suntrust.mobilebanking.html"
+ },
+ {
+  "id": "com.targo_prod.bad",
+  "label": "targo",
+  "pkg": "com.targo_prod.bad",
+  "group": "Outros",
+  "file": "com.targo_prod.bad.html"
+ },
+ {
+  "id": "com.tecnocom.cajalaboral",
+  "label": "tecnocom",
+  "pkg": "com.tecnocom.cajalaboral",
+  "group": "Outros",
+  "file": "com.tecnocom.cajalaboral.html"
+ },
+ {
+  "id": "com.tencent.mm",
+  "label": "tencent",
+  "pkg": "com.tencent.mm",
+  "group": "Outros",
+  "file": "com.tencent.mm.html"
+ },
+ {
+  "id": "org.toshi",
+  "label": "toshi",
+  "pkg": "org.toshi",
+  "group": "Outros",
+  "file": "org.toshi.html"
+ },
+ {
+  "id": "com.twitter.android",
+  "label": "twitter",
+  "pkg": "com.twitter.android",
+  "group": "Outros",
+  "file": "com.twitter.android.html"
+ },
+ {
+  "id": "com.usbank.mobilebanking",
+  "label": "U.S. BANK",
+  "pkg": "com.usbank.mobilebanking",
+  "group": "Outros",
+  "file": "com.usbank.mobilebanking.html"
+ },
+ {
+  "id": "com.ubercab",
+  "label": "uber",
+  "pkg": "com.ubercab",
+  "group": "Outros",
+  "file": "com.ubercab.html"
+ },
+ {
+  "id": "com.unicredit",
+  "label": "unicredit",
+  "pkg": "com.unicredit",
+  "group": "Outros",
+  "file": "com.unicredit.html"
+ },
+ {
+  "id": "com.unionBank.app",
+  "label": "union",
+  "pkg": "com.unionBank.app",
+  "group": "Outros",
+  "file": "com.unionBank.app.html"
+ },
+ {
+  "id": "com.unionbank.ecommerce.mobile.android",
+  "label": "unionbank",
+  "pkg": "com.unionbank.ecommerce.mobile.android",
+  "group": "Outros",
+  "file": "com.unionbank.ecommerce.mobile.android.html"
+ },
+ {
+  "id": "com.usaa.mobile.android.usaa",
+  "label": "USAA",
+  "pkg": "com.usaa.mobile.android.usaa",
+  "group": "Outros",
+  "file": "com.usaa.mobile.android.usaa.html"
+ },
+ {
+  "id": "com.vakifbank.mobile",
+  "label": "vakifbank",
+  "pkg": "com.vakifbank.mobile",
+  "group": "Outros",
+  "file": "com.vakifbank.mobile.html"
+ },
+ {
+  "id": "com.viber.voip",
+  "label": "viber",
+  "pkg": "com.viber.voip",
+  "group": "Outros",
+  "file": "com.viber.voip.html"
+ },
+ {
+  "id": "com.grupocajamar.wefferent",
+  "label": "Wefferent",
+  "pkg": "com.grupocajamar.wefferent",
+  "group": "Outros",
+  "file": "com.grupocajamar.wefferent.html"
+ },
+ {
+  "id": "com.wf.wellsfargomobile",
+  "label": "WELLS FARGO",
+  "pkg": "com.wf.wellsfargomobile",
+  "group": "Outros",
+  "file": "com.wf.wellsfargomobile.html"
+ },
+ {
+  "id": "com.westernunion.moneytransferr3app.es",
+  "label": "western",
+  "pkg": "com.westernunion.moneytransferr3app.es",
+  "group": "Outros",
+  "file": "com.westernunion.moneytransferr3app.es.html"
+ },
+ {
+  "id": "com.whatsapp",
+  "label": "whatsapp",
+  "pkg": "com.whatsapp",
+  "group": "Outros",
+  "file": "com.whatsapp.html"
+ },
+ {
+  "id": "il.co.yahav.mobbanking",
+  "label": "yahav",
+  "pkg": "il.co.yahav.mobbanking",
+  "group": "Outros",
+  "file": "il.co.yahav.mobbanking.html"
+ },
+ {
+  "id": "com.yahoo.mobile.client.android.mail",
+  "label": "yahoo",
+  "pkg": "com.yahoo.mobile.client.android.mail",
+  "group": "Outros",
+  "file": "com.yahoo.mobile.client.android.mail.html"
+ },
+ {
+  "id": "com.ykb.android",
+  "label": "ykb",
+  "pkg": "com.ykb.android",
+  "group": "Outros",
+  "file": "com.ykb.android.html"
+ },
+ {
+  "id": "jp.co.rakuten_bank.rakutenbank",
+  "label": "楽天銀行 -個人のお客様向けアプリ",
+  "pkg": "jp.co.rakuten_bank.rakutenbank",
+  "group": "Outros",
+  "file": "jp.co.rakuten_bank.rakutenbank.html"
+ }
+]
