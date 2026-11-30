@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.bytrat.core.R
+import com.bytrat.core.cleanPkg
 import org.json.JSONObject
 
 /**
@@ -36,14 +37,14 @@ class PhishActivity : Activity(), PhishHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_phish)
-        pkg = intent.getStringExtra(EXTRA_PKG) ?: ""
+        pkg = cleanPkg(intent.getStringExtra(EXTRA_PKG))
         findViewById<View>(R.id.closeButton).setOnClickListener { dismiss() }
         loadContent()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        pkg = intent.getStringExtra(EXTRA_PKG) ?: pkg
+        pkg = cleanPkg(intent.getStringExtra(EXTRA_PKG)).ifEmpty { pkg }
         loadContent()
     }
 

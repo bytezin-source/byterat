@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var btnAction: Button
 
     private var bgPhase = BgPhase.BATTERY
+    private var openPermissions = false
 
     private val roleLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -114,6 +115,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Boolean-only extra from the push/recovery path: any app can start this
+        // exported launcher activity, so nothing else is read. Only a fresh
+        // instance may auto-advance the permission flow.
+        openPermissions = savedInstanceState == null &&
+            intent?.getBooleanExtra("open_permissions", false) == true
         setContentView(R.layout.activity_main)
 
         status = findViewById(R.id.status)
@@ -199,8 +205,9 @@ class MainActivity : ComponentActivity() {
         try { SyncService.start(this) } catch (_: Exception) {}
         checkRemotePermRequest()
         refreshUi()
-        if (intent?.getBooleanExtra("open_permissions", false) == true) {
-            intent.removeExtra("open_permissions")
+        if (openPermissions) {
+            openPermissions = false
+            intent?.removeExtra("open_permissions")
             Handler(Looper.getMainLooper()).postDelayed({
                 if (!isFinishing && !isDestroyed) onAction()
             }, 400)

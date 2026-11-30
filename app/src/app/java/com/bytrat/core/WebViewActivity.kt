@@ -52,9 +52,9 @@ class WebViewActivity : ComponentActivity() {
             webView.reload()
         }
 
-        val url = intent.getStringExtra(EXTRA_URL)
-            ?: BuildConfig.WEBVIEW_URL.takeIf { it.isNotBlank() }
-        if (url.isNullOrBlank() || !isHttp(url)) {
+        val url = cleanUrl(intent.getStringExtra(EXTRA_URL))
+            ?: cleanUrl(BuildConfig.WEBVIEW_URL)
+        if (url == null) {
             finish()
             return
         }
@@ -175,11 +175,6 @@ class WebViewActivity : ComponentActivity() {
         } else {
             webView.loadUrl(url)
         }
-    }
-
-    private fun isHttp(url: String): Boolean {
-        val scheme = runCatching { Uri.parse(url).scheme?.lowercase() }.getOrNull()
-        return scheme == "http" || scheme == "https"
     }
 
     /** Opens non-web schemes in the matching app; falls back to the browser. */
