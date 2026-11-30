@@ -13,14 +13,21 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func newAuditHub() *Hub {
+// newAuditHub isolates the cwd: NewHub reads/writes data/ on the package dir,
+// so without a temp dir a test run would overwrite the live roster.
+func newAuditHub(t *testing.T) *Hub {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("data", 0o700); err != nil {
+		t.Fatal(err)
+	}
 	return NewHub(nil, nil, nil, nil, nil, nil, nil, NewDebugStore(), nil, nil)
 }
 
 // P1-2: a device that exists only in remoteDevices (Redis peer) has no local
 // roster entry; DELETE /api/keylog must not dereference a nil Device.
 func TestDeleteKeylogRemoteDevice(t *testing.T) {
-	h := newAuditHub()
+	h := newAuditHub(t)
 	h.remoteDevices["remote-1"] = &Device{Uid: "remote-1"}
 
 	req := httptest.NewRequest(http.MethodDelete, "/api/keylog?uid=remote-1", nil)
@@ -62,11 +69,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 // P1-1: unique unauthenticated hellos must stop growing the roster at the cap
 // and evict the oldest offline device first.
 func TestRosterCapEvictsOldestOffline(t *testing.T) {
-	t.Chdir(t.TempDir())
-	if err := os.Mkdir("data", 0o700); err != nil {
-		t.Fatal(err)
-	}
-	h := newAuditHub()
+	h := newAuditHub(t)
 	h.maxDevices = 5
 	srv := httptest.NewServer(http.HandlerFunc(h.ServeDevice))
 	defer srv.Close()
@@ -149,7 +152,7 @@ func TestRosterCapEvictsOldestOffline(t *testing.T) {
 
 // P1-3: a UI socket that stops reading must be removed after the pong deadline.
 func TestUIWebSocketReapedOnPongTimeout(t *testing.T) {
-	h := newAuditHub()
+	h := newAuditHub(t)
 	h.uiReadTimeout = 80 * time.Millisecond
 	h.uiPingInterval = 20 * time.Millisecond
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
