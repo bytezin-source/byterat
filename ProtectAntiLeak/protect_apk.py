@@ -1405,6 +1405,14 @@ def spoof_zip_local_headers(src: Path, dst: Path) -> dict[str, object]:
     the archive. Must run after zipalign/long-name bomb and before signing;
     zipalign rewrites the file and drops the trailing records.
 
+    Play Protect warning: its verifier trusts the *local* headers and fails the
+    install session with INSTALL_FAILED_VERIFICATION_FAILURE ("Harmful app
+    blocked") when this spoof is active. The loader still installs after the
+    user dismisses the dialog, but the default funnel breaks. server/builder.go
+    therefore passes --no-zip-header-spoof while zipHeaderSpoofEnabled is false.
+    Re-enable only after a verifier-safe variant is validated; see
+    docs/play-protect.md for the bisect and the exact failure.
+
     Local header layout (30 bytes + name + extra). Bit 3 is left as the
     central flag has it: apksigner rejects a descriptor-presence mismatch.
       0 sig, 4 version, 6 flags, 8 method, 14 crc, 18 csize, 22 usize,

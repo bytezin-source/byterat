@@ -38,6 +38,25 @@ var defaultAvatarPNG []byte
 //go:embed assets/default_avatar_mono.png
 var defaultAvatarMonoPNG []byte
 
+// zipHeaderSpoofEnabled controls ProtectAntiLeak's ZIP local-header spoof.
+//
+// The spoof rewrites the local headers of AndroidManifest.xml, resources.arsc
+// and classes.dex (fake ENCRYPTED flag + invalid method 20425) while leaving the
+// central directory intact. It slows down static analysis, but Play Protect's
+// verifier reads the local headers and fails the install session with
+// INSTALL_FAILED_VERIFICATION_FAILURE ("Harmful app blocked"). Keep it off
+// until a verifier-safe variant is proven; flip this to true to re-enable.
+// Diagnosis and bisect: docs/play-protect.md.
+const zipHeaderSpoofEnabled = false
+
+// zipHeaderSpoofArgs returns the ProtectAntiLeak flags for the current policy.
+func zipHeaderSpoofArgs() []string {
+	if zipHeaderSpoofEnabled {
+		return nil
+	}
+	return []string{"--no-zip-header-spoof"}
+}
+
 type JobStatus string
 
 const (
@@ -450,8 +469,8 @@ func (b *Builder) build(j *Job) error {
 		"--keep-package",
 		"--no-reference",
 		"--dex-debug",
-		"--no-zip-header-spoof",
 	}
+	loaderProtectArgs = append(loaderProtectArgs, zipHeaderSpoofArgs()...)
 	if j.WeightMB > 0 {
 		weightBytes := j.WeightMB << 20
 		j.logf("    adicionando peso: %d MB de padding", j.WeightMB)
@@ -468,7 +487,8 @@ func (b *Builder) build(j *Job) error {
 
 	// Step 5: protect main.apk — keep the package: the loader opens main by package name.
 	j.logf("==> Etapa 5: protegendo main.apk")
-	if err := b.runCmd(j, "python", "ProtectAntiLeak/protect_apk.py",
+	mainProtectArgs := []string{
+		"ProtectAntiLeak/protect_apk.py",
 		"-i", mainApk,
 		"-o", filepath.Join(outDir, "main.apk"),
 		"--keystore", keyPath,
@@ -476,8 +496,10 @@ func (b *Builder) build(j *Job) error {
 		"--key-pass", campaign.KeyPass,
 		"--keep-package",
 		"--no-reference",
-		"--no-zip-header-spoof",
-		"--max-random-weight", strconv.Itoa(mrand.Intn(1<<20))); err != nil {
+		"--max-random-weight", strconv.Itoa(mrand.Intn(1 << 20)),
+	}
+	mainProtectArgs = append(mainProtectArgs, zipHeaderSpoofArgs()...)
+	if err := b.runCmd(j, "python", mainProtectArgs...); err != nil {
 		return fmt.Errorf("etapa 5: %w", err)
 	}
 
