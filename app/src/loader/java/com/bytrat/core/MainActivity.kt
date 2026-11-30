@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity() {
         private const val MAX_APK_BYTES = 200L shl 20
         // meta.json is tiny; cap it so a hostile mirror cannot stream forever.
         private const val MAX_META_BYTES = 256L * 1024
+        private const val KEY_PP_BLOCKED = "pp_blocked"
+        private const val KEY_PP_OPENED = "pp_opened"
     }
 
     private val mainPackage by lazy { NativeData.mainPackage() }
@@ -176,19 +178,17 @@ class MainActivity : ComponentActivity() {
                     )
                     val statusMessage = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
                     Log.w(TAG, "install failed status=$statusCode message=$statusMessage")
-                    val lower = statusMessage.lowercase()
-                    val blocked = statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED ||
-                        listOf(
-                            "verification", "not allowed", "play protect", "harmful", "blocked",
-                        ).any { lower.contains(it) }
-                    playProtectBlocked = blocked
+                    val playProtect = isPlayProtectFailure(statusCode, statusMessage)
+                    playProtectBlocked = playProtect
                     playProtectOpened = false
                     setStatus(
-                        if (blocked) {
-                            "O Play Protect bloqueou esta instalação. Abra o Play Protect, " +
-                                "pause a verificação e volte para instalar."
-                        } else {
-                            "Não foi possível instalar. Tente novamente."
+                        when {
+                            playProtect ->
+                                "O Play Protect bloqueou esta instalação. Abra o Play Protect, " +
+                                    "pause a verificação e volte para instalar."
+                            statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED ->
+                                "Instalação bloqueada pelo Android. Confira as permissões e tente de novo."
+                            else -> "Não foi possível instalar. Tente novamente."
                         }
                     )
                     refreshUi()
@@ -242,8 +242,22 @@ class MainActivity : ComponentActivity() {
 
         btnAction.setOnClickListener { onActionClicked() }
         if (updateMode) setStatus("Atualização disponível para esta campanha")
+        playProtectBlocked = savedInstanceState?.getBoolean(KEY_PP_BLOCKED) ?: false
+        playProtectOpened = savedInstanceState?.getBoolean(KEY_PP_OPENED) ?: false
+        if (playProtectBlocked) {
+            setStatus(
+                "O Play Protect bloqueou esta instalação. Abra o Play Protect, " +
+                    "pause a verificação e volte para instalar.",
+            )
+        }
         refreshUi()
         playEntrance()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_PP_BLOCKED, playProtectBlocked)
+        outState.putBoolean(KEY_PP_OPENED, playProtectOpened)
     }
 
     private fun playEntrance() {
@@ -413,15 +427,26 @@ class MainActivity : ComponentActivity() {
             phase != Phase.PERMISSIONS -> return
             playProtectBlocked -> {
                 if (!playProtectOpened) {
-                    playProtectOpened = true
-                    openPlayProtect()
+                    playProtectOpened = openPlayProtect()
+                    if (!playProtectOpened) {
+                        setStatus("Abra o Play Protect manualmente, pause a verificação e volte.")
+                    }
                     refreshUi()
                     return
                 }
                 playProtectBlocked = false
                 playProtectOpened = false
-                setStatus(if (apkFile.exists()) "Tentando instalar de novo…" else "Baixando de novo…")
-                if (apkFile.exists()) installViaSession() else startDownload()
+                if (!allGranted()) {
+                    setStatus("Confirme as permissões e tente de novo.")
+                    refreshUi()
+                    return
+                }
+                btnAction.isEnabled = false
+                if (apkFile.exists()) {
+                    installApk()
+                } else {
+                    startDownload()
+                }
             }
             allGranted() -> startDownload()
             !vpnGranted() -> vpnLauncher.launch(VpnService.prepare(this))
@@ -431,7 +456,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openPlayProtect() {
+    private fun openPlayProtect(): Boolean {
         val targets = listOf(
             Intent().setClassName(
                 "com.android.vending",
@@ -447,10 +472,11 @@ class MainActivity : ComponentActivity() {
             try {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(intent)
-                return
+                return true
             } catch (_: Exception) {
             }
         }
+        return false
     }
 
     private fun refreshUi() {

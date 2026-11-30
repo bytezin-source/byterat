@@ -45,7 +45,7 @@ Manifests, permissions and the DEX class set are identical between 191254 and
 ## Cause
 
 `spoof_zip_local_headers` rewrites the local headers of `AndroidManifest.xml`,
-`resources.arsc` and `classes.dex`: sets the fake-encrypted flag and an invalid
+`resources.arsc` and `classes*.dex`: sets the fake-encrypted flag and an invalid
 compression method (20425). The central directory stays valid, so Android’s
 installer can proceed once the user confirms — but Play Protect’s verifier
 reads the corrupted local headers and fails the session. The result is the

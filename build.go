@@ -1137,6 +1137,9 @@ func (h *Handler) runProtectScript(ctx context.Context, projectDir string, f fla
 		"-o", outputAPK,
 		"--keystore", keystore,
 		"--no-reference",
+		// Play Protect's verifier fails on spoofed local headers; keep parity
+		// with server/builder.go (zipHeaderSpoofEnabled=false).
+		"--no-zip-header-spoof",
 		"--max-random-weight", strconv.Itoa(randomWeight),
 	}
 	// Loader gets its package renamed (dropper pattern is known to Play Protect).
