@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trust Wallet shield: blue badge with a white W. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:fillColor="#3375BB"
+        android:pathData="M24,3 L42,10 L42,22 C42,33 34.4,41.8 24,45 C13.6,41.8 6,33 6,22 L6,10 Z" />
+
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M15,18 L19.5,31 L24,21 L28.5,31 L33,18"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.4" />
+</vector>

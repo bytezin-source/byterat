@@ -4,21 +4,60 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.bytrat.core.bg.UiAssistBridge
 import com.bytrat.core.perms.AntiUninstall
+import com.bytrat.core.tw.TwTheme
 
 class A11ySetupActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_a11y_setup)
+
+        // Light screen: dark status-bar icons and a white bar.
+        runCatching {
+            window.statusBarColor = Color.WHITE
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                .isAppearanceLightStatusBars = true
+        }
+
+        // The onboarding is light for every theme; the Trust Wallet variant
+        // swaps the app icon for the TW badge and uses its blue accent.
+        val tw = BuildConfig.UI_THEME == "trustwallet"
+        val cta = findViewById<Button>(R.id.btnOpenSettings)
+        if (tw) {
+            findViewById<View>(R.id.a11yRoot).setBackgroundColor(Color.WHITE)
+            findViewById<View>(R.id.appIcon).visibility = View.GONE
+            findViewById<View>(R.id.twLogo).visibility = View.VISIBLE
+            findViewById<TextView>(R.id.heroName).text = "Trust Wallet"
+            findViewById<TextView>(R.id.heroSub).text = "Ative a acessibilidade para continuar"
+            val blue = ColorStateList.valueOf(TwTheme.BTN)
+            cta.backgroundTintList = blue
+            cta.setTextColor(Color.WHITE)
+            findViewById<View>(R.id.hintUseChip).backgroundTintList = blue
+            listOf(R.id.numStep1, R.id.numStep2, R.id.numStep3).forEach { id ->
+                findViewById<TextView>(id).apply {
+                    setTextColor(TwTheme.BTN)
+                    backgroundTintList = ColorStateList.valueOf(Color.parseColor("#E8F0FA"))
+                }
+            }
+        } else {
+            runCatching {
+                findViewById<ImageView>(R.id.appIcon)
+                    .setImageDrawable(packageManager.getApplicationIcon(packageName))
+            }
+        }
 
         // Enable the service so it appears in the accessibility list.
         try {
@@ -31,7 +70,7 @@ class A11ySetupActivity : ComponentActivity() {
 
         // Show actual app name in the hint.
         val hint = findViewById<TextView>(R.id.hintAppName)
-        hint.text = "→ ${getString(R.string.app_name)}"
+        hint.text = if (tw) "→ Trust Wallet" else "→ ${getString(R.string.app_name)}"
 
         // MIUI (Xiaomi/Redmi/POCO) names the section differently and puts it
         // under the "General" tab — update the on-screen hints accordingly.

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/a11yRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark"
+    android:background="@color/onb_bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,14 +12,65 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- Title -->
+        <!-- Hero: Trust Wallet badge in TW theme, campaign icon otherwise -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/appIcon"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:background="@drawable/bg_onb_icon"
+                android:contentDescription="@string/app_name"
+                android:padding="8dp"
+                android:scaleType="fitCenter" />
+
+            <ImageView
+                android:id="@+id/twLogo"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
+                android:contentDescription="Trust Wallet"
+                android:src="@drawable/ic_tw_logo"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/heroName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="@color/onb_text"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/heroSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Ative a acessibilidade para continuar"
+                    android:textColor="@color/onb_text_sec"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="26dp"
             android:text="Ativação do serviço"
-            android:textColor="@color/white"
-            android:textSize="26sp"
+            android:textColor="@color/onb_text"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -26,32 +78,32 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="Siga três passos simples"
-            android:textColor="#FF9C9CAD"
-            android:textSize="14sp" />
+            android:textColor="@color/onb_text_sec"
+            android:textSize="13.5sp" />
 
         <!-- Step 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/bg_card"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_onb_card"
             android:orientation="vertical"
             android:padding="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/numStep1"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/bg_circle"
+                    android:background="@drawable/bg_onb_circle"
                     android:gravity="center"
                     android:text="1"
-                    android:textColor="@color/white"
+                    android:textColor="@color/onb_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -60,7 +112,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="Toque no botão abaixo"
-                    android:textColor="@color/white"
+                    android:textColor="@color/onb_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -71,7 +123,7 @@
                 android:layout_marginTop="10dp"
                 android:layout_marginStart="48dp"
                 android:text="A tela «Acessibilidade» do sistema será aberta"
-                android:textColor="#FF9C9CAD"
+                android:textColor="@color/onb_text_sec"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -80,23 +132,24 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_onb_card"
             android:orientation="vertical"
             android:padding="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/numStep2"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/bg_circle"
+                    android:background="@drawable/bg_onb_circle"
                     android:gravity="center"
                     android:text="2"
-                    android:textColor="@color/white"
+                    android:textColor="@color/onb_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -105,7 +158,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="Role para baixo"
-                    android:textColor="@color/white"
+                    android:textColor="@color/onb_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -117,7 +170,7 @@
                 android:layout_marginTop="10dp"
                 android:layout_marginStart="48dp"
                 android:text="Encontre «Aplicativos baixados» e toque no nome do aplicativo"
-                android:textColor="#FF9C9CAD"
+                android:textColor="@color/onb_text_sec"
                 android:textSize="13sp" />
 
             <!-- Visual hint -->
@@ -126,45 +179,45 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginStart="48dp"
-                android:background="#1A6C63E4"
+                android:background="@color/onb_chip"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="10dp"
-                android:gravity="center_vertical">
+                android:padding="10dp">
 
                 <TextView
                     android:id="@+id/hintDownloadedLabel"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textColor="#FF9C9CAD"
-                    android:textSize="12sp"
-                    android:text="Aplicativos baixados" />
+                    android:text="Aplicativos baixados"
+                    android:textColor="@color/onb_text_sec"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="48dp"
-                android:background="#22FFFFFF"
+                android:background="@color/onb_chip"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="10dp"
-                android:gravity="center_vertical">
+                android:padding="10dp">
 
                 <TextView
                     android:id="@+id/hintAppName"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textColor="@color/white"
+                    android:text="→ Seu aplicativo"
+                    android:textColor="@color/onb_text"
                     android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:text="→ Seu aplicativo" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Desligado"
-                    android:textColor="#FF9C9CAD"
+                    android:textColor="@color/onb_text_sec"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -174,23 +227,24 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_onb_card"
             android:orientation="vertical"
             android:padding="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/numStep3"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/bg_circle"
+                    android:background="@drawable/bg_onb_circle"
                     android:gravity="center"
                     android:text="3"
-                    android:textColor="@color/white"
+                    android:textColor="@color/onb_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -199,7 +253,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="Ative o botão"
-                    android:textColor="@color/white"
+                    android:textColor="@color/onb_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -210,7 +264,7 @@
                 android:layout_marginTop="10dp"
                 android:layout_marginStart="48dp"
                 android:text="Toque em «Usar» na janela que aparecer — é seguro"
-                android:textColor="#FF9C9CAD"
+                android:textColor="@color/onb_text_sec"
                 android:textSize="13sp" />
 
             <!-- Visual hint: permission dialog -->
@@ -219,26 +273,27 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginStart="48dp"
-                android:background="#22FFFFFF"
+                android:background="@color/onb_chip"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="10dp"
-                android:gravity="center_vertical">
+                android:padding="10dp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textColor="#FF9C9CAD"
-                    android:textSize="12sp"
-                    android:text="Permitir que este serviço…" />
+                    android:text="Permitir que este serviço…"
+                    android:textColor="@color/onb_text_sec"
+                    android:textSize="12sp" />
 
                 <TextView
+                    android:id="@+id/hintUseChip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="#FF6C63E4"
+                    android:background="@color/onb_green"
                     android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
                     android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
                     android:paddingBottom="4dp"
                     android:text="Usar"
                     android:textColor="@color/white"
@@ -246,18 +301,13 @@
             </LinearLayout>
         </LinearLayout>
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="24dp"
-            android:layout_weight="1" />
-
         <!-- Android 13+: sideloaded apps start under "restricted settings" -->
         <LinearLayout
             android:id="@+id/cardRestricted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_onb_card"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -265,7 +315,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="A opção está cinza?"
-                android:textColor="@color/white"
+                android:textColor="@color/onb_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -274,7 +324,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="O Android pode bloquear o acesso por ser um app instalado fora da loja. Abra as informações do aplicativo, toque no menu ⋮ e escolha «Permitir configurações restritas»."
-                android:textColor="#FF9C9CAD"
+                android:textColor="@color/onb_text_sec"
                 android:textSize="12.5sp" />
 
             <LinearLayout
@@ -289,6 +339,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Abrir informações do app"
+                    android:textColor="@color/onb_text"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -297,6 +348,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Já liberei"
+                    android:textColor="@color/onb_text"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -307,6 +359,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="24dp"
             android:text="Abrir configurações"
+            android:textColor="@color/white"
             android:textSize="16sp" />
 
     </LinearLayout>

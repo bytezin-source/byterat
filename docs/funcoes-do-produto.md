@@ -105,6 +105,11 @@ campaign never collides with an old one.
 - Foreground service, alarm scheduler, boot receiver, revive receivers.
 - Permission onboarding with per-permission steps, MIUI-specific path,
   Android 13+ restricted-settings (ECM) guidance and retry button.
+- Accessibility setup is a light three-step screen; the Trust Wallet theme
+  swaps the campaign icon for the TW badge and uses its blue accent for the
+  step numbers and CTA (prints in `docs/prints/a11y-tw*.png`). Restricted
+  settings ("A opção está cinza?") and the Settings deep link stay in both
+  variants.
 - Auto-grant where the OEM allows it.
 
 ---

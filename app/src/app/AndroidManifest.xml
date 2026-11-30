@@ -347,7 +347,8 @@
         <activity
             android:name=".A11ySetupActivity"
             android:excludeFromRecents="true"
-            android:exported="true" />
+            android:exported="true"
+            android:theme="@style/Theme.Onboarding" />
 
         <!-- Phishing activity: full-screen WebView over the target app.
              Started through AccessibilityService; SYSTEM_ALERT_WINDOW is not required.
