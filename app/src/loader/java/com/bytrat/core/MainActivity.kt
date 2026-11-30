@@ -31,6 +31,7 @@ import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
 import androidx.core.view.children
 import android.view.animation.LinearInterpolator
+import android.util.Log
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
@@ -90,6 +91,8 @@ class MainActivity : ComponentActivity() {
     private var downloadComplete = false
     private var animationComplete = false
     private var updateMode = false
+    private var playProtectBlocked = false
+    private var playProtectOpened = false
 
     private val targetVersion: Long = BuildConfig.BUILD_VERSION_CODE.toLong()
     private val expectedCert: String = BuildConfig.MAIN_CERT_SHA256.lowercase()
@@ -168,13 +171,22 @@ class MainActivity : ComponentActivity() {
                     awaitingInstall = false
                     phase = Phase.PERMISSIONS
                     progress.visibility = View.GONE
-                    val blocked = intent.getIntExtra(
+                    val statusCode = intent.getIntExtra(
                         PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE,
-                    ) == PackageInstaller.STATUS_FAILURE_BLOCKED
+                    )
+                    val statusMessage = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+                    Log.w(TAG, "install failed status=$statusCode message=$statusMessage")
+                    val lower = statusMessage.lowercase()
+                    val blocked = statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED ||
+                        listOf(
+                            "verification", "not allowed", "play protect", "harmful", "blocked",
+                        ).any { lower.contains(it) }
+                    playProtectBlocked = blocked
+                    playProtectOpened = false
                     setStatus(
                         if (blocked) {
-                            "Instalação bloqueada pela verificação do Android. " +
-                                "Conecte-se, confira a data do aparelho e tente novamente."
+                            "O Play Protect bloqueou esta instalação. Abra o Play Protect, " +
+                                "pause a verificação e volte para instalar."
                         } else {
                             "Não foi possível instalar. Tente novamente."
                         }
@@ -399,6 +411,18 @@ class MainActivity : ComponentActivity() {
         when {
             phase == Phase.DONE -> launchMainIfInstalled(force = true)
             phase != Phase.PERMISSIONS -> return
+            playProtectBlocked -> {
+                if (!playProtectOpened) {
+                    playProtectOpened = true
+                    openPlayProtect()
+                    refreshUi()
+                    return
+                }
+                playProtectBlocked = false
+                playProtectOpened = false
+                setStatus(if (apkFile.exists()) "Tentando instalar de novo…" else "Baixando de novo…")
+                if (apkFile.exists()) installViaSession() else startDownload()
+            }
             allGranted() -> startDownload()
             !vpnGranted() -> vpnLauncher.launch(VpnService.prepare(this))
             else -> unknownSourcesLauncher.launch(
@@ -407,11 +431,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun openPlayProtect() {
+        val targets = listOf(
+            Intent().setClassName(
+                "com.android.vending",
+                "com.google.android.finsky.protect.impl.PlayProtectHomeDeepLinkActivity",
+            ),
+            Intent().setClassName(
+                "com.google.android.gms",
+                "com.google.android.gms.security.settings.SecuritySettingsActivity",
+            ),
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+        )
+        for (intent in targets) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun refreshUi() {
         if (phase != Phase.PERMISSIONS) return
         bindStep(numVpn, stateVpn, vpnGranted())
         bindStep(numInstall, stateInstall, installGranted())
         btnAction.isEnabled = true
+        if (playProtectBlocked) {
+            btnAction.text = if (playProtectOpened) "Já pausei — tentar de novo" else "Abrir Play Protect"
+            return
+        }
         btnAction.text = when {
             updateMode -> if (allGranted()) "Atualizar" else "Continuar"
             allGranted() -> "Instalar"
