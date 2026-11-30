@@ -19,8 +19,9 @@ campos `unknown`, não é prova de nada.
 | `schema_version` | versão do contrato JSON; hoje `1` | que o produtor é confiável |
 | `commit` | `git rev-parse HEAD` no início da coleta | que o APK saiu desse commit; `unknown` = sem repositório legível |
 | `dirty` | `git status --porcelain` não estava vazio | quais arquivos mudaram nem o conteúdo deles |
-| `status_sha256` | hash da saída literal do `status` | conteúdo de arquivos não rastreados (só nomes/estado) |
-| `diff_sha256` | hash de `git diff --binary HEAD` (só rastreados) | arquivos novos não rastreados; o diff em si não vai no JSON |
+| `status_sha256` | hash da saída literal do `status`, já sem o contador de build | conteúdo de arquivos não rastreados (só nomes/estado) |
+| `generated_sha256` | hash das linhas escondidas do `status` (contador de campanha) | que o contador é o único arquivo gerado no futuro |
+| `diff_sha256` | hash de `git diff --binary HEAD` (só rastreados, sem o contador) | arquivos novos não rastreados; o diff em si não vai no JSON |
 | `protect_policy_sha256` | versão exata do `ProtectAntiLeak/protect_policy.py` | que o script rodou sem erros ou foi o único protetor |
 | `go_version` | runtime Go do servidor | versão do JDK, Android SDK ou Gradle |
 | `built_at` | instante UTC (RFC3339) da coleta | hora do início do Gradle |
@@ -34,6 +35,11 @@ lido com `unzip -p` (diretamente da central directory), sem extração.
 
 Qualquer fonte ilegível vira `unknown` e **não aborta o build**. `commit` e os
 hashes git também viram `unknown` quando o diretório não é repositório.
+
+O caminho `server/keys/*/campaign.json` é reescrito pelo próprio builder
+(contador de versão/build). Para não marcar toda árvore limpa como suja, as
+linhas dele saem do `status`/`diff` e vão para `generated_sha256`. Excluir um
+arquivo gerado novo dessa lista exige mudar `provenanceGeneratedPathspec`.
 
 ## Política de árvore suja
 

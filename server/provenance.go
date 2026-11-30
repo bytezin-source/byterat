@@ -27,6 +27,10 @@ const provenanceUnknown = "unknown"
 
 const provenanceGitTimeout = 10 * time.Second
 
+// provenanceGeneratedPathspec hides files the builder itself rewrites. The
+// campaign build counter would otherwise mark every clean tree dirty.
+const provenanceGeneratedPathspec = ":(exclude)server/keys/*/campaign.json"
+
 // BuildProvenance records what produced a build so an APK can be tied back to
 // a tree state. Hashes describe inputs and outputs; they are evidence for the
 // operator, not a signature.
@@ -35,6 +39,7 @@ type BuildProvenance struct {
 	Commit               string `json:"commit"`
 	Dirty                bool   `json:"dirty"`
 	StatusSHA256         string `json:"status_sha256"`
+	GeneratedSHA256      string `json:"generated_sha256"`
 	DiffSHA256           string `json:"diff_sha256"`
 	ProtectPolicySHA256  string `json:"protect_policy_sha256"`
 	GoVersion            string `json:"go_version"`
@@ -55,6 +60,7 @@ func collectProvenance(projectDir, outDir, versionCode, certSHA string) (BuildPr
 		SchemaVersion:        provenanceSchemaVersion,
 		Commit:               provenanceUnknown,
 		StatusSHA256:         provenanceUnknown,
+		GeneratedSHA256:      provenanceUnknown,
 		DiffSHA256:           provenanceUnknown,
 		ProtectPolicySHA256:  hashFileOrUnknown(filepath.Join(projectDir, "ProtectAntiLeak", "protect_policy.py")),
 		GoVersion:            runtime.Version(),
@@ -67,7 +73,7 @@ func collectProvenance(projectDir, outDir, versionCode, certSHA string) (BuildPr
 		CertSHA256:           certSHA,
 	}
 
-	prov.Commit, prov.Dirty, prov.StatusSHA256, prov.DiffSHA256 = collectGitState(projectDir)
+	prov.Commit, prov.Dirty, prov.StatusSHA256, prov.GeneratedSHA256, prov.DiffSHA256 = collectGitState(projectDir)
 
 	data, err := json.MarshalIndent(prov, "", "  ")
 	if err != nil {
@@ -87,31 +93,48 @@ func collectProvenance(projectDir, outDir, versionCode, certSHA string) (BuildPr
 // collectGitState returns commit, dirty, status hash and diff hash. Any git
 // failure (including a non-repo directory) leaves the corresponding values at
 // "unknown" so the build still succeeds.
-func collectGitState(projectDir string) (commit string, dirty bool, statusSHA, diffSHA string) {
-	commit, statusSHA, diffSHA = provenanceUnknown, provenanceUnknown, provenanceUnknown
+func collectGitState(projectDir string) (commit string, dirty bool, statusSHA, generatedSHA, diffSHA string) {
+	commit, statusSHA, generatedSHA, diffSHA = provenanceUnknown, provenanceUnknown, provenanceUnknown, provenanceUnknown
 
 	ctx, cancel := context.WithTimeout(context.Background(), provenanceGitTimeout)
 	defer cancel()
 
 	out, err := gitBytes(ctx, projectDir, "rev-parse", "HEAD")
 	if err != nil {
-		return commit, false, statusSHA, diffSHA
+		return commit, false, statusSHA, generatedSHA, diffSHA
 	}
 	commit = strings.TrimSpace(string(out))
 
 	status, err := gitBytes(ctx, projectDir, "status", "--porcelain")
 	if err == nil {
-		dirty = len(bytes.TrimSpace(status)) > 0
-		statusSHA = hashBytes(status)
+		filtered, generated := splitGeneratedStatus(status)
+		dirty = len(bytes.TrimSpace(filtered)) > 0
+		statusSHA = hashBytes(filtered)
+		generatedSHA = hashBytes(generated)
 	}
 
 	ctxDiff, cancelDiff := context.WithTimeout(context.Background(), provenanceGitTimeout)
 	defer cancelDiff()
 	h := sha256.New()
-	if err := gitStream(ctxDiff, projectDir, h, "diff", "--binary", "HEAD"); err == nil {
+	if err := gitStream(ctxDiff, projectDir, h, "diff", "--binary", "HEAD", "--", provenanceGeneratedPathspec); err == nil {
 		diffSHA = hex.EncodeToString(h.Sum(nil))
 	}
-	return commit, dirty, statusSHA, diffSHA
+	return commit, dirty, statusSHA, generatedSHA, diffSHA
+}
+
+// splitGeneratedStatus separates builder-rewritten paths from real changes.
+func splitGeneratedStatus(status []byte) (filtered, generated []byte) {
+	for _, line := range bytes.SplitAfter(status, []byte("\n")) {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		if bytes.Contains(line, []byte("server/keys/")) && bytes.HasSuffix(bytes.TrimSpace(line), []byte("campaign.json")) {
+			generated = append(generated, line...)
+			continue
+		}
+		filtered = append(filtered, line...)
+	}
+	return filtered, generated
 }
 
 // gitBytes runs git with optional locks off and returns stdout.

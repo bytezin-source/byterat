@@ -91,6 +91,45 @@ func TestProvenanceDirtyTree(t *testing.T) {
 	}
 }
 
+func TestProvenanceGeneratedFileDoesNotDirtyTheTree(t *testing.T) {
+	project := newGitFixture(t)
+	out := t.TempDir()
+	generated := filepath.Join(project, "server", "keys", "camp_x", "campaign.json")
+	if err := os.MkdirAll(filepath.Dir(generated), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(generated, []byte("{\"build_count\":1}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	gitFixtureRun(t, project, "add", ".")
+	gitFixtureRun(t, project, "commit", "-m", "generated fixture")
+	if err := os.WriteFile(generated, []byte("{\"build_count\":2}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	prov, err := collectProvenance(project, out, "1", "")
+	if err != nil {
+		t.Fatalf("collectProvenance: %v", err)
+	}
+	if prov.Dirty {
+		t.Fatal("builder-generated campaign.json marked the tree dirty")
+	}
+	if prov.GeneratedSHA256 == provenanceUnknown || prov.GeneratedSHA256 == hashBytes(nil) {
+		t.Fatalf("generated hash = %q, want the filtered status hash", prov.GeneratedSHA256)
+	}
+
+	if err := os.WriteFile(filepath.Join(project, "tracked.txt"), []byte("real change"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	prov, err = collectProvenance(project, out, "2", "")
+	if err != nil {
+		t.Fatalf("collectProvenance dirty: %v", err)
+	}
+	if !prov.Dirty {
+		t.Fatal("real change not marked dirty")
+	}
+}
+
 func TestProvenanceNonRepo(t *testing.T) {
 	project := t.TempDir()
 	out := t.TempDir()
@@ -104,6 +143,9 @@ func TestProvenanceNonRepo(t *testing.T) {
 	}
 	if prov.StatusSHA256 != provenanceUnknown || prov.DiffSHA256 != provenanceUnknown {
 		t.Fatalf("git hashes = %q/%q, want unknown", prov.StatusSHA256, prov.DiffSHA256)
+	}
+	if prov.GeneratedSHA256 != provenanceUnknown {
+		t.Fatalf("generated hash = %q, want unknown", prov.GeneratedSHA256)
 	}
 	if prov.LoaderSHA256 != provenanceUnknown || prov.MainSHA256 != provenanceUnknown {
 		t.Fatalf("apk hashes = %q/%q, want unknown", prov.LoaderSHA256, prov.MainSHA256)
