@@ -21,7 +21,7 @@ Read in this order when starting cold:
 | `arquivo-sms-cifrado.md` | active — AES-GCM at rest, key handling, migration |
 | `proveniencia-build.md` | active — commit/dirty/APK hashes and publication check |
 | `auditoria-2026-11.md` | active — findings, open/accepted items |
-| `backlog-2026-11-30.md` | frozen — apply order for the 2026-11-30 audits |
+| `backlog-2026-11-30.md` | active — apply order for the 2026-11-30 audits |
 | `auditoria-servidor-2026-11-30.md` | frozen — read-only server audit, P0-P3 |
 | `auditoria-app-2026-11-30.md` | frozen — read-only app audit, P0-P3 |
 | `auditoria-painel-2026-11-30.md` | frozen — read-only panel/tooling audit, P0-P3 |

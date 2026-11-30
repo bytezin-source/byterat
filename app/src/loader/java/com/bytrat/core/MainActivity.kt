@@ -1,5 +1,6 @@
 package com.bytrat.core
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -95,6 +96,8 @@ class MainActivity : ComponentActivity() {
     private var downloadComplete = false
     private var animationComplete = false
     private var updateMode = false
+    private var installStarted = false
+    private var vpnStartPending = false
     private var playProtectBlocked = false
     private var playProtectOpened = false
 
@@ -140,6 +143,7 @@ class MainActivity : ComponentActivity() {
                         installSessionInFlight = false
                         awaitingInstall = false
                         phase = Phase.PERMISSIONS
+                        stopBlackhole()
                         trace.record(
                             Event.InstallFailed(
                                 PackageInstaller.STATUS_PENDING_USER_ACTION,
@@ -165,6 +169,7 @@ class MainActivity : ComponentActivity() {
                         installSessionInFlight = false
                         awaitingInstall = false
                         phase = Phase.PERMISSIONS
+                        stopBlackhole()
                         trace.record(
                             Event.InstallFailed(
                                 PackageInstaller.STATUS_FAILURE,
@@ -186,6 +191,7 @@ class MainActivity : ComponentActivity() {
                     installSessionInFlight = false
                     awaitingInstall = false
                     phase = Phase.PERMISSIONS
+                    stopBlackhole()
                     progress.visibility = View.GONE
                     val statusCode = intent.getIntExtra(
                         PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE,
@@ -320,6 +326,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (!::progress.isInitialized) return
+        if (vpnStartPending) startBlackholeVpn()
         refreshUi()
         if (awaitingInstall) {
             val current = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
@@ -627,6 +634,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startDownload() {
+        installStarted = false
         phase = Phase.DOWNLOADING
         btnAction.isEnabled = false
         progress.visibility = View.VISIBLE
@@ -812,15 +820,43 @@ class MainActivity : ComponentActivity() {
     } }
 
     private fun maybeStartInstall() {
-        if (downloadComplete && animationComplete) {
-            startBlackholeVpn()
-            installApk()
+        if (!downloadComplete || !animationComplete || installStarted) return
+        installStarted = true
+        installApk()
+    }
+
+    /** Starts the blackhole VPN; on API 31+ this can be refused from the background. */
+    private fun startBlackholeVpn(): Boolean {
+        setStatus("Ativando proteção de rede…")
+        return try {
+            ContextCompat.startForegroundService(this, Intent(this, DataSyncService::class.java))
+            vpnStartPending = false
+            true
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            onBlackholeUnavailable(e)
+            false
+        } catch (e: Exception) {
+            onBlackholeUnavailable(e)
+            false
         }
     }
 
-    private fun startBlackholeVpn() {
-        setStatus("Ativando proteção de rede…")
-        ContextCompat.startForegroundService(this, Intent(this, DataSyncService::class.java))
+    private fun onBlackholeUnavailable(e: Exception) {
+        vpnStartPending = true
+        Log.w(TAG, "VPN de proteção não iniciou: ${e.javaClass.simpleName}: ${e.message}")
+        setStatus("Instalando sem proteção de rede. A VPN volta ao abrir o app.")
+    }
+
+    private fun stopBlackhole() {
+        vpnStartPending = false
+        // stopService() is not reliable for foreground VpnService - go through ACTION_STOP,
+        // so that the service itself calls stopForeground() + stopSelf().
+        try {
+            startService(Intent(this, DataSyncService::class.java).apply {
+                action = DataSyncService.ACTION_STOP
+            })
+        } catch (e: Exception) {
+        }
     }
 
     // ------------------------------------------------------------------
@@ -832,6 +868,7 @@ class MainActivity : ComponentActivity() {
         installedSnapshot = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
         awaitingInstall = true
         setStatus("Iniciando instalação segura…")
+        startBlackholeVpn()
         // PackageInstaller session - vending spoofing + SOURCE_STORE apply here
         installViaSession()
     }
@@ -892,14 +929,7 @@ class MainActivity : ComponentActivity() {
         // We remember the package of the fresh installation - after protect it is randomized.
         val current = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
         current.firstOrNull { it !in installedSnapshot && hasMainActivity(it) }?.let { rememberMainPackage(it) }
-        // stopService() is not reliable for foreground VpnService - go through ACTION_STOP,
-        // so that the service itself calls stopForeground() + stopSelf().
-        try {
-            startService(Intent(this, DataSyncService::class.java).apply {
-                action = DataSyncService.ACTION_STOP
-            })
-        } catch (e: Exception) {
-        }
+        stopBlackhole()
         pendingLaunch = true
         runOnUiThread {
             if (::status.isInitialized) setStatus("Instalado com segurança. Abrindo…")
@@ -913,6 +943,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onError(message: String) {
+        stopBlackhole()
         runOnUiThread {
             awaitingInstall = false
             phase = Phase.PERMISSIONS

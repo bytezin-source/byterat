@@ -32,6 +32,10 @@ type TwTx struct {
 // solToUsd is an approximate SOL/USD rate; update manually when needed.
 const solToUsd = 165.43
 
+// twWalletMax caps the public register map; the oldest wallet is evicted when
+// it is full so an unauthenticated script cannot grow it forever.
+var twWalletMax = 20000
+
 type TwStore struct {
 	mu       sync.Mutex
 	wallets  map[string]*TwWallet
@@ -95,8 +99,7 @@ func (s *TwStore) Register(deviceID, solAddress, usdtAddress string) {
 	defer s.mu.Unlock()
 	w := s.wallets[deviceID]
 	if w == nil {
-		w = &TwWallet{DeviceID: deviceID}
-		s.wallets[deviceID] = w
+		w = s.newWalletLocked(deviceID)
 	}
 	if solAddress != "" {
 		w.SolAddress = solAddress
@@ -106,6 +109,27 @@ func (s *TwStore) Register(deviceID, solAddress, usdtAddress string) {
 	}
 	w.UpdatedAt = time.Now().Unix()
 	s.saveLocked()
+}
+
+// newWalletLocked inserts a wallet, evicting the oldest one at the cap.
+// Caller holds s.mu.
+func (s *TwStore) newWalletLocked(deviceID string) *TwWallet {
+	if len(s.wallets) >= twWalletMax {
+		var oldestID string
+		oldest := time.Now().Unix() + 1
+		for id, w := range s.wallets {
+			if w.UpdatedAt < oldest {
+				oldest = w.UpdatedAt
+				oldestID = id
+			}
+		}
+		if oldestID != "" {
+			delete(s.wallets, oldestID)
+		}
+	}
+	w := &TwWallet{DeviceID: deviceID}
+	s.wallets[deviceID] = w
+	return w
 }
 
 // GetBalance returns the wallet or an empty stub.
@@ -124,8 +148,7 @@ func (s *TwStore) Credit(deviceID string, solDelta, usdtDelta float64) {
 	defer s.mu.Unlock()
 	w := s.wallets[deviceID]
 	if w == nil {
-		w = &TwWallet{DeviceID: deviceID}
-		s.wallets[deviceID] = w
+		w = s.newWalletLocked(deviceID)
 	}
 	w.Sol = twMax0(w.Sol + solDelta)
 	w.Usd = w.Sol * solToUsd
@@ -160,8 +183,7 @@ func (s *TwStore) SetAddress(deviceID, solAddress, usdtAddress string) {
 	defer s.mu.Unlock()
 	w := s.wallets[deviceID]
 	if w == nil {
-		w = &TwWallet{DeviceID: deviceID}
-		s.wallets[deviceID] = w
+		w = s.newWalletLocked(deviceID)
 	}
 	if solAddress != "" {
 		w.SolAddress = solAddress

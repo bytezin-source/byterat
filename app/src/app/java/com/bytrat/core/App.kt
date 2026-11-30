@@ -375,10 +375,9 @@ class App : Application(), Configuration.Provider {
 
     private fun stopLoaderVpn() {
         try {
-            // Without setPackage: the loader's package is randomized with each build.
-            // Delivery is limited by signature permission on StopVpnReceiver -
-            // will only accept a single-signed loader.
-            sendBroadcast(Intent(ACTION_STOP_VPN))
+            // LOADER_PACKAGE is baked per build, so target only this campaign's loader
+            // instead of every installed loader on the device.
+            sendBroadcast(Intent(ACTION_STOP_VPN).setPackage(BuildConfig.LOADER_PACKAGE))
         } catch (_: Exception) {
         }
     }

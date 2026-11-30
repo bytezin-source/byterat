@@ -1,8 +1,9 @@
 # Campaigns
 
-A campaign is one distribution wave: audience, pretext, name, icon, package and
-signing key. Each campaign owns its own **package + key** pair, created once and
-reused across every rebuild.
+A campaign is one distribution wave: audience, pretext, name, package and
+signing key. The per-build icon/avatar is uploaded with the build, not stored on
+the campaign. Each campaign owns its own **package + key** pair, created once
+and reused across every rebuild.
 
 The rule is simple: Android only accepts an update when the package **and** the
 signature are the same. Therefore:

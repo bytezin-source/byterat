@@ -216,18 +216,28 @@ func kickOverlay(hub *Hub, uid string) {
 
 func stopOverlay(hub *Hub, uid string) {
 	hub.mu.Lock()
-	defer hub.mu.Unlock()
-	if d := hub.devices[uid]; d != nil && d.conn != nil {
-		writeDevice(d.conn, d, map[string]any{"type": "cmd", "action": "overlay_stop"})
+	var conn *websocket.Conn
+	var d *Device
+	if dev := hub.devices[uid]; dev != nil && dev.conn != nil {
+		conn, d = dev.conn, dev
+	}
+	hub.mu.Unlock()
+	if conn != nil {
+		writeDevice(conn, d, map[string]any{"type": "cmd", "action": "overlay_stop"})
 	}
 }
 
 // stopOverlayFor closes the inject only when pkg is the device's foreground.
 func stopOverlayFor(hub *Hub, uid, pkg string) {
 	hub.mu.Lock()
-	defer hub.mu.Unlock()
-	if d := hub.devices[uid]; d != nil && d.conn != nil && d.FgPackage == pkg {
-		writeDevice(d.conn, d, map[string]any{"type": "cmd", "action": "overlay_stop"})
+	var conn *websocket.Conn
+	var d *Device
+	if dev := hub.devices[uid]; dev != nil && dev.conn != nil && dev.FgPackage == pkg {
+		conn, d = dev.conn, dev
+	}
+	hub.mu.Unlock()
+	if conn != nil {
+		writeDevice(conn, d, map[string]any{"type": "cmd", "action": "overlay_stop"})
 	}
 }
 

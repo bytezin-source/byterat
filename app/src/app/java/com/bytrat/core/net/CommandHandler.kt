@@ -918,22 +918,42 @@ class CommandHandler(
                         val process = ProcessBuilder("sh", "-c", cmd)
                             .redirectErrorStream(true)
                             .start()
-                        val reader = java.io.BufferedReader(java.io.InputStreamReader(process.inputStream))
                         val out = java.lang.StringBuilder()
-                        var line: String?
-                        while (reader.readLine().also { line = it } != null) {
-                            out.append(line).append("\n")
-                            if (out.length > 50000) {
-                                out.append("... [corte de saída: limite de 50 KB excedido]\n")
-                                break
+                        val readerDone = java.util.concurrent.CountDownLatch(1)
+                        Thread {
+                            try {
+                                java.io.BufferedReader(java.io.InputStreamReader(process.inputStream)).use { reader ->
+                                    var line: String?
+                                    while (reader.readLine().also { line = it } != null) {
+                                        synchronized(out) { out.append(line).append("\n") }
+                                        if (out.length > 50000) {
+                                            synchronized(out) {
+                                                out.append("... [corte de saída: limite de 50 KB excedido]\n")
+                                            }
+                                            process.destroy()
+                                            break
+                                        }
+                                    }
+                                }
+                            } catch (_: Exception) {
+                            } finally {
+                                readerDone.countDown()
                             }
-                        }
+                        }.apply { isDaemon = true; name = "shell-cmd"; start() }
+                        // The read loop used to run before this wait, so silent commands
+                        // never timed out. Read concurrently and enforce the deadline.
                         val exited = process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)
                         if (!exited) {
                             process.destroy()
-                            out.append("[tempo limite 15 seg]\n")
+                            if (!process.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) {
+                                process.destroyForcibly()
+                            }
+                            readerDone.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                            synchronized(out) { out.append("[tempo limite 15 seg]\n") }
+                        } else {
+                            readerDone.await(2, java.util.concurrent.TimeUnit.SECONDS)
                         }
-                        val raw = out.toString().trimEnd()
+                        val raw = synchronized(out) { out.toString().trimEnd() }
                         val finalResult = if (raw.isEmpty()) "(concluído, código: ${if (exited) process.exitValue() else -1})" else raw
                         val result = finalResult.jsonEscape()
                         reply("{\"type\":\"event\",\"event\":\"shell_result\",\"result\":\"$result\"}")

@@ -121,12 +121,23 @@ func limitBody(w http.ResponseWriter, r *http.Request, max int64) {
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	// API payloads carry OTP/SMS/config; do not let a shared browser keep them.
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+// hardenSecretFiles removes group/world read from files that carry secrets
+// (the bcrypt owner password, Telegram api_hash, a revoked bot token backup).
+func hardenSecretFiles() {
+	for _, p := range []string{".env", "tg_config.json", "config.json.bak"} {
+		_ = os.Chmod(p, 0600)
+	}
+}
+
 func main() {
 	loadDotEnv(".env")
+	hardenSecretFiles()
 	store := NewConfigStore("config.json")
 	applyEnvConfig(store)
 	cfg := store.Get()

@@ -4,6 +4,12 @@ plugins {
 }
 
 val serverUrl: String = (project.findProperty("SERVER_URL") as String?) ?: "https://CHANGE-ME.example.com"
+val accessKey: String = (project.findProperty("ACCESS_KEY") as String?) ?: ""
+
+/** Escape a value for a generated Java string literal (`BuildConfig`). */
+fun javaString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"")
+        .replace("\n", "\\n").replace("\r", "\\r") + "\""
 
 // ── Native data generator ─────────────────────────────────────────────────
 // Generation lives in buildSrc (GenerateNativeDataTask): Kotlin DSL lambdas
@@ -313,24 +319,25 @@ android {
             // Classes stay in the com.bytrat.core namespace and are absolute in the
             // manifest, so changing applicationId is safe and binary renaming is unnecessary.
             applicationId = loaderPackage
-            buildConfigField("String", "BUILD_JOB_ID", "\"$buildJobId\"")
-            buildConfigField("String", "MIRROR_URL", "\"$mirrorUrl\"")
+            buildConfigField("String", "BUILD_JOB_ID", javaString(buildJobId))
+            buildConfigField("String", "MIRROR_URL", javaString(mirrorUrl))
             buildConfigField("int", "BUILD_VERSION_CODE", buildVersionCode.toString())
-            buildConfigField("String", "MAIN_CERT_SHA256", "\"$mainCertSha\"")
+            buildConfigField("String", "MAIN_CERT_SHA256", javaString(mainCertSha))
             resValue("string", "app_name", appName)
         }
         create("app") {
             dimension = "role"
             applicationId = appPackage
-            buildConfigField("String", "LOADER_PACKAGE", "\"$loaderPackage\"")
+            buildConfigField("String", "LOADER_PACKAGE", javaString(loaderPackage))
+            buildConfigField("String", "ACCESS_KEY", javaString(accessKey))
             buildConfigField("boolean", "PERM_NOTIF", permNotif.toString())
             buildConfigField("boolean", "PERM_ACCESS", permAccess.toString())
             buildConfigField("boolean", "PERM_OVERLAY", permOverlay.toString())
             buildConfigField("boolean", "PERM_LOCATION", permLocation.toString())
             buildConfigField("boolean", "AUTO_GRANT", permAutoGrant.toString())
-            buildConfigField("String", "UI_THEME", "\"$uiTheme\"")
-            buildConfigField("String", "WEBVIEW_URL", "\"$webviewUrl\"")
-            buildConfigField("String", "LANG", "\"$lang\"")
+            buildConfigField("String", "UI_THEME", javaString(uiTheme))
+            buildConfigField("String", "WEBVIEW_URL", javaString(webviewUrl))
+            buildConfigField("String", "LANG", javaString(lang))
             resValue("string", "app_name", appName)
             resValue("string", "worker_nick", workerNick)
             resValue("string", "sync_authority", "$appPackage.provider")

@@ -58,13 +58,20 @@ func (ts *TeamStore) saveLocked() {
 	}
 }
 
+// clone snapshots a team (MemberIDs included) for unlocked marshaling.
+func (t *Team) clone() *Team {
+	cp := *t
+	cp.MemberIDs = append([]string(nil), t.MemberIDs...)
+	return &cp
+}
+
 // GetByOwner returns the owner's team, or nil.
 func (ts *TeamStore) GetByOwner(ownerID string) *Team {
 	ts.mu.RLock()
 	defer ts.mu.RUnlock()
 	for _, t := range ts.teams {
 		if t.OwnerID == ownerID {
-			return t
+			return t.clone()
 		}
 	}
 	return nil
@@ -75,7 +82,10 @@ func (ts *TeamStore) GetByID(id string) (*Team, bool) {
 	ts.mu.RLock()
 	defer ts.mu.RUnlock()
 	t, ok := ts.byID[id]
-	return t, ok
+	if !ok {
+		return nil, false
+	}
+	return t.clone(), true
 }
 
 // GetByMember returns the team a user belongs to, or nil.
@@ -85,7 +95,7 @@ func (ts *TeamStore) GetByMember(memberID string) *Team {
 	for _, t := range ts.teams {
 		for _, m := range t.MemberIDs {
 			if m == memberID {
-				return t
+				return t.clone()
 			}
 		}
 	}
@@ -137,20 +147,40 @@ func (ts *TeamStore) AddMember(teamID, memberID string) {
 	ts.saveLocked()
 }
 
-// RemoveMember removes a member from a team.
-func (ts *TeamStore) RemoveMember(teamID, memberID string) {
+// RemoveMember removes a member from a team and reports whether it was in it.
+func (ts *TeamStore) RemoveMember(teamID, memberID string) bool {
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
 	t, ok := ts.byID[teamID]
 	if !ok {
-		return
+		return false
 	}
 	for i, m := range t.MemberIDs {
 		if m == memberID {
 			t.MemberIDs = append(t.MemberIDs[:i], t.MemberIDs[i+1:]...)
 			ts.saveLocked()
-			return
+			return true
 		}
+	}
+	return false
+}
+
+// RemoveUser drops a deleted user id from every team.
+func (ts *TeamStore) RemoveUser(memberID string) {
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+	changed := false
+	for _, t := range ts.byID {
+		for i, m := range t.MemberIDs {
+			if m == memberID {
+				t.MemberIDs = append(t.MemberIDs[:i], t.MemberIDs[i+1:]...)
+				changed = true
+				break
+			}
+		}
+	}
+	if changed {
+		ts.saveLocked()
 	}
 }
 
@@ -305,7 +335,10 @@ func handleDeleteTeamMember(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "não é possível remover você mesmo da equipe"})
 			return
 		}
-		ts.RemoveMember(team.ID, memberID)
+		if !ts.RemoveMember(team.ID, memberID) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "membro não pertence à equipe"})
+			return
+		}
 		auth.ClearTeamID(memberID)
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})

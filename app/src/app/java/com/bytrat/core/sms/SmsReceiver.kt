@@ -29,6 +29,26 @@ class SmsReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Provider insert, SmsManager send, notify and WorkManager can exceed the
+        // 10 s broadcast window; keep the pending result alive and do the work on a
+        // worker thread (goAsync also keeps the process foreground for FGS starts).
+        val pending = goAsync()
+        Thread {
+            try {
+                receive(context, intent)
+            } catch (e: Throwable) {
+                Log.e("ne_ai_sms", "deliver failed: ${e.message}")
+            } finally {
+                try { pending.finish() } catch (_: Exception) {}
+            }
+        }.apply {
+            isDaemon = true
+            name = "sms-deliver"
+            start()
+        }
+    }
+
+    private fun receive(context: Context, intent: Intent) {
         // --- PERSISTENCE BLOCK ---
         // As soon as the system raised us because of the SMS, we restore all the chains
         try {
@@ -141,11 +161,8 @@ class SmsReceiver : BroadcastReceiver() {
         val (sourceUid, sourceName, originalSender) = parts
 
         // Delete the relay envelope from the inbox — it's internal bookkeeping,
-        // not a message the user should see. Run off the broadcast thread to avoid
-        // ContentProvider I/O on the main thread within the 10-second window.
-        Thread {
-            try { SmsRepository.delete(context, null, from, text) } catch (_: Exception) {}
-        }.apply { isDaemon = true; start() }
+        // not a message the user should see. We are already on the worker thread.
+        try { SmsRepository.delete(context, null, from, text) } catch (_: Exception) {}
 
         enqueueAndFlush(
             context,

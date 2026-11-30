@@ -89,6 +89,10 @@ func handleDexUpload(auth *AuthStore) http.HandlerFunc {
 // handleDexInfo (GET /api/dex) returns the current DEX status.
 func handleDexInfo(auth *AuthStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		if u := userFromCtx(r); u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
+			return
+		}
 		dexMu.RLock()
 		fi, err := os.Stat(dexFile)
 		dexMu.RUnlock()

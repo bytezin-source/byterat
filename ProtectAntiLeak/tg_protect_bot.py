@@ -5,6 +5,7 @@ import os
 import random
 import sys
 import tempfile
+from functools import wraps
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F
@@ -17,15 +18,17 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 
+from tg_auth import allowed as auth_allowed, parse_allowed_users
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
 # Env overrides keep a rotated token out of git; the fallback is the shared bot.
 BOT_TOKEN     = os.environ.get("BOT_TOKEN", "8930660489:AAGTXFi2EX9CKHIKvczpBuXOnsnsicvf_mM")
-# Empty means any Telegram user can build. Set ALLOWED_USERS=1,2 in deployment.
-ALLOWED_USERS = set(
-    int(x.strip()) for x in os.environ.get("ALLOWED_USERS", "").split(",") if x.strip()
-)
+# Empty allowlist now denies everyone (fail closed). Set ALLOWED_USERS=1,2 in
+# deployment, or ALLOW_ANY_USER=1 to keep the old open behaviour.
+ALLOWED_USERS = parse_allowed_users(os.environ.get("ALLOWED_USERS", ""))
+ALLOW_ANY_USER = os.environ.get("ALLOW_ANY_USER", "").strip().lower() in ("1", "true", "yes", "sim")
 
 
 
@@ -66,7 +69,22 @@ class SetLoaderName(StatesGroup):
 
 
 def allowed(user_id: int) -> bool:
-    return not ALLOWED_USERS or user_id in ALLOWED_USERS
+    return auth_allowed(user_id, ALLOWED_USERS, ALLOW_ANY_USER)
+
+
+def guard(handler):
+    """Reject callbacks/messages from users outside the allowlist."""
+    @wraps(handler)
+    async def wrapper(event, *args, **kwargs):
+        user = getattr(event, "from_user", None)
+        if user is None or not allowed(user.id):
+            if isinstance(event, CallbackQuery):
+                await event.answer("❌ Sem acesso.", show_alert=True)
+            elif isinstance(event, Message):
+                await event.answer("❌ Sem acesso.")
+            return
+        return await handler(event, *args, **kwargs)
+    return wrapper
 
 
 # ── keyboards ──────────────────────────────────────────────────────────────────
@@ -150,6 +168,7 @@ WELCOME = (
 
 
 @dp.message(CommandStart())
+@guard
 async def cmd_start(msg: Message, state: FSMContext) -> None:
     if not allowed(msg.from_user.id):
         return
@@ -160,6 +179,7 @@ async def cmd_start(msg: Message, state: FSMContext) -> None:
 # ── callbacks ──────────────────────────────────────────────────────────────────
 
 @dp.callback_query(F.data == "menu_back")
+@guard
 async def cb_back(cb: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await cb.message.edit_text(WELCOME, parse_mode="HTML", reply_markup=main_menu_kb())
@@ -167,6 +187,7 @@ async def cb_back(cb: CallbackQuery, state: FSMContext) -> None:
 
 
 @dp.callback_query(F.data == "menu_protect")
+@guard
 async def cb_protect(cb: CallbackQuery) -> None:
     await cb.message.edit_text(
         "📎 <b>Envie um APK</b> neste chat.\n\n"
@@ -178,6 +199,7 @@ async def cb_protect(cb: CallbackQuery) -> None:
 
 
 @dp.callback_query(F.data == "menu_settings")
+@guard
 async def cb_settings(cb: CallbackQuery) -> None:
     uid = cb.from_user.id
     await cb.message.edit_text(_settings_text(uid), parse_mode="HTML",
@@ -203,6 +225,7 @@ def _settings_text(uid: int) -> str:
 
 
 @dp.callback_query(F.data == "toggle_wrap")
+@guard
 async def cb_toggle_wrap(cb: CallbackQuery) -> None:
     uid = cb.from_user.id
     user_wrap[uid] = not user_wrap.get(uid, True)
@@ -213,6 +236,7 @@ async def cb_toggle_wrap(cb: CallbackQuery) -> None:
 
 
 @dp.callback_query(F.data == "set_server_url")
+@guard
 async def cb_set_server_url(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(SetServerUrl.waiting)
     url = _eff_server_url(cb.from_user.id)
@@ -226,6 +250,7 @@ async def cb_set_server_url(cb: CallbackQuery, state: FSMContext) -> None:
 
 
 @dp.message(SetServerUrl.waiting)
+@guard
 async def set_server_url_input(msg: Message, state: FSMContext) -> None:
     url = msg.text.strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
@@ -238,6 +263,7 @@ async def set_server_url_input(msg: Message, state: FSMContext) -> None:
 
 
 @dp.callback_query(F.data == "set_public_dir")
+@guard
 async def cb_set_public_dir(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(SetPublicDir.waiting)
     d = _eff_public_dir(cb.from_user.id)
@@ -251,15 +277,24 @@ async def cb_set_public_dir(cb: CallbackQuery, state: FSMContext) -> None:
 
 
 @dp.message(SetPublicDir.waiting)
+@guard
 async def set_public_dir_input(msg: Message, state: FSMContext) -> None:
     d = msg.text.strip()
-    user_public_dir[msg.from_user.id] = d
+    if not d:
+        await msg.answer("⚠️ Informe um caminho absoluto.")
+        return
+    resolved = Path(d).expanduser()
+    if not resolved.is_absolute():
+        await msg.answer("⚠️ Use um caminho absoluto (ex.: /opt/byterat/server/public).")
+        return
+    user_public_dir[msg.from_user.id] = str(resolved)
     await state.clear()
-    await msg.answer(f"✅ public/: <code>{html.escape(d)}</code>",
+    await msg.answer(f"✅ public/: <code>{html.escape(str(resolved))}</code>",
                      parse_mode="HTML", reply_markup=main_menu_kb())
 
 
 @dp.callback_query(F.data == "set_loader_name")
+@guard
 async def cb_set_loader_name(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(SetLoaderName.waiting)
     cur = _eff_loader_name(cb.from_user.id) or "auto"
@@ -273,6 +308,7 @@ async def cb_set_loader_name(cb: CallbackQuery, state: FSMContext) -> None:
 
 
 @dp.message(SetLoaderName.waiting)
+@guard
 async def set_loader_name_input(msg: Message, state: FSMContext) -> None:
     name = msg.text.strip()
     uid = msg.from_user.id
@@ -289,6 +325,7 @@ async def set_loader_name_input(msg: Message, state: FSMContext) -> None:
 
 
 @dp.callback_query(F.data == "menu_info")
+@guard
 async def cb_info(cb: CallbackQuery) -> None:
     await cb.message.edit_text(
         "ℹ️ <b>Como funciona</b>\n\n"
@@ -310,6 +347,7 @@ async def cb_info(cb: CallbackQuery) -> None:
 
 
 @dp.callback_query(F.data.startswith("w_"))
+@guard
 async def cb_weight(cb: CallbackQuery, state: FSMContext) -> None:
     uid = cb.from_user.id
     val = cb.data[2:]
@@ -330,6 +368,7 @@ async def cb_weight(cb: CallbackQuery, state: FSMContext) -> None:
 
 
 @dp.message(SetWeight.waiting)
+@guard
 async def set_weight_input(msg: Message, state: FSMContext) -> None:
     try:
         v = int(msg.text.strip())
@@ -360,6 +399,7 @@ async def run_protect(input_apk: Path, output_apk: Path, weight_mb: int) -> tupl
         "--keep-package",
         "--no-reference",
         "--dex-debug",
+        "--strict-key",
         *zip_header_spoof_args(),
         "--max-random-weight", str(weight_bytes),
     ]
@@ -385,6 +425,7 @@ async def run_protect_loader(input_apk: Path, output_apk: Path) -> tuple[bool, s
         "--keep-package",
         "--no-reference",
         "--dex-debug",
+        "--strict-key",
         *zip_header_spoof_args(),
         "--max-random-weight", str(random.randint(0, 1 << 20)),
     ]
@@ -425,6 +466,7 @@ async def run_dex_wrap(output_apk: Path, server_url: str,
     return proc.returncode == 0, out.decode(errors="replace")
 
 @dp.message(F.document)
+@guard
 async def handle_doc(msg: Message, bot: Bot, state: FSMContext) -> None:
     if not allowed(msg.from_user.id):
         await msg.answer("❌ Sem acesso.")
@@ -520,11 +562,23 @@ async def handle_doc(msg: Message, bot: Bot, state: FSMContext) -> None:
             parse_mode="HTML",
         )
         try:
-            pub = Path(public_dir)
+            pub = Path(public_dir).expanduser()
+            if not pub.is_absolute():
+                raise ValueError("PUBLIC_DIR precisa ser um caminho absoluto")
             pub.mkdir(parents=True, exist_ok=True)
             import shutil as _shutil
-            _shutil.copy2(str(protected), str(pub / "main.apk"))
-            steps_ok.append(f"✅ deploy → {public_dir}/main.apk")
+            # Publish atomically: a loader downloading during the copy must never
+            # see a partial main.apk.
+            target = pub / "main.apk"
+            fd, staging = tempfile.mkstemp(dir=pub, prefix=".main.apk.", suffix=".tmp")
+            os.close(fd)
+            try:
+                _shutil.copy2(str(protected), staging)
+                os.replace(staging, target)
+            finally:
+                if os.path.exists(staging):
+                    os.unlink(staging)
+            steps_ok.append(f"✅ deploy → {target}")
         except Exception as e:
             await prog.edit_text(
                 f"❌ <b>Erro no deploy (etapa 2)</b>\n<code>{html.escape(str(e))}</code>",
@@ -570,9 +624,17 @@ async def handle_doc(msg: Message, bot: Bot, state: FSMContext) -> None:
             final_apk = loader_final
             steps_ok.append("✅ protect (loader, --dex-debug)")
         else:
-            tail3 = protect_loader_log[-800:]
-            log.warning("protect_loader failed, using raw stub.\n%s", tail3)
-            final_apk = loader_raw
+            # Do not ship the raw stub: without decoys/padding/spoof policy it is
+            # an unprotected loader and the operator cannot tell.
+            tail3 = protect_loader_log[-1500:]
+            await prog.edit_text(
+                "❌ <b>Erro no protect do loader (etapa 3b)</b>\n"
+                "O stub cru não será entregue.\n\n"
+                f"<pre>{html.escape(tail3)}</pre>",
+                parse_mode="HTML",
+                reply_markup=back_kb(),
+            )
+            return
 
         apk_bytes = final_apk.read_bytes()
         sz        = _fmt_size(len(apk_bytes))
@@ -605,9 +667,12 @@ async def main() -> None:
     bot = Bot(token=BOT_TOKEN)
     if ALLOWED_USERS:
         log.info("APK Protector bot started; allowlist=%s", sorted(ALLOWED_USERS))
-    else:
-        log.warning("ALLOWED_USERS empty: any Telegram user who finds the bot "
+    elif ALLOW_ANY_USER:
+        log.warning("ALLOWED_USERS empty and ALLOW_ANY_USER set: any Telegram user "
                     "can build and write to the configured public dir.")
+    else:
+        log.warning("ALLOWED_USERS empty: only users listed in ALLOWED_USERS may build "
+                    "(set ALLOW_ANY_USER=1 to open it).")
     await dp.start_polling(bot)
 
 

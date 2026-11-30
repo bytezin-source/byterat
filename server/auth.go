@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -123,7 +124,13 @@ func (as *AuthStore) ensureOwner() {
 		pass = authRandHex(12)
 		generated = true
 	}
-	hash, _ := bcrypt.GenerateFromPassword([]byte(pass), 12)
+	if len(pass) > 72 {
+		log.Fatalf("OWNER_PASSWORD tem %d bytes; o bcrypt aceita no máximo 72", len(pass))
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(pass), 12)
+	if err != nil {
+		log.Fatalf("gerar hash do proprietário: %v", err)
+	}
 	u := &User{
 		ID:        authRandHex(8),
 		Login:     "owner",
@@ -151,6 +158,9 @@ func authRandHex(n int) string {
 func (as *AuthStore) Authenticate(login, password string) (*User, string, bool) {
 	as.mu.RLock()
 	u, ok := as.byLogin[login]
+	if ok {
+		u = u.clone()
+	}
 	as.mu.RUnlock()
 	if !ok {
 		bcrypt.CompareHashAndPassword([]byte(dummyPassHash), []byte(password)) // equalize timing
@@ -245,8 +255,14 @@ func (as *AuthStore) GetByToken(token string) (*User, bool) {
 	}
 	as.mu.RLock()
 	u, ok := as.byID[sess.UserID]
+	if ok {
+		u = u.clone()
+	}
 	as.mu.RUnlock()
-	return u, ok
+	if !ok {
+		return nil, false
+	}
+	return u, true
 }
 
 func (as *AuthStore) Logout(token string) {
@@ -255,32 +271,47 @@ func (as *AuthStore) Logout(token string) {
 	as.mu.Unlock()
 }
 
+// clone returns a snapshot so handlers can marshal outside the store lock.
+func (u *User) clone() *User {
+	cp := *u
+	return &cp
+}
+
 func (as *AuthStore) GetByID(id string) (*User, bool) {
 	as.mu.RLock()
 	defer as.mu.RUnlock()
 	u, ok := as.byID[id]
-	return u, ok
+	if !ok {
+		return nil, false
+	}
+	return u.clone(), true
 }
 
 func (as *AuthStore) ListUsers() []*User {
 	as.mu.RLock()
 	defer as.mu.RUnlock()
-	out := make([]*User, len(as.users))
-	copy(out, as.users)
+	out := make([]*User, 0, len(as.users))
+	for _, u := range as.users {
+		out = append(out, u.clone())
+	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt < out[j].CreatedAt })
 	return out
 }
 
 func (as *AuthStore) CreateUser(login, password, role, nick, createdByID string) (*User, error) {
+	login = strings.TrimSpace(login)
+	if utf8.RuneCountInString(login) > 50 {
+		return nil, fmt.Errorf("login: no máximo 50 caracteres")
+	}
 	login = sanitizeAuthStr(login, 50)
 	nick = sanitizeAuthStr(nick, 80)
 	if login == "" {
 		return nil, fmt.Errorf("login obrigatório")
 	}
-	if len(password) < 4 || len(password) > 128 {
-		return nil, fmt.Errorf("senha: 4 a 128 caracteres")
+	if len(password) < 4 || len(password) > 72 {
+		return nil, fmt.Errorf("senha: 4 a 72 caracteres (o bcrypt limita a 72 bytes)")
 	}
-	validRoles := map[string]bool{RoleAdmin: true, RoleWorker: true, RoleVbiver: true, RoleTrafer: true}
+	validRoles := map[string]bool{RoleOwner: true, RoleAdmin: true, RoleWorker: true, RoleVbiver: true, RoleTrafer: true}
 	if !validRoles[role] {
 		return nil, fmt.Errorf("função inválida: %s", role)
 	}
@@ -368,10 +399,11 @@ func (as *AuthStore) ClearTeamID(userID string) {
 }
 
 func sanitizeAuthStr(s string, max int) string {
-	if len(s) > max {
-		return s[:max]
+	s = strings.ToValidUTF8(s, "")
+	if utf8.RuneCountInString(s) <= max {
+		return s
 	}
-	return s
+	return string([]rune(s)[:max])
 }
 
 // tokenFromRequest reads the session token from a cookie or the token query parameter.
@@ -402,7 +434,7 @@ func (as *AuthStore) DevOwner() *User {
 	defer as.mu.RUnlock()
 	for _, u := range as.users {
 		if u.Role == RoleOwner {
-			return u
+			return u.clone()
 		}
 	}
 	return nil
@@ -478,20 +510,30 @@ func (as *AuthStore) allowedOriginURLs() []string {
 	return append([]string{c.PublicURL}, c.Domains...)
 }
 
+// enforceOrigin applies the CSRF origin guard used by API handlers. Empty
+// Origin passes so CLI/app clients keep working.
+func (as *AuthStore) enforceOrigin(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return true
+	}
+	// SameSite=Lax already covers modern browsers; this also stops old
+	// WebViews and any future GET mutation from a foreign origin.
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "origem cruzada"})
+		return false
+	}
+	if !originAllowed(r, r.Header.Get("Origin"), as.allowedOriginURLs()) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "origem inválida"})
+		return false
+	}
+	return true
+}
+
 // RequireJSON is the API middleware: returns 401 JSON instead of a redirect.
 func (as *AuthStore) RequireJSON(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// SameSite=Lax already covers modern browsers; this also stops old
-		// WebViews and any future GET mutation from a foreign origin.
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "origem cruzada"})
-				return
-			}
-			if !originAllowed(r, r.Header.Get("Origin"), as.allowedOriginURLs()) {
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "origem inválida"})
-				return
-			}
+		if !as.enforceOrigin(w, r) {
+			return
 		}
 		u := as.resolveUser(r)
 		if u == nil {

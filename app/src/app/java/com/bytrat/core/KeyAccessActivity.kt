@@ -110,6 +110,10 @@ class KeyAccessActivity : ComponentActivity() {
                 keyInput.error = "Digite a chave"
                 return@setOnClickListener
             }
+            if (BuildConfig.ACCESS_KEY.isNotBlank() && key != BuildConfig.ACCESS_KEY) {
+                keyInput.error = "Chave incorreta"
+                return@setOnClickListener
+            }
             startActivity(Intent(this, FakeStoreActivity::class.java))
             finish()
         }

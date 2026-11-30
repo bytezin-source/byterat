@@ -72,10 +72,10 @@ object SmsStore {
                 override fun read(): String? = prefs.getString(KEY_PENDING, null)
                 override fun write(value: String?) {
                     prefs.edit().apply { if (value == null) remove(KEY_PENDING) else putString(KEY_PENDING, value) }
-                        .apply()
+                        .commit()
                 }
                 override fun readLastId(): Long? = prefs.getLong(KEY_LAST_ID, 0L).takeIf { it > 0L }
-                override fun writeLastId(id: Long) { prefs.edit().putLong(KEY_LAST_ID, id).apply() }
+                override fun writeLastId(id: Long) { prefs.edit().putLong(KEY_LAST_ID, id).commit() }
             }, MAX_PENDING)
             outbox = created
             return created

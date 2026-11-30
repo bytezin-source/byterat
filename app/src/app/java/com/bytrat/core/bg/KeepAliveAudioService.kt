@@ -10,7 +10,10 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 
@@ -147,5 +150,16 @@ class KeepAliveAudioService : Service() {
         audioTrack = null
         audioThread = null
         super.onDestroy()
+    }
+
+    /** Android 14 stops dataSync services after ~6 h and calls this. */
+    @RequiresApi(34)
+    override fun onTimeout(startId: Int) {
+        isRunning = false
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (KeepAliveManager.isActive) KeepAliveAudioService.start(this)
+        }, 1_000L)
     }
 }

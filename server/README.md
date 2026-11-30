@@ -141,10 +141,11 @@ with `0600` and fixes the permission on every save.
 - `worker_nick` — build owner.
 - `avatar` (or `icon`, `file`, `avatar_file`) — PNG/JPG up to 2 MB.
 - `weight_mb` — padding from 1 to 65 MB.
-- Protection appends fake central records inside the EOCD comment. The ZIP
-  local-header spoof on high-signal entries is implemented but **off by
-  default**: Play Protect's verifier rejects it, so builds pass
-  `--no-zip-header-spoof` (`zipHeaderSpoofEnabled = false` in `builder.go`).
+- When the spoof is on (currently off), protection appends fake central
+  records inside the EOCD comment. The ZIP local-header spoof on high-signal entries
+  is implemented but **off by default**: Play Protect's verifier rejects it, so
+  builds pass `--no-zip-header-spoof` (`zipHeaderSpoofEnabled = false` in
+  `builder.go`). The Windows `build_protect.bat` passes the flag too.
   See `docs/play-protect.md`.
 - `ui_theme` — empty or `trustwallet`.
 - `webview_url` — URL opened after “Concluído”; empty disables it.
@@ -161,7 +162,8 @@ Campaigns:
   counters). The password stays only in `keys/<id>/campaign.json`.
 - `POST /api/campaigns` — `{"name":"...","package":"..."}`; an empty package is
   generated. Creates the RSA 4096 key in `keys/<id>/`.
-- `PATCH /api/campaigns/<id>` — renames only.
+- `PATCH /api/campaigns/<id>` — renames only (API; the panel has delete but no
+  rename control).
 - `DELETE /api/campaigns/<id>` — removes campaign and key; already published
   builds stay downloadable.
 
@@ -239,7 +241,7 @@ older Node versions may reject syntax the panel already uses. See
 - **Gradle build fails**: check JDK, `ANDROID_HOME`/`local.properties`, the
   `gradlew` execute bit and the job log.
 - **`protect_apk.py` fails**: install `ProtectAntiLeak/` dependencies and make
-  sure Python is on `PATH`.
+  sure `python3` (the builder resolves `python3` then `python`) is on `PATH`.
 - **Device does not connect**: validate `public_url`, firewall and
   `/remote-config`.
 - **FCM disabled**: the default. The log reports a missing key; devices stay on the offline queue.

@@ -232,3 +232,51 @@ func manifestSHA256(t *testing.T, apk string) string {
 	}
 	return strings.Fields(string(out))[0]
 }
+
+func TestHashManifestReadsLongEntryZip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "long.apk")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	w, err := zw.Create(strings.Repeat("a", 300) + ".txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	w, err = zw.Create("AndroidManifest.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte(mainManifestFixture)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	want := manifestSHA256(t, path)
+	if got := hashManifestOrUnknown(path); got != want {
+		t.Fatalf("manifest hash = %q, want %q", got, want)
+	}
+	if got := hashManifestOrUnknown(filepath.Join(t.TempDir(), "missing.apk")); got != provenanceUnknown {
+		t.Fatalf("missing apk hash = %q", got)
+	}
+}
+
+func TestSplitGeneratedStatusHidesCampaignArtifacts(t *testing.T) {
+	status := []byte(" M app/src/app/google-services.json\n?? server/keys/camp_abc/\n M server/hub.go\n")
+	filtered, generated := splitGeneratedStatus(status)
+	if string(filtered) != " M server/hub.go\n" {
+		t.Fatalf("filtered = %q", filtered)
+	}
+	if !strings.Contains(string(generated), "google-services.json") || !strings.Contains(string(generated), "server/keys/") {
+		t.Fatalf("generated = %q", generated)
+	}
+}

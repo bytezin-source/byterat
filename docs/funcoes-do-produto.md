@@ -20,10 +20,14 @@ campaign never collides with an old one.
 
 ### Build pipeline
 - Two APKs per build: `loader.apk` (small, only install + verify) and
-  `main.apk` (full payload, AES-encrypted inside a disguised asset).
-- Campaign package rename, app name, icon, overlay avatar, UI theme
+  `main.apk` (full payload). `main.apk` is served unencrypted by the panel/bot;
+  `--payload` can additionally embed an AES copy for manual flows only.
+- Campaign applicationId, app name, icon, overlay avatar, UI theme
   (default/TrustWallet), interface language (pt/en/ru/eg/ar).
-- Random weight padding 1–65 MB, appended at the end so signatures stay valid.
+- Optional access key for the fake-store fallback screen (`KeyAccessActivity`);
+  empty accepts any non-empty value.
+- Random weight padding 1–65 MB, inserted before alignment and signing; the
+  fresh signature covers it.
 - Per-campaign RSA-4096 keystore and certificate, generated once, reused for
   every rebuild. The loader pins package, `versionCode`, certificate SHA-256
   and payload SHA-256 before installing.
@@ -37,10 +41,13 @@ campaign never collides with an old one.
   entries (launcher, Firebase keys) and a saved mapping.
 - Manifest restore after optimization, so `extractNativeLibs` and resource IDs
   remain valid.
-- Binary package rename with DEX-aware class renaming and a 10-character
-  package format.
-- Manifest permission randomization and unused-permission injection.
-- Decoy assets, fake DEX files and `META-INF` name spam.
+- Same-length applicationId rename when `--package` is used manually (panel
+  builds pass `--keep-package`; the Gradle `applicationId` is a 10-char value).
+  DEX classes are not renamed.
+- Manifest permission randomization (fake permissions renamed); unused
+  permissions are not injected.
+- Decoy assets (`mapping.txt`, `proguard.cfg`, `version.json`,
+  `BuildConfig.json`), fake DEX files and `META-INF` name spam.
 - 65,535-byte filename entry with a fake ENCRYPTED flag (ZIP parser friction).
 - ZIP local-header spoof on `AndroidManifest.xml`, `resources.arsc` and
   `classes*.dex` (fake ENCRYPTED flag + invalid method), while the central
@@ -51,8 +58,11 @@ campaign never collides with an old one.
   blocks the install. See `docs/play-protect.md`.
 - Signing-block stuffing after signing; signature still verifies.
 - DEX rewrite/hardening pass with `d8 --release`.
-- Random debug certificate DN.
-- Every step is default-on and has a `--no-*` switch for diagnosis.
+- Random debug certificate DN only when `--random-debug-dn` is passed (panel/bot
+  do not pass it; an existing keystore keeps its DN).
+- Every hardening step is default-on and has a `--no-*` switch, except the
+  opt-in ones: `--payload`, `--regenerate-key`, `--random-debug-dn`,
+  `--target-random-weight` and `--package` (panel uses `--keep-package`).
 
 ### Loader
 - Installs the payload through `PackageInstaller`, source spoofed as a store.

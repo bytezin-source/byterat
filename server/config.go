@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"io"
 	"log"
 	"net/url"
 	"os"
@@ -82,6 +83,17 @@ func (s *ConfigStore) Get() Config {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.cfg
+}
+
+// ApplyJSON merges a partial config body into the current one: fields absent
+// from the JSON keep their stored value (a panel form or CLI client can post
+// only what it changes). Server-managed fields are preserved by Update.
+func (s *ConfigStore) ApplyJSON(r io.Reader) error {
+	c := s.Get()
+	if err := json.NewDecoder(io.LimitReader(r, 1<<16)).Decode(&c); err != nil {
+		return err
+	}
+	return s.Update(c)
 }
 
 // Update validates and applies a new config. Listen cannot change at runtime;
@@ -166,26 +178,31 @@ func (s *ConfigStore) SetMirrorKey(key string) error {
 	return s.saveLocked()
 }
 
-// ConfirmMirrorKey handles a peer exchange. The first sync wins and pins the
-// key; later syncs must present that same key, so an anonymous caller cannot
-// rotate the mirror key of a running mirror.
-func (s *ConfigStore) ConfirmMirrorKey(newKey, presented string) (first, ok bool) {
+// ConfirmMirrorKey handles a peer exchange. Even on the first sync the caller
+// must prove the key already stored here (returned as current), so an anonymous
+// caller cannot replace the key generated at startup. After the pin, later
+// syncs may rotate the key with the same proof.
+func (s *ConfigStore) ConfirmMirrorKey(newKey, presented string) (first, ok bool, current string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	current = s.cfg.MirrorKey
+	if newKey == "" {
+		return false, false, current
+	}
+	if current != "" && subtle.ConstantTimeCompare([]byte(presented), []byte(current)) != 1 {
+		return false, false, current
+	}
 	if !s.cfg.PeerSynced {
 		s.cfg.MirrorKey = newKey
 		s.cfg.PeerSynced = true
 		_ = s.saveLocked()
-		return true, true
+		return true, true, newKey
 	}
-	if subtle.ConstantTimeCompare([]byte(presented), []byte(s.cfg.MirrorKey)) != 1 {
-		return false, false
-	}
-	if newKey != s.cfg.MirrorKey {
+	if newKey != current {
 		s.cfg.MirrorKey = newKey
 		_ = s.saveLocked()
 	}
-	return false, true
+	return false, true, newKey
 }
 
 // saveLocked writes the config atomically; it must run under s.mu (or before s is published).

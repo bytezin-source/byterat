@@ -55,6 +55,9 @@ func cookieSecure(r *http.Request) bool {
 
 func handleLogin(auth *AuthStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !auth.enforceOrigin(w, r) {
+			return
+		}
 		var req struct {
 			Login    string `json:"login"`
 			Password string `json:"password"`
@@ -94,6 +97,9 @@ func handleLogin(auth *AuthStore) http.HandlerFunc {
 
 func handleLogout(auth *AuthStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !auth.enforceOrigin(w, r) {
+			return
+		}
 		if c, err := r.Cookie("session"); err == nil {
 			auth.Logout(c.Value)
 		}
@@ -165,7 +171,7 @@ func handleCreateUser(auth *AuthStore) http.HandlerFunc {
 	})
 }
 
-func handleDeleteUser(auth *AuthStore) http.HandlerFunc {
+func handleDeleteUser(auth *AuthStore, teams *TeamStore, hub *Hub) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
 		if u.Role != RoleOwner {
@@ -180,6 +186,12 @@ func handleDeleteUser(auth *AuthStore) http.HandlerFunc {
 		if err := auth.DeleteUser(id); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
+		}
+		if teams != nil {
+			teams.RemoveUser(id)
+		}
+		if hub != nil {
+			hub.DisconnectUser(id)
 		}
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})

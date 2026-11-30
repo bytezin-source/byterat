@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/gorilla/websocket"
+)
 
 func TestUIClientQueueDropsOldest(t *testing.T) {
 	c := &UIClient{msgs: make(chan []byte, 2), frames: make(chan []byte, 2), done: make(chan struct{})}
@@ -56,5 +60,40 @@ func TestUIClientPushNeverBlocks(t *testing.T) {
 	}
 	if len(c.msgs) != 4 || len(c.frames) != 2 {
 		t.Fatalf("unexpected queue sizes: msgs=%d frames=%d", len(c.msgs), len(c.frames))
+	}
+}
+
+func TestEventToUISkipsTrafer(t *testing.T) {
+	h := &Hub{
+		devices: map[string]*Device{"uid-1": {WorkerNick: "wk"}},
+		connUid: map[*websocket.Conn]string{},
+		ui:      map[*websocket.Conn]*UIClient{},
+	}
+	newCli := func(role string, nick string) (*websocket.Conn, *UIClient) {
+		conn := &websocket.Conn{}
+		c := &UIClient{
+			user: &User{ID: "u-" + role, Role: role, Nick: nick},
+			msgs: make(chan []byte, 4), frames: make(chan []byte, 4), done: make(chan struct{}),
+		}
+		h.ui[conn] = c
+		return conn, c
+	}
+	_, trafer := newCli(RoleTrafer, "")
+	_, owner := newCli(RoleOwner, "")
+	_, wrongWorker := newCli(RoleWorker, "outro")
+	_, rightWorker := newCli(RoleWorker, "wk")
+
+	h.eventToUILocked(map[string]any{"event": "sms_in"}, "uid-1")
+	if n := len(trafer.msgs); n != 0 {
+		t.Fatalf("trafer received %d live events", n)
+	}
+	if n := len(owner.msgs); n != 1 {
+		t.Fatalf("owner received %d events, want 1", n)
+	}
+	if n := len(wrongWorker.msgs); n != 0 {
+		t.Fatalf("foreign worker received %d events", n)
+	}
+	if n := len(rightWorker.msgs); n != 1 {
+		t.Fatalf("owning worker received %d events, want 1", n)
 	}
 }

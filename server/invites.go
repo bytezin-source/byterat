@@ -74,10 +74,12 @@ func (s *InviteStore) saveLocked() {
 }
 
 func generateInviteCode() string {
-	b := make([]byte, 4)
+	// 8 random bytes (64 bits): a 32-bit code is brute-forceable through the
+	// public /api/invite/info endpoint.
+	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	part1 := strings.ToUpper(hex.EncodeToString(b[:2]))
-	part2 := strings.ToUpper(hex.EncodeToString(b[2:]))
+	part1 := strings.ToUpper(hex.EncodeToString(b[:4]))
+	part2 := strings.ToUpper(hex.EncodeToString(b[4:]))
 	return fmt.Sprintf("brt-%s-%s", part1, part2)
 }
 
@@ -361,6 +363,10 @@ func handleDeleteInvite(store *InviteStore, auth *AuthStore) http.HandlerFunc {
 // handleInviteInfo GET /api/invite/info?code=... (public)
 func handleInviteInfo(store *InviteStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !inviteInfoLimiter.allow(extractClientIP(r)) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]any{"valid": false, "error": "muitas consultas, aguarde"})
+			return
+		}
 		code := strings.TrimSpace(r.URL.Query().Get("code"))
 		if code == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"valid": false, "error": "código do convite obrigatório"})
@@ -391,6 +397,13 @@ func handleInviteInfo(store *InviteStore) http.HandlerFunc {
 // handleAcceptInvite POST /api/invite/accept (public)
 func handleAcceptInvite(store *InviteStore, auth *AuthStore, ts *TeamStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !auth.enforceOrigin(w, r) {
+			return
+		}
+		if !inviteAcceptLimiter.allow(extractClientIP(r)) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "muitas tentativas, aguarde"})
+			return
+		}
 		var req struct {
 			Code     string `json:"code"`
 			Login    string `json:"login"`
@@ -442,8 +455,9 @@ func handleAcceptInvite(store *InviteStore, auth *AuthStore, ts *TeamStore) http
 			ts.AddMember(inv.TeamID, createdUser.ID)
 		}
 
-		// Automatically sign the new user in and set the session cookie
-		_, token, ok := auth.Authenticate(req.Login, req.Password)
+		// Automatically sign the new user in and set the session cookie. Use the
+		// stored (sanitized) login: the typed one may have been truncated.
+		_, token, ok := auth.Authenticate(createdUser.Login, req.Password)
 		if ok {
 			http.SetCookie(w, &http.Cookie{
 				Name:     "session",

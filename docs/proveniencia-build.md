@@ -74,14 +74,19 @@ ao lado de `public/main.apk` e `public/loader.apk`.
    `meta.sha256 == provenance.main_sha256`.
 2. `sha256sum main.apk` deve bater com `main_sha256`; `sha256sum loader.apk`
    deve bater com `loader_sha256`.
-3. `unzip -p main.apk AndroidManifest.xml | sha256sum` deve bater com
-   `main_manifest_sha256`; repita para o loader.
+3. O hash do manifesto usa a central directory, não `unzip` (nomes longos da
+   proteção quebram o binário). Use
+   `python3 -c 'import hashlib,zipfile,sys; print(hashlib.sha256(zipfile.ZipFile(sys.argv[1]).read("AndroidManifest.xml")).hexdigest())' main.apk`
+   e compare com `main_manifest_sha256`; repita para o loader.
 4. `apksigner verify --min-sdk-version 26 --print-certs main.apk` deve passar e
    o fingerprint SHA-256 do certificado deve bater com `cert_sha256` e com o
    certificado esperado da campanha.
-5. Com o repositório no `commit` indicado, `git status --porcelain` deve ter o
-   SHA-256 de `status_sha256` (vazio quando `dirty=false`) e
-   `git diff --binary HEAD | sha256sum` deve bater com `diff_sha256`.
+5. Com o repositório no `commit` indicado, os artefatos gerados pelo build
+   (`server/keys/` e `app/src/app/google-services.json`) ficam fora dos hashes.
+   `git status --porcelain | grep -vE 'server/keys/|app/src/app/google-services.json' | sha256sum`
+   deve bater com `status_sha256` (vazio quando `dirty=false`) e
+   `git diff --binary HEAD -- . ':(exclude)server/keys/*/campaign.json' ':(exclude)server/keys/*/release.jks' ':(exclude)app/src/app/google-services.json' | sha256sum`
+   com `diff_sha256`.
 6. `sha256sum ProtectAntiLeak/protect_policy.py` deve bater com
    `protect_policy_sha256`.
 

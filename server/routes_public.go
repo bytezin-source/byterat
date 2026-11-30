@@ -110,7 +110,7 @@ func registerPublicRoutes(mux *http.ServeMux, dep *routeDeps) {
 	})
 
 	// Server list for the panel (authenticated GET).
-	mux.HandleFunc("GET /api/domains", dep.auth.Require(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/domains", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		c := dep.store.Get()
 		domains := c.Domains
 		if len(domains) == 0 && c.PublicURL != "" {

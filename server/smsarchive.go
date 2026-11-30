@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sync"
@@ -75,9 +76,10 @@ func smsFile(uid string) string {
 	return filepath.Join("data", "sms_"+uid+".json")
 }
 
-// loadSmsKey returns the installation key, creating it with O_EXCL on first
-// use. The exclusive create plus the mutex guarantee a single key even if two
-// archives start at the same time.
+// loadSmsKey returns the installation key, creating it on first use. A key
+// file with the wrong length (crash/disk-full during creation, or a restore
+// from another host) is moved aside and regenerated. The mutex serializes
+// creation so concurrent archives share one key.
 func loadSmsKey() ([]byte, error) {
 	smsKeyMu.Lock()
 	defer smsKeyMu.Unlock()
@@ -86,8 +88,15 @@ func loadSmsKey() ([]byte, error) {
 	if err == nil {
 		return key, nil
 	}
-	if !errors.Is(err, os.ErrNotExist) {
+	if !errors.Is(err, os.ErrNotExist) && !errors.Is(err, errSmsKeySize) {
 		return nil, err
+	}
+	if errors.Is(err, errSmsKeySize) {
+		quarantine := fmt.Sprintf("%s.corrupt-%d", smsKeyPath, time.Now().UnixNano())
+		if rerr := os.Rename(smsKeyPath, quarantine); rerr != nil {
+			return nil, fmt.Errorf("mover sms.key inválida: %w", rerr)
+		}
+		log.Printf("sms.key com tamanho inválido movida para %s; gerando nova", filepath.Base(quarantine))
 	}
 	if err := os.MkdirAll(filepath.Dir(smsKeyPath), 0700); err != nil {
 		return nil, err
@@ -96,18 +105,28 @@ func loadSmsKey() ([]byte, error) {
 	if _, err := rand.Read(key); err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(smsKeyPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if errors.Is(err, os.ErrExist) {
-		return readSmsKey()
-	}
+	// temp+Sync+rename: a crash can no longer leave a truncated key behind.
+	tmp := fmt.Sprintf("%s.tmp-%d", smsKeyPath, time.Now().UnixNano())
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := f.Write(key); err != nil {
 		f.Close()
+		_ = os.Remove(tmp)
+		return nil, err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		_ = os.Remove(tmp)
 		return nil, err
 	}
 	if err := f.Close(); err != nil {
+		_ = os.Remove(tmp)
+		return nil, err
+	}
+	if err := os.Rename(tmp, smsKeyPath); err != nil {
+		_ = os.Remove(tmp)
 		return nil, err
 	}
 	return key, nil
@@ -194,20 +213,37 @@ func (a *SmsArchive) load(uid string) []SmsRecord {
 		}
 		plain, err := decryptSms(key, uid, data)
 		if err != nil {
+			a.quarantineLocked(uid, err)
 			return nil
 		}
-		if json.Unmarshal(plain, &recs) != nil {
+		if err := json.Unmarshal(plain, &recs); err != nil {
+			a.quarantineLocked(uid, err)
 			return nil
 		}
 	case '[':
 		// Legacy plaintext: appended records re-encrypt the whole file.
-		if json.Unmarshal(data, &recs) != nil {
+		if err := json.Unmarshal(data, &recs); err != nil {
+			a.quarantineLocked(uid, err)
 			return nil
 		}
 	default:
+		a.quarantineLocked(uid, errors.New("formato desconhecido"))
 		return nil
 	}
 	return recs
+}
+
+// quarantineLocked moves an unreadable archive aside so the next Append does
+// not overwrite the (still valuable) ciphertext with only the new record.
+// Caller holds the per-uid mutex.
+func (a *SmsArchive) quarantineLocked(uid string, cause error) {
+	path := smsFile(uid)
+	q := fmt.Sprintf("%s.corrupt-%d", path, time.Now().UnixNano())
+	if err := os.Rename(path, q); err != nil {
+		log.Printf("sms: quarentena de %s falhou: %v", filepath.Base(path), err)
+		return
+	}
+	log.Printf("sms: %s ilegível (%v); preservado como %s", filepath.Base(path), cause, filepath.Base(q))
 }
 
 func (a *SmsArchive) save(uid string, recs []SmsRecord) {

@@ -25,6 +25,18 @@ class OutboxEnvelopeTest {
     }
 
     @Test
+    fun decoratesWhenOidOnlyAppearsInsideAValue() {
+        // A-F61: the old check was payload.contains("\"oid\""), so a nested
+        // oid field skipped the envelope and the entry stayed unacked.
+        val out = OutboxEnvelope.decorate(
+            "{\"event\":\"phish_data\",\"data\":{\"oid\":7}}",
+            OutboxEnvelope.SMS,
+            1700000000000L,
+        )
+        assertTrue(out.startsWith("{\"oid\":1700000000000,"))
+    }
+
+    @Test
     fun ignoresNonObjectAndZeroId() {
         assertEquals("[]", OutboxEnvelope.decorate("[]", OutboxEnvelope.SMS, 3L))
         assertEquals("{}", OutboxEnvelope.decorate("{}", OutboxEnvelope.SMS, 0L))

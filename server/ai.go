@@ -46,16 +46,8 @@ func handleAiAnalyze(hub *Hub, smsArch *SmsArchive, store *ConfigStore) http.Han
 
 		u := userFromCtx(r)
 
-		// Rate limit logic
-		if u != nil && u.Role != RoleOwner {
-			if time.Now().Unix()-dev.AiLastAnalyzeAt < 12*3600 {
-				hub.mu.Unlock()
-				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "A análise fica disponível apenas uma vez a cada 12 horas."})
-				return
-			}
-		}
-
-		// Check if we already analyzed this device
+		// A cached analysis is served regardless of the 12 h window; only a
+		// fresh provider call is rate-limited (and owners always bypass it).
 		if dev.AiAnalysis != "" {
 			analysis := dev.AiAnalysis
 			hub.mu.Unlock()
@@ -65,6 +57,14 @@ func handleAiAnalyze(hub *Hub, smsArch *SmsArchive, store *ConfigStore) http.Han
 				"prompt": "Cached",
 			})
 			return
+		}
+
+		if u != nil && u.Role != RoleOwner {
+			if time.Now().Unix()-dev.AiLastAnalyzeAt < 12*3600 {
+				hub.mu.Unlock()
+				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "A análise fica disponível apenas uma vez a cada 12 horas."})
+				return
+			}
 		}
 
 		// Gather device context
@@ -383,6 +383,7 @@ func handleTrafficBuild(hub *Hub, builder *Builder, store *ConfigStore) http.Han
 			Perms{Access: true, Notif: true},
 			campaign,
 			versionCode,
+			"",
 		)
 		cfg := store.Get()
 		downloadURL := cfg.PublicURL + "/download/" + job.ID + "/loader.apk"

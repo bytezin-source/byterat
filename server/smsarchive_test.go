@@ -106,6 +106,10 @@ func TestSmsArchiveWrongKey(t *testing.T) {
 	a := smsTestArchive(t)
 	uid := "uid-wrong-key"
 	a.Append(uid, SmsRecord{At: "2026-11-30T12:00:00Z", Event: "sms_in", Text: "segredo"})
+	original, err := os.ReadFile(smsFile(uid))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if err := os.WriteFile(smsKeyPath, make([]byte, smsKeySize), 0600); err != nil {
 		t.Fatal(err)
@@ -113,10 +117,45 @@ func TestSmsArchiveWrongKey(t *testing.T) {
 	if got := a.Load(uid); len(got) != 0 {
 		t.Fatalf("wrong key load = %+v, want empty", got)
 	}
-	// Load must keep working (empty archive) instead of panicking.
+	// The unreadable ciphertext must be preserved, not overwritten by Append.
 	a.Append(uid, SmsRecord{At: "2026-11-30T13:00:00Z", Event: "sms_in", Text: "apos-troca"})
 	if got := a.Load(uid); len(got) != 1 || got[0].Text != "apos-troca" {
 		t.Fatalf("after rewrite = %+v", got)
+	}
+	quarantined, err := filepath.Glob(smsFile(uid) + ".corrupt-*")
+	if err != nil || len(quarantined) != 1 {
+		t.Fatalf("quarantine files = %v (%v), want 1", quarantined, err)
+	}
+	kept, err := os.ReadFile(quarantined[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(kept, original) {
+		t.Fatal("quarantine does not hold the original ciphertext")
+	}
+}
+
+func TestSmsArchiveZeroLengthKeyRegenerates(t *testing.T) {
+	a := smsTestArchive(t)
+	uid := "uid-zero-key"
+	a.Append(uid, SmsRecord{At: "2026-11-30T12:00:00Z", Event: "sms_in", Text: "antes"})
+
+	if err := os.WriteFile(smsKeyPath, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	a.Append(uid, SmsRecord{At: "2026-11-30T13:00:00Z", Event: "sms_in", Text: "depois"})
+
+	key, err := readSmsKey()
+	if err != nil || len(key) != smsKeySize {
+		t.Fatalf("key not regenerated: %v (len %d)", err, len(key))
+	}
+	if keys, _ := filepath.Glob(smsKeyPath + ".corrupt-*"); len(keys) != 1 {
+		t.Fatalf("bad key not quarantined: %v", keys)
+	}
+	// Restart: a fresh archive must still read the new record.
+	a2 := NewSmsArchive()
+	if got := a2.Load(uid); len(got) != 1 || got[0].Text != "depois" {
+		t.Fatalf("after restart = %+v", got)
 	}
 }
 

@@ -24,7 +24,23 @@ fi
 WANT_PERMS=()
 prev=""
 for arg in "${EXTRA[@]}"; do
-  if [ "$prev" = "-F" ]; then
+  field=""
+  case "$arg" in
+    -F|--form|--form-string) field="" ;;
+    -F*) field="${arg#-F}" ;;
+    --form=*) field="${arg#--form=}" ;;
+    --form-string=*) field="${arg#--form-string=}" ;;
+  esac
+  if [ -n "$field" ]; then
+    case "$field" in
+      perm_*=*|auto_grant=*)
+        name="${field%%=*}"
+        case ",${field#*=}," in
+          *,1,*|*,true,*|*,yes,*) WANT_PERMS+=("$name") ;;
+        esac
+        ;;
+    esac
+  elif [ "$prev" = "-F" ] || [ "$prev" = "--form" ] || [ "$prev" = "--form-string" ]; then
     case "$arg" in
       perm_*=*|auto_grant=*)
         name="${arg%%=*}"
@@ -47,23 +63,38 @@ echo "build $id"
 status=""
 for _ in $(seq 1 120); do
   out="$(curl -s -b "$COOKIE" "$BASE/api/build/status?id=$id")"
-  status="$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null || true)"
+  status="$(printf '%s' "$out" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("status",""))
+except Exception: print("invalid")' 2>/dev/null || true)"
   case "$status" in
+    invalid)
+      echo "status inválido: $out" >&2
+      exit 1
+      ;;
     done)
       dir="$ROOT/server/builds/$id"
       echo "done: $dir"
-      python3 - "$dir/main.report.json" "$dir/meta.json" "${WANT_PERMS[@]}" <<'PY'
-import json, sys
+      python3 - "$dir/main.report.json" "$dir/meta.json" "$ROOT/ProtectAntiLeak/protect_policy.py" "${WANT_PERMS[@]}" <<'PY'
+import json, re, sys
 from pathlib import Path
 
-report, meta, want = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+report, meta, policy, want = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:]
 
 if not report.exists():
     print("main.report.json missing")
-else:
-    d = json.loads(report.read_text())
-    spoof = d.get("zip_header_spoof") or {}
-    print("zip_header_spoof.enabled =", spoof.get("enabled"))
+    sys.exit(1)
+d = json.loads(report.read_text())
+spoof = d.get("zip_header_spoof") or {}
+enabled = bool(spoof.get("enabled"))
+print("zip_header_spoof.enabled =", enabled)
+m = re.search(r"^ZIP_HEADER_SPOOF_ENABLED\s*=\s*(True|False)", policy.read_text(), re.M)
+if m is None:
+    print("política de spoof não encontrada em", policy)
+    sys.exit(1)
+want_spoof = m.group(1) == "True"
+if enabled != want_spoof:
+    print(f"ZIP header spoof diverge da política (build={enabled}, política={want_spoof})")
+    sys.exit(1)
 
 if want:
     perms = json.loads(meta.read_text()).get("perms") or {}

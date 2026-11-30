@@ -1,8 +1,9 @@
 # ByteRat
 
 Panel, main APK, loader, DEX module and protection scripts. The panel controls
-devices, builds, captures and campaigns. The product UI is Brazilian Portuguese;
-code, comments and documentation are English.
+devices, builds, captures and campaigns. The product UI, panel strings, docs and
+most code comments are Brazilian Portuguese; code identifiers, commit messages
+and this README heading stay English.
 
 ## Layout
 
@@ -56,7 +57,7 @@ Device E2E harness: `scripts/e2e/`.
 - `docs/root-stack.md` — optional KernelSU/LSPosed tier for banking apps.
 - `docs/comparativo-rats-2026-11.md` — BTMOB/Vida comparison and backlog.
 - `server/panel/landing.html` — canonical landing page (watermark: Bytezim); standalone via the root symlink and served by the panel at `/landing` and `/site`. Keep it in sync with the inventory above; the test suite rejects drift.
-- `dist/` + `dist.zip` — self-contained offline build of the landing (local fonts, no external requests). Regenerate from the canonical file after edits; never edit `dist/index.html` by hand.
+- `dist/` + `dist.zip` — self-contained offline build of the landing (local fonts, no external requests). Regenerate both from the canonical file after edits; never edit `dist/index.html` by hand.
 - `docs/bypass-audit-2026-11.md` — BYPEES kits audit and port decision.
 
 ## Campaign model

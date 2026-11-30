@@ -16,7 +16,7 @@ object OutboxEnvelope {
 
     fun decorate(payload: String, kind: String, id: Long): String {
         if (id <= 0L || !payload.startsWith("{")) return payload
-        if (payload.contains("\"oid\"")) return payload
+        if (payload.startsWith("{\"oid\":")) return payload
         return "{\"oid\":$id,\"outbox\":\"$kind\",\"ts\":$id," + payload.substring(1)
     }
 }

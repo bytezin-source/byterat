@@ -11,13 +11,18 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
+import androidx.annotation.RequiresApi
+import androidx.core.app.ServiceCompat
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.ServiceInfo
 import androidx.core.content.ContextCompat
+import com.bytrat.core.bg.KeepAliveManager
 import org.json.JSONObject
 import java.util.LinkedList
 import java.util.concurrent.Executors
@@ -49,6 +54,17 @@ class DeviceStateMonitorService : Service(), SensorEventListener {
         private const val ACCEL_VARIANCE_THRESHOLD = 0.005f
         private const val MOTION_VARIANCE_THRESHOLD = 1.5f
         private const val NOTIFICATION_ID = 1593
+
+        @Volatile var isRunning = false
+            private set
+
+        fun start(context: Context) {
+            try {
+                ContextCompat.startForegroundService(
+                    context, Intent(context, DeviceStateMonitorService::class.java),
+                )
+            } catch (_: Exception) {}
+        }
     }
 
     private lateinit var sensorManager: SensorManager
@@ -96,6 +112,7 @@ class DeviceStateMonitorService : Service(), SensorEventListener {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         startAsForegroundService()
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         isScreenOn = powerManager.isInteractive
@@ -276,9 +293,21 @@ class DeviceStateMonitorService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
         scheduler?.shutdownNow()
         try { sensorManager.unregisterListener(this) } catch (_: Exception) {}
         try { unregisterReceiver(transitionReceiver) } catch (_: Exception) {}
         try { unregisterReceiver(screenStateReceiver) } catch (_: Exception) {}
+    }
+
+    /** Android 14 stops dataSync services after ~6 h and calls this. */
+    @RequiresApi(34)
+    override fun onTimeout(startId: Int) {
+        isRunning = false
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (KeepAliveManager.isActive) start(this)
+        }, 1_000L)
     }
 }

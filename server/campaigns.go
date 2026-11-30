@@ -150,6 +150,8 @@ func (s *CampaignStore) Create(name, pkg, by string) (*Campaign, error) {
 		return nil, errors.New("nome da campanha deve ter de 2 a 40 caracteres")
 	}
 	pkg = strings.TrimSpace(strings.ToLower(pkg))
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if pkg == "" {
 		pkg = s.randomPackageLocked()
 	}
@@ -159,8 +161,6 @@ func (s *CampaignStore) Create(name, pkg, by string) (*Campaign, error) {
 	if strings.HasPrefix(pkg, "android.") || strings.HasPrefix(pkg, "java.") || pkg == "com.bytrat.core" {
 		return nil, errors.New("pacote reservado; escolha outro")
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	for _, c := range s.list {
 		if c.Package == pkg {
 			return nil, errors.New("já existe uma campanha com esse pacote")
@@ -239,13 +239,15 @@ func (s *CampaignStore) Rename(id, name string) error {
 func (s *CampaignStore) Delete(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.list[id]; !ok {
+	c, ok := s.list[id]
+	if !ok {
 		return errors.New("campanha não encontrada")
 	}
 	if err := os.RemoveAll(filepath.Join(s.dir, id)); err != nil {
 		return err
 	}
 	delete(s.list, id)
+	unregisterFirebasePackage(c.Package)
 	return nil
 }
 
@@ -302,9 +304,8 @@ func (s *CampaignStore) randomPackageLocked() string {
 	words := strings.Fields(campaignWords)
 	for i := 0; i < 50; i++ {
 		pkg := "com." + words[mrand.Intn(len(words))] + "." + words[mrand.Intn(len(words))] + strconv.Itoa(100+mrand.Intn(900))
-		if _, err := os.Stat(filepath.Join(s.dir, pkg)); err == nil {
-			continue
-		}
+		// Campaign directories are camp_<hex>, so a package never matches a
+		// path; the in-memory list is the collision source.
 		used := false
 		for _, c := range s.list {
 			if c.Package == pkg {
@@ -321,11 +322,15 @@ func (s *CampaignStore) randomPackageLocked() string {
 
 var firebaseMu sync.Mutex
 
+// firebaseServicesPath is a var so tests can point it at a temp copy instead
+// of polluting the real client list.
+var firebaseServicesPath = filepath.Join("..", "app", "src", "app", "google-services.json")
+
 // registerFirebasePackage adds a client entry for pkg to the app flavour's
 // google-services.json. Without it :app:processAppReleaseGoogleServices fails
 // for every campaign whose package is not com.bytrat.app.
 func registerFirebasePackage(pkg string) error {
-	path := filepath.Join("..", "app", "src", "app", "google-services.json")
+	path := firebaseServicesPath
 	firebaseMu.Lock()
 	defer firebaseMu.Unlock()
 	data, err := os.ReadFile(path)
@@ -370,6 +375,49 @@ func registerFirebasePackage(pkg string) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// unregisterFirebasePackage removes the campaign client entry so deleted
+// packages do not accumulate in google-services.json. A missing file or entry
+// is not an error (the campaign is already gone).
+func unregisterFirebasePackage(pkg string) {
+	path := firebaseServicesPath
+	firebaseMu.Lock()
+	defer firebaseMu.Unlock()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	var doc map[string]any
+	if json.Unmarshal(data, &doc) != nil {
+		return
+	}
+	clients, _ := doc["client"].([]any)
+	kept := make([]any, 0, len(clients))
+	removed := false
+	for _, raw := range clients {
+		c, _ := raw.(map[string]any)
+		info, _ := c["client_info"].(map[string]any)
+		android, _ := info["android_client_info"].(map[string]any)
+		if android["package_name"] == pkg {
+			removed = true
+			continue
+		}
+		kept = append(kept, raw)
+	}
+	if !removed {
+		return
+	}
+	doc["client"] = kept
+	out, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return
+	}
+	tmp := path + ".tmp"
+	if os.WriteFile(tmp, out, 0644) != nil {
+		return
+	}
+	_ = os.Rename(tmp, path)
 }
 
 func findKeytool() (string, error) {
@@ -434,8 +482,30 @@ func certFingerprint(keystore, pass string) (string, error) {
 	return "", errors.New("não foi possível ler o fingerprint do certificado")
 }
 
+// escapeDname escapes an AVA value per RFC 4514 (keytool -dname parser):
+// \ , + " < > ; = are special, control chars use hex, and a leading space or
+// '#' must be escaped too.
 func escapeDname(v string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(v, `\`, `\\`), ",", `\,`)
+	var b strings.Builder
+	for i, r := range v {
+		switch r {
+		case '\\', ',', '+', '"', '<', '>', ';', '=':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case '\n':
+			b.WriteString(`\0A`)
+		case '\r':
+			b.WriteString(`\0D`)
+		case '\t':
+			b.WriteString(`\09`)
+		default:
+			if i == 0 && (r == ' ' || r == '#') {
+				b.WriteByte('\\')
+			}
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // findAPKSigner locates apksigner in the newest installed build-tools.

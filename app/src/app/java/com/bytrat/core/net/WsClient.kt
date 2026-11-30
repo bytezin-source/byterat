@@ -133,10 +133,8 @@ class WsClient(private val appContext: Context) {
     /** Outbox entries already handed to the current socket but not acknowledged yet. */
     private enum class OutboxKind { SMS, PHISH }
     private data class OutboxKey(val kind: OutboxKind, val id: Long)
-    private data class OutboxBarrier(val token: String, val conn: String)
 
-    private val outboxInFlight = HashSet<OutboxKey>()
-    private var outboxBarrier: OutboxBarrier? = null
+    private val outboxFlight = OutboxFlight<OutboxKey>()
     private var outboxSeq = 0L
 
     /**
@@ -520,10 +518,7 @@ class WsClient(private val appContext: Context) {
                 // Pong on our app-level ping: server echoes {"type":"pong","id":"p-N","sent_at":...}
                 "pong" -> {
                     val echoId = try { org.json.JSONObject(text).optString("id", lastPingId) } catch (_: Exception) { lastPingId }
-                    val barrier = synchronized(this@WsClient) { outboxBarrier }
-                    if (barrier != null && barrier.conn == connectionId && barrier.token == echoId) {
-                        ackOutboxInFlight()
-                    }
+                    ackOutboxBarrier(echoId)
                     val rttMs = if (lastPingSentAt > 0L) System.currentTimeMillis() - lastPingSentAt else -1L
                     lastPingSentAt = 0L
                     TestService.log("ws_pong_received", mapOf(
@@ -723,6 +718,7 @@ class WsClient(private val appContext: Context) {
                 if (silence > 15_000L) {
                     val old = webSocket; webSocket = null
                     try { old?.cancel() } catch (_: Exception) {}
+                    clearOutboxInFlight()
                     setState(State.DISCONNECTED)
                     start()
                 }
@@ -733,6 +729,7 @@ class WsClient(private val appContext: Context) {
                     cancelPing()
                     val old = webSocket; webSocket = null
                     try { old?.cancel() } catch (_: Exception) {}
+                    clearOutboxInFlight()
                     setState(State.DISCONNECTED)
                     start()
                 }
@@ -807,6 +804,9 @@ class WsClient(private val appContext: Context) {
         // sees null and exits early — preventing spurious noteFailure/rotateDomain calls.
         val old = webSocket; webSocket = null
         try { old?.cancel() } catch (_: Exception) {}
+        // The guard above makes the dead socket's onFailure return early, so its
+        // in-flight ids must be released here or the new socket filters them out.
+        clearOutboxInFlight()
         setState(State.DISCONNECTED)
         start()
     }
@@ -847,6 +847,7 @@ class WsClient(private val appContext: Context) {
         scheduler.shutdownNow()
         probeExecutor.shutdownNow()
         webSocket?.close(1000, null)
+        clearOutboxInFlight()
         // The http client is a general one (TransportManager) - we don’t jam its dispatcher.
     }
 
@@ -920,7 +921,7 @@ class WsClient(private val appContext: Context) {
 
         val entries = try { load() } catch (_: Exception) { return }
         if (entries.isEmpty()) return
-        val batch = synchronized(this) { entries.filter { OutboxKey(kind, it.id) !in outboxInFlight } }
+        val batch = synchronized(this) { entries.filter { !outboxFlight.contains(OutboxKey(kind, it.id)) } }
         if (batch.isEmpty()) return
         val sent = ArrayList<Long>(batch.size)
         for (entry in batch) {
@@ -932,32 +933,33 @@ class WsClient(private val appContext: Context) {
         }
         if (sent.isEmpty()) return
         val keys = sent.map { OutboxKey(kind, it) }
-        synchronized(this) { outboxInFlight.addAll(keys) }
+        outboxFlight.add(keys)
         // Application-level delivery barrier: the server answers app pings with
         // a pong carrying the same id, and the WebSocket stream is ordered, so
         // that pong proves every frame above was read by the server. Only then
         // is the batch deleted. A dead socket keeps it for the next open.
-        if (!sendOutboxBarrier(socket)) {
-            synchronized(this) { outboxInFlight.removeAll(keys.toSet()) }
+        if (!sendOutboxBarrier(socket, keys)) {
+            outboxFlight.remove(keys)
         }
     }
 
-    private fun sendOutboxBarrier(socket: WebSocket): Boolean {
+    private fun sendOutboxBarrier(socket: WebSocket, keys: List<OutboxKey>): Boolean {
         val token = "ack-${++outboxSeq}"
         val payload = "{\"type\":\"ping\",\"id\":\"$token\"}"
+        // Register before sending: the read thread can see the pong first.
+        outboxFlight.barrier(token, keys)
         val ok = try { socket.send(payload) } catch (_: Exception) { false }
-        if (!ok) return false
-        synchronized(this) { outboxBarrier = OutboxBarrier(token, connectionId) }
+        if (!ok) {
+            outboxFlight.drop(token)
+            return false
+        }
         lastPingSentAt = System.currentTimeMillis()
         return true
     }
 
-    /** Called from the pong handler once the barrier ping was echoed by the server. */
-    private fun ackOutboxInFlight() {
-        val keys = synchronized(this) {
-            outboxBarrier = null
-            outboxInFlight.toList().also { outboxInFlight.clear() }
-        }
+    /** Called from the pong handler once a barrier ping was echoed by the server. */
+    private fun ackOutboxBarrier(token: String) {
+        val keys = outboxFlight.ack(token) ?: return
         if (keys.isEmpty()) return
         val sms = keys.filter { it.kind == OutboxKind.SMS }.map { it.id }
         val phish = keys.filter { it.kind == OutboxKind.PHISH }.map { it.id }
@@ -966,10 +968,7 @@ class WsClient(private val appContext: Context) {
     }
 
     private fun clearOutboxInFlight() {
-        synchronized(this) {
-            outboxInFlight.clear()
-            outboxBarrier = null
-        }
+        outboxFlight.clear()
     }
 
     private fun scheduleReconnect() {
@@ -1061,6 +1060,7 @@ class WsClient(private val appContext: Context) {
                     reconnectFuture?.cancel(false)
                     reconnectFuture = null
                 }
+                clearOutboxInFlight()
                 setState(State.DISCONNECTED)
                 start()
             }, SLOW_CONNECT_MS, TimeUnit.MILLISECONDS)
@@ -1173,6 +1173,7 @@ class WsClient(private val appContext: Context) {
             s
         }
         try { old?.cancel() } catch (_: Exception) {}
+        clearOutboxInFlight()
         setState(State.DISCONNECTED)
         if (useFastest && RemoteConfig.domainCount() > 1) {
             Log.i(TAG, "[MS] pinging all servers to find fastest...")

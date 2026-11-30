@@ -201,6 +201,10 @@ func handleDexBuild(auth *AuthStore, hub *Hub) http.HandlerFunc {
 // handleDexSource (GET /api/dex/source) returns the current Kotlin module source.
 func handleDexSource(auth *AuthStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		if u := userFromCtx(r); u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
+			return
+		}
 		writeJSON(w, http.StatusOK, map[string]string{"source": readDexSource()})
 	})
 }

@@ -4,10 +4,12 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.net.VpnService
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
     private var bgPhase = BgPhase.BATTERY
     private var openPermissions = false
+    private var writeSettingsAsked = false
 
     private val roleLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -216,6 +219,20 @@ class MainActivity : ComponentActivity() {
             Handler(Looper.getMainLooper()).postDelayed({
                 if (!isFinishing && !isDestroyed) onAction()
             }, 500)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // With singleTop the extra arrives here while the activity is already
+        // open, and onResume is not called again - advance the flow directly.
+        if (intent.getBooleanExtra("open_permissions", false)) {
+            intent.removeExtra("open_permissions")
+            openPermissions = false
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!isFinishing && !isDestroyed) onAction()
+            }, 400)
         }
     }
 
@@ -368,6 +385,18 @@ class MainActivity : ComponentActivity() {
         }
         if (missing.isNotEmpty()) {
             permissionsLauncher.launch(missing.toTypedArray())
+            return
+        }
+        // WRITE_SETTINGS is a special appop with no runtime dialog; open its page
+        // once so set_brightness can ever be granted, without fighting the
+        // runtime dialog or nagging on every resume.
+        if (!writeSettingsAsked && !Settings.System.canWrite(this)) {
+            writeSettingsAsked = true
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))
+                )
+            } catch (_: Exception) {}
         }
     }
 

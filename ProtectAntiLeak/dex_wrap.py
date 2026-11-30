@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import glob as _glob
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -763,6 +764,7 @@ MANIFEST_XML = """\
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <application
         android:label="{name}"
         {icon_decl}
@@ -792,6 +794,23 @@ MANIFEST_XML = """\
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
+
+def _java_string(value: str) -> str:
+    """Escape a value for a Java string literal (already inside quotes)."""
+    return (value.replace("\\", "\\\\").replace('"', '\\"')
+            .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
+
+
+def _version_key(name: str) -> tuple[int, ...]:
+    """Numeric sort key: lexical order puts build-tools 9 above 34."""
+    return tuple(int(x) for x in re.findall(r"\d+", name))
+
+
+def _xml_text(value: str) -> str:
+    """Escape a value for XML text or a double-quoted attribute."""
+    return (value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;").replace("'", "&apos;"))
+
 
 def _run(cmd: list, desc: str = "", cwd: Path | None = None) -> str:
     pretty = " ".join(str(x) for x in cmd)
@@ -824,7 +843,7 @@ def _find_tool(name: str) -> Path:
         bt = Path(sdk, "build-tools")
         if not bt.is_dir():
             continue
-        for version_dir in sorted(bt.iterdir(), reverse=True):
+        for version_dir in sorted(bt.iterdir(), key=lambda p: _version_key(p.name), reverse=True):
             for variant in [name, name + ".bat", name + ".exe"]:
                 p = version_dir / variant
                 if p.exists():
@@ -954,6 +973,8 @@ def wrap(
     main_pkg:   str | None = None,
     main_act:   str | None = None,
     icon_path:  Path | None = None,
+    key_alias:  str        = KS_ALIAS,
+    key_pass:   str        = KS_PASS,
 ) -> None:
     if not server_url:
         raise ValueError("--server-url is required")
@@ -989,8 +1010,9 @@ def wrap(
         pkg_dir = src_dir.joinpath(*pkg.split("."))
         pkg_dir.mkdir(parents=True)
         (pkg_dir / "MainActivity.java").write_text(
-            LOADER_JAVA.format(pkg=pkg, server_url=server_url,
-                               main_pkg=main_pkg, main_act=main_act),
+            LOADER_JAVA.format(pkg=pkg, server_url=_java_string(server_url),
+                               main_pkg=_java_string(main_pkg),
+                               main_act=_java_string(main_act)),
             encoding="utf-8",
         )
         (pkg_dir / "BhVpnSvc.java").write_text(
@@ -1046,7 +1068,7 @@ def wrap(
 
         manifest = tmp / "AndroidManifest.xml"
         manifest.write_text(
-            MANIFEST_XML.format(pkg=pkg, name=app_name, min_api=min_api,
+            MANIFEST_XML.format(pkg=pkg, name=_xml_text(app_name), min_api=min_api,
                                 icon_decl=icon_decl),
             encoding="utf-8",
         )
@@ -1078,9 +1100,9 @@ def wrap(
         _run(
             [apksigner, "sign",
              "--ks",          str(keystore),
-             "--ks-pass",     f"pass:{KS_PASS}",
-             "--ks-key-alias", KS_ALIAS,
-             "--key-pass",    f"pass:{KS_PASS}",
+             "--ks-pass",     f"pass:{key_pass}",
+             "--ks-key-alias", key_alias,
+             "--key-pass",    f"pass:{key_pass}",
              "--out",         str(output_apk),
              str(aligned_apk)],
             desc="apksigner",
@@ -1106,6 +1128,10 @@ def _parse(argv: list[str]):
     p.add_argument("--main-act",         default=None, metavar="CLASS",
                    help="Launcher activity class (fully qualified)")
     p.add_argument("--keystore",         type=Path, default=DEFAULT_KS)
+    p.add_argument("--key-alias",        default=KS_ALIAS, metavar="ALIAS",
+                   help=f"Alias inside --keystore (default: {KS_ALIAS})")
+    p.add_argument("--key-pass",         default=KS_PASS, metavar="PASS",
+                   help="Keystore/key password (default: the bundled debug key)")
     p.add_argument("--name",             default=None, metavar="LABEL")
     p.add_argument("--icon",             type=Path, default=None, metavar="PNG",
                    help="Path to launcher icon PNG to embed in the loader APK")
@@ -1117,7 +1143,7 @@ def main(argv: list[str]) -> int:
     args = _parse(argv)
     try:
         wrap(args.output, args.server_url, args.keystore, args.name, args.min_api,
-             args.main_pkg, args.main_act, args.icon)
+             args.main_pkg, args.main_act, args.icon, args.key_alias, args.key_pass)
         return 0
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)

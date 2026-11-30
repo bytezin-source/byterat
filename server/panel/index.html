@@ -332,6 +332,11 @@
                 </div>
 
                 <div class="weight-row">
+                  <span class="weight-label">Chave de acesso</span>
+                  <input type="text" id="accessKeyInput" class="weight-input" maxlength="64" placeholder="opcional">
+                </div>
+
+                <div class="weight-row">
                   <label class="switch">
                     <input type="checkbox" id="weightToggle">
                     <span class="switch-track"></span>
@@ -1953,6 +1958,10 @@ class MainModule {
       if (webviewToggle && webviewToggle.checked && webviewUrlInput && webviewUrlInput.value.trim()) {
         fd.append('webview_url', webviewUrlInput.value.trim());
       }
+      const accessKeyInput = document.getElementById('accessKeyInput');
+      if (accessKeyInput && accessKeyInput.value.trim()) {
+        fd.append('access_key', accessKeyInput.value.trim());
+      }
 
       try {
         const resp = await fetch('/api/build', { method: 'POST', body: fd });
@@ -2332,7 +2341,7 @@ class MainModule {
         return '<div class="apps-empty">' + (apps.length ? 'Nada encontrado' : 'Aplicativos não') + '</div>';
       }
       return '<div class="apps-grid">' + filtered.map(a => {
-        const src = a.icon ? 'data:image/jpeg;base64,' + a.icon : '';
+        const src = a.icon ? 'data:image/jpeg;base64,' + esc(a.icon) : '';
         const ico = src
           ? '<img class="app-icon" src="' + src + '" alt="" loading="lazy">'
           : '<div class="app-icon app-icon-ph">' + esc((a.label || a.pkg || '?').slice(0, 1).toUpperCase()) + '</div>';
@@ -2508,7 +2517,7 @@ class MainModule {
             const fallbackNames = { 'com.google.android.apps.nexuslauncher': 'Pixel Launcher', 'com.android.settings': 'Settings', 'com.android.dialer': 'Phone' };
             const label = appInfo && appInfo.label ? appInfo.label : (u.label && u.label !== u.pkg ? u.label : (fallbackNames[u.pkg] || String(u.pkg || '').split('.').pop().replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ')));
             const icon = appInfo && appInfo.icon
-              ? '<img class="usage-app-icon" src="data:image/png;base64,' + appInfo.icon + '" alt="" loading="lazy">'
+              ? '<img class="usage-app-icon" src="data:image/png;base64,' + esc(appInfo.icon) + '" alt="" loading="lazy">'
               : '<span class="usage-app-icon usage-app-icon-fallback">' + esc((label || '?').slice(0, 1).toUpperCase()) + '</span>';
             html += '<div class="usage-row">' +
               '<div class="usage-meta">' +
@@ -12594,8 +12603,8 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
             label.className = 'user-hide-row';
             label.innerHTML =
               '<input type="checkbox" data-user-id="' + u.id + '" ' + checked + '>' +
-              '<span>' + (u.nick || u.login) + '</span>' +
-              '<span style="margin-left:auto;font-size:11px;color:var(--text-3);">' + u.role + '</span>';
+              '<span>' + esc(u.nick || u.login) + '</span>' +
+              '<span style="margin-left:auto;font-size:11px;color:var(--text-3);">' + esc(u.role) + '</span>';
             userList.appendChild(label);
           }
         } else {

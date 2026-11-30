@@ -98,7 +98,7 @@ class PulseService : Service() {
     private fun wakeMainProcessViaContentProvider() {
         try {
             contentResolver.query(
-                android.net.Uri.parse("content://com.bytrat.core.provider"),
+                android.net.Uri.parse("content://${packageName}.provider"),
                 null, null, null, null,
             )?.close()
         } catch (_: Exception) {}

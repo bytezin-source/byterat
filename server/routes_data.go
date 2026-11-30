@@ -7,6 +7,7 @@ import (
 	"log"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -103,7 +104,8 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			writeJSON(w, http.StatusOK, []KeylogRecord{})
 			return
 		}
-		recs := d.Keylog
+		recs := make([]KeylogRecord, len(d.Keylog))
+		copy(recs, d.Keylog)
 		dep.hub.mu.Unlock()
 		writeJSON(w, http.StatusOK, recs)
 	}))
@@ -117,9 +119,11 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			return
 		}
 		if u.Role == RoleTrafer {
+			sendInfo := cfg.Telegram.SendInfo
 			cfg.PublicURL = ""
 			cfg.Domains = nil
-			cfg.Telegram.BotToken = ""
+			cfg.Listen = ""
+			cfg.Telegram = TelegramConfig{SendInfo: sendInfo}
 			cfg.AiKey = ""
 			cfg.ModuleKey = ""
 			cfg.MirrorKey = ""
@@ -156,6 +160,10 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 	}))
 
 	mux.HandleFunc("PATCH /api/campaigns/{id}", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		if u := userFromCtx(r); u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
+			return
+		}
 		var body struct {
 			Name string `json:"name"`
 		}
@@ -198,20 +206,21 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
-		var c Config
-		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&c); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON inválido"})
+		if err := dep.store.ApplyJSON(r.Body); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "config inválida: " + err.Error()})
 			return
 		}
-		if err := dep.store.Update(c); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
+		c := dep.store.Get()
 		log.Printf("config updated: public_url=%s, tg send_info=%v", c.PublicURL, c.Telegram.SendInfo)
 		writeJSON(w, http.StatusOK, dep.store.Get())
 	}))
 
 	mux.HandleFunc("POST /api/build", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		u := userFromCtx(r)
+		if u.Role != RoleOwner && u.Role != RoleAdmin && u.Role != RoleWorker && u.Role != RoleTrafer {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
+			return
+		}
 		limitBody(w, r, 16<<20)
 		if err := r.ParseMultipartForm(4 << 20); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "formulário inválido"})
@@ -233,12 +242,6 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "campanha não encontrada"})
 			return
 		}
-		versionCode, err := dep.campaigns.AllocateVersionCode(campaign.ID)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-
 		weightMB := 0
 		if v := strings.TrimSpace(r.FormValue("weight_mb")); v != "" {
 			n, err := strconv.Atoi(v)
@@ -318,10 +321,26 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 		if uiTheme != "trustwallet" {
 			uiTheme = ""
 		}
-		webviewURL := r.FormValue("webview_url")
+		webviewURL := strings.TrimSpace(r.FormValue("webview_url"))
+		if webviewURL != "" {
+			if len(webviewURL) > 2000 {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "webview_url muito longa (máx. 2000)"})
+				return
+			}
+			u, err := url.Parse(webviewURL)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "webview_url deve ser uma URL http(s) completa"})
+				return
+			}
+		}
 		lang := r.FormValue("lang")
 		if lang != "pt" && lang != "en" && lang != "eg" && lang != "ar" && lang != "ru" {
 			lang = "pt"
+		}
+		accessKey := strings.TrimSpace(r.FormValue("access_key"))
+		if len(accessKey) > 64 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "chave de acesso muito longa (máx. 64)"})
+			return
 		}
 
 		if avatarPath == "" {
@@ -334,21 +353,34 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			log.Printf("build avatar missing: name=%q avatar_attached=%q file_fields=%v", name, r.FormValue("avatar_attached"), fileFields)
 		}
 
+		// Allocate only after every input validated, so a rejected request does
+		// not burn a persistent versionCode.
+		versionCode, err := dep.campaigns.AllocateVersionCode(campaign.ID)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+
 		job := dep.builder.Submit(name, workerNick, avatarPath, avatarName, avatarSize, uiTheme, webviewURL, lang, weightMB, Perms{
 			Notif:     permNotif,
 			Access:    permAccess,
 			Overlay:   permOverlay,
 			Location:  permLocation,
 			AutoGrant: permAutoGrant,
-		}, campaign, versionCode)
+		}, campaign, versionCode, accessKey)
 		writeJSON(w, http.StatusOK, map[string]string{"id": job.ID})
 	}))
 
 	mux.HandleFunc("GET /api/build/status", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		u := userFromCtx(r)
 		id := r.URL.Query().Get("id")
 		job := dep.builder.Get(id)
 		if job == nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "job não encontrado"})
+			return
+		}
+		if u.Role != RoleOwner && u.Role != RoleAdmin && job.WorkerNick != u.Nick && job.WorkerNick != u.Login {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
 		job.mu.Lock()

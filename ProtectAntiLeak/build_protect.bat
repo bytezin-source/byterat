@@ -5,16 +5,16 @@ setlocal EnableDelayedExpansion
 ::  build_protect.bat
 ::  Builds loader + app (main) APKs and applies protection
 ::  through protect_apk.py on each of them.
-::  Run from the MyApplication5 project root:
-::    prota\build_protect.bat
+::  Run from the ByteRat project root:
+::    ProtectAntiLeak\build_protect.bat
 :: ─────────────────────────────────────────────────────
 
 set "PROJECT_ROOT=%~dp0.."
 set "PROTA_DIR=%~dp0"
 set "PROTECT_SCRIPT=%PROTA_DIR%protect_apk.py"
 if not defined KEYSTORE set "KEYSTORE=%PROTA_DIR%debug.jks"
-if not defined KEY_ALIAS set "KEY_ALIAS=debug"
-if not defined KEY_PASS set "KEY_PASS=android"
+if not defined KEY_ALIAS set "KEY_ALIAS=androiddebug"
+if not defined KEY_PASS set "KEY_PASS=123789456"
 if not defined MAIN_CERT_SHA256 (
     echo [WARN] MAIN_CERT_SHA256 not set: the loader will accept any signer.
 )
@@ -101,9 +101,11 @@ python "%PROTECT_SCRIPT%" ^
     --keystore "%KEYSTORE%" ^
     --key-alias "%KEY_ALIAS%" ^
     --key-pass "%KEY_PASS%" ^
+    --strict-key ^
     --keep-package ^
     --no-reference ^
     --dex-debug ^
+    --no-zip-header-spoof ^
     !WEIGHT_ARGS!
 if errorlevel 1 (
     echo [ERROR] protect_apk.py failed on loader APK.
@@ -123,8 +125,10 @@ python "%PROTECT_SCRIPT%" ^
     --keystore "%KEYSTORE%" ^
     --key-alias "%KEY_ALIAS%" ^
     --key-pass "%KEY_PASS%" ^
+    --strict-key ^
     --keep-package ^
     --no-reference ^
+    --no-zip-header-spoof ^
     --max-random-weight %RW_MAIN%
 if errorlevel 1 (
     echo [ERROR] protect_apk.py failed on app APK.

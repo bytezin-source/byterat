@@ -19,8 +19,9 @@ Start with `docs/ai-workflow.md` (token budget, agent matrix, commits) and
   Served at `/landing` and `/site`. `TestLandingCopyStaysInSync` rejects drift.
 - Panel JS: `server/panel/index.html`, one inline script starting at the first
   `<script>` after the markup. Check with `scripts/check-panel.sh`; `node --check`
-  alone misses `</script>` inside strings. Panel JS is served from disk, Go needs
-  a rebuild.
+  alone misses `</script>` inside strings. Panel JS is served from disk first
+  (`server/main.go`), so edits are hot; rebuild Go only for Go changes or the
+  embedded fallback.
 - Play Protect / build flags: `docs/play-protect.md`. Keep
   `zipHeaderSpoofEnabled=false` unless the live install gate is green.
 

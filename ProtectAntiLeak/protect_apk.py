@@ -669,46 +669,72 @@ def strip_signature_files(src: Path, dst: Path) -> None:
 def create_keystore(
     toolchain: Toolchain, keystore: Path, dname: str, alias: str, key_pass: str
 ) -> None:
-    if keystore.exists():
-        keystore.unlink()
+    """Generate the keystore into a temp file and move it over the target only on success."""
     keystore.parent.mkdir(parents=True, exist_ok=True)
-    run(
-        [
-            toolchain.keytool,
-            "-genkeypair",
-            "-noprompt",
-            "-keystore",
-            keystore,
-            "-storetype",
-            "PKCS12",
-            "-storepass",
-            key_pass,
-            "-keypass",
-            key_pass,
-            "-alias",
-            alias,
-            "-keyalg",
-            "RSA",
-            "-keysize",
-            "4096",
-            "-validity",
-            "10950",
-            "-dname",
-            dname,
-        ]
-    )
+    tmp = keystore.with_name(keystore.name + ".tmp")
+    if tmp.exists():
+        tmp.unlink()
+    try:
+        run(
+            [
+                toolchain.keytool,
+                "-genkeypair",
+                "-noprompt",
+                "-keystore",
+                tmp,
+                "-storetype",
+                "PKCS12",
+                "-storepass",
+                key_pass,
+                "-keypass",
+                key_pass,
+                "-alias",
+                alias,
+                "-keyalg",
+                "RSA",
+                "-keysize",
+                "4096",
+                "-validity",
+                "10950",
+                "-dname",
+                dname,
+            ]
+        )
+        os.replace(tmp, keystore)
+    except Exception:
+        if tmp.exists():
+            tmp.unlink()
+        raise
 
 
-def _keystore_has_alias(toolchain: Toolchain, keystore: Path, alias: str, key_pass: str) -> bool:
-    """Return True if the alias exists in the keystore (case-insensitive)."""
+class KeystoreError(RuntimeError):
+    """The existing keystore could not be inspected (as opposed to a missing alias)."""
+
+
+def _keystore_aliases(toolchain: Toolchain, keystore: Path, key_pass: str) -> list[str]:
+    """List aliases; raise KeystoreError when keytool fails or the store cannot be read."""
     try:
         result = subprocess.run(
-            [toolchain.keytool, "-list", "-keystore", str(keystore), "-storepass", key_pass],
+            [
+                toolchain.keytool, "-J-Duser.language=en", "-J-Duser.country=US",
+                "-list", "-keystore", str(keystore), "-storepass", key_pass,
+            ],
             capture_output=True, text=True, timeout=15,
         )
-        return alias.lower() in result.stdout.lower()
-    except Exception:
-        return False
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise KeystoreError(f"keytool não executou ao ler {keystore}: {exc}") from exc
+    if result.returncode != 0:
+        detail = (result.stdout or result.stderr or "").strip()
+        raise KeystoreError(
+            f"não foi possível ler a keystore {keystore}"
+            + (f": {detail}" if detail else f" (keytool saiu {result.returncode})")
+        )
+    aliases = []
+    for line in result.stdout.splitlines():
+        match = re.match(r"^([^,]+), ", line)
+        if match:
+            aliases.append(match.group(1).strip())
+    return aliases
 
 
 def ensure_keystore(
@@ -718,12 +744,31 @@ def ensure_keystore(
     regenerate: bool,
     alias: str,
     key_pass: str,
+    *,
+    strict: bool = False,
 ) -> bool:
-    """Create the keystore only if missing, forced, or alias mismatch. Returns True if created."""
-    if regenerate or not keystore.exists() or not _keystore_has_alias(toolchain, keystore, alias, key_pass):
+    """Create the keystore only if missing, forced, or alias mismatch. Returns True if created.
+
+    An existing but unreadable keystore always aborts instead of being replaced.
+    With ``strict`` a missing alias also aborts (callers that must keep an update
+    identity), otherwise only a readable store with a missing alias is regenerated.
+    """
+    if regenerate:
         create_keystore(toolchain, keystore, dname, alias, key_pass)
         return True
-    return False
+    if not keystore.exists():
+        create_keystore(toolchain, keystore, dname, alias, key_pass)
+        return True
+    aliases = _keystore_aliases(toolchain, keystore, key_pass)
+    if any(existing.lower() == alias.lower() for existing in aliases):
+        return False
+    if strict:
+        raise KeystoreError(
+            f"o alias {alias!r} não existe em {keystore} "
+            f"(aliases: {', '.join(aliases) or 'nenhum'}); use --regenerate-key para recriar"
+        )
+    create_keystore(toolchain, keystore, dname, alias, key_pass)
+    return True
 
 
 def fix_dex_header(data: bytes) -> bytes:
@@ -970,6 +1015,26 @@ def _build_padding_plan(taken: set[str]) -> list[dict[str, object]]:
     return tier_a + tier_b  # type: ignore[return-value]
 
 
+def _patch_entry_flags(path: Path, names: set[str], flags: int) -> None:
+    """Force raw flag bits on matching local and central headers.
+
+    ``ZipFile.writestr`` recomputes ``ZipInfo.flag_bits``, so the blended padding
+    marker (0x8, no UTF-8/extra) would otherwise be dropped by zipfile.
+    """
+    data = bytearray(path.read_bytes())
+    records, _ = parse_central_records(bytes(data))
+    for record in records:
+        if str(record["filename"]) not in names:
+            continue
+        local_offset = int(record["local_offset"])
+        central_offset = int(record["central_offset"])
+        if data[local_offset : local_offset + 4] != b"PK\x03\x04":
+            raise RuntimeError(f"Bad local ZIP header for {record['filename']}")
+        struct.pack_into("<H", data, local_offset + 6, flags)
+        struct.pack_into("<H", data, central_offset + 8, flags)
+    path.write_bytes(data)
+
+
 def add_random_weight_padding(src: Path, dst: Path, max_bytes: int, target_bytes: int = 0) -> dict[str, object]:
     if max_bytes < 0:
         raise ValueError("Maximum random weight must not be negative.")
@@ -1038,6 +1103,9 @@ def add_random_weight_padding(src: Path, dst: Path, max_bytes: int, target_bytes
                 if "flag_bits" in item:
                     pinfo.flag_bits = int(item["flag_bits"])  # type: ignore[attr-defined]
                 zout.writestr(pinfo, item["payload"])  # type: ignore[arg-type]
+
+    blended = {str(item["name"]) for item in plan if item.get("kind") == "blended"}
+    _patch_entry_flags(dst, blended, 0x8)
 
     total_size = sum(int(item["size"]) for item in plan)
     return {
@@ -1218,6 +1286,22 @@ def add_decoy_assets_and_libs(src: Path, dst: Path) -> dict[str, object]:
                 zout.writestr(pinfo, kb_payload)
                 entries.append({"name": "kotlin/kotlin.kotlin_builtins", "size": len(kb_payload), "kind": "kotlin_builtins"})
                 existing.add("kotlin/kotlin.kotlin_builtins")
+
+            # R8/ProGuard/version/BuildConfig decoys — static scanners look for these.
+            for base, builder, kind in (
+                ("mapping.txt", _fake_mapping_txt, "mapping_decoy"),
+                ("proguard.cfg", _fake_proguard_cfg, "proguard_decoy"),
+                ("version.json", _fake_version_json, "version_decoy"),
+                ("BuildConfig.json", _fake_buildconfig_json, "buildconfig_decoy"),
+            ):
+                name = _new_unique_name(existing, lambda b=base: b)
+                payload = builder()
+                pinfo = zipfile.ZipInfo(name)
+                pinfo.compress_type = zipfile.ZIP_DEFLATED
+                pinfo.external_attr = 0o644 << 16
+                zout.writestr(pinfo, payload)
+                entries.append({"name": name, "size": len(payload), "kind": kind})
+                existing.add(name)
 
             # Three hex-named decoys of identical size — mirrors foreign dropper pattern.
             # .bin and .dat are STORED; .cfg is DEFLATE (same as reference APK).
@@ -1869,6 +1953,7 @@ def parse_central_records(data: bytes) -> tuple[list[dict[str, object]], int]:
         records.append(
             {
                 "central": bytes(data[pos:record_end]),
+                "central_offset": pos,
                 "filename": data[name_start:name_end].decode("utf-8", "replace"),
                 "flag": flag,
                 "crc": crc,
@@ -2230,6 +2315,7 @@ def protect(
     target_random_weight_bytes: int = 0,
     key_alias: str = KEY_ALIAS,
     key_pass: str = KEY_PASS,
+    strict_key: bool = False,
 ) -> None:
     input_apk = input_apk.resolve()
     output_apk = output_apk.resolve()
@@ -2246,8 +2332,8 @@ def protect(
         work = work_dir.resolve()
         work.mkdir(parents=True, exist_ok=True)
     else:
-        temp_context = tempfile.TemporaryDirectory(prefix="apk_protect_")
-        work = Path(temp_context.name)
+        temp_context = tempfile.mkdtemp(prefix="apk_protect_")
+        work = Path(temp_context)
 
     unsigned = work / "00_unsigned.apk"
     pre_renamed = work / "00b_pre_renamed.apk"
@@ -2382,7 +2468,8 @@ def protect(
             zip_header_spoof_info = {"enabled": False, "patched": []}
 
         key_created = ensure_keystore(
-            toolchain, keystore, creation_dname, regenerate_key, key_alias, key_pass
+            toolchain, keystore, creation_dname, regenerate_key, key_alias, key_pass,
+            strict=strict_key,
         )
         sign_apk(
             toolchain,
@@ -2428,7 +2515,9 @@ def protect(
         print(verify)
     finally:
         if temp_context and not keep_work:
-            temp_context.cleanup()
+            shutil.rmtree(temp_context, ignore_errors=True)
+        elif temp_context:
+            print(f"Work dir: {work}")
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -2463,6 +2552,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--regenerate-key",
         action="store_true",
         help="Force creating a brand new signing key even if the keystore already exists (changes the signature).",
+    )
+    parser.add_argument(
+        "--strict-key",
+        action="store_true",
+        help="Fail instead of creating a new key when the keystore exists but the alias is missing. "
+        "An existing keystore that keytool cannot read always aborts.",
     )
     parser.add_argument(
         "--random-debug-dn",
@@ -2519,9 +2614,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--payload",
         type=Path,
-        help="APK to encrypt (AES-128-CBC) and embed as asset chunks inside the output APK. "
-             "Generates key+iv as 16-byte .dat assets (matching foreign dropper layout). "
-             "Requires: pip install cryptography",
+        help="APK to encrypt (AES-128-CBC) and embed as assets inside the output APK. "
+             "Optional/manual: the panel builder and the bot do not pass it, and the loaders "
+             "do not decrypt, so delivered main.apk stays unencrypted. "
+             "Writes one 32-byte .db key+iv asset (16 key + 16 iv). Requires: pip install cryptography",
     )
     return parser.parse_args(argv)
 
@@ -2557,6 +2653,7 @@ def main(argv: list[str]) -> int:
             args.target_random_weight,
             args.key_alias,
             args.key_pass,
+            args.strict_key,
         )
         return 0
     except Exception as exc:

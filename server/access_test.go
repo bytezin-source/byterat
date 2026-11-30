@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gorilla/websocket"
@@ -106,13 +107,17 @@ func TestConfirmMirrorKeyPinsFirstSync(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if first, ok := store.ConfirmMirrorKey("first-key-0123456789", ""); !first || !ok {
-		t.Fatalf("first sync: first=%v ok=%v", first, ok)
+	// The first sync must already prove the key generated at startup.
+	if first, ok, current := store.ConfirmMirrorKey("first-key-0123456789", ""); first || ok || current != "mirror-original-key" {
+		t.Fatalf("first sync without proof: first=%v ok=%v current=%q", first, ok, current)
 	}
-	if _, ok := store.ConfirmMirrorKey("attacker-key-0123456789", ""); ok {
+	if first, ok, _ := store.ConfirmMirrorKey("first-key-0123456789", "mirror-original-key"); !first || !ok {
+		t.Fatalf("first sync with proof: first=%v ok=%v", first, ok)
+	}
+	if _, ok, _ := store.ConfirmMirrorKey("attacker-key-0123456789", ""); ok {
 		t.Fatal("sync without the pinned key must fail")
 	}
-	if _, ok := store.ConfirmMirrorKey("attacker-key-0123456789", "first-key-0123456789"); !ok {
+	if _, ok, _ := store.ConfirmMirrorKey("attacker-key-0123456789", "first-key-0123456789"); !ok {
 		t.Fatal("sync with the pinned key must pass")
 	}
 	if store.Get().MirrorKey != "attacker-key-0123456789" {
@@ -121,10 +126,10 @@ func TestConfirmMirrorKeyPinsFirstSync(t *testing.T) {
 
 	// The pin survives a restart.
 	reopened := NewConfigStore(path)
-	if _, ok := reopened.ConfirmMirrorKey("another-key-0123456789", ""); ok {
+	if _, ok, _ := reopened.ConfirmMirrorKey("another-key-0123456789", ""); ok {
 		t.Fatal("pin did not survive reload")
 	}
-	if _, ok := reopened.ConfirmMirrorKey("another-key-0123456789", "attacker-key-0123456789"); !ok {
+	if _, ok, _ := reopened.ConfirmMirrorKey("another-key-0123456789", "attacker-key-0123456789"); !ok {
 		t.Fatal("stored key rejected after reload")
 	}
 }
@@ -182,5 +187,33 @@ func TestTailBufferKeepsLastBytes(t *testing.T) {
 	}
 	if got := b.String(); got != "1234512345" {
 		t.Fatalf("tail = %q", got)
+	}
+}
+
+func TestConfigApplyJSONKeepsOmittedFields(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	store := NewConfigStore(path)
+	base := store.Get()
+	base.Telegram.BotToken = "SECRET"
+	base.Telegram.OwnerID = "123"
+	base.AiKey = "ai-key"
+	base.UseDex = true
+	base.Domains = []string{"https://a.example"}
+	if err := store.Update(base); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.ApplyJSON(strings.NewReader(`{"public_url":"https://novo.example"}`)); err != nil {
+		t.Fatal(err)
+	}
+	got := store.Get()
+	if got.PublicURL != "https://novo.example" {
+		t.Fatalf("public_url = %q", got.PublicURL)
+	}
+	if got.Telegram.BotToken != "SECRET" || got.Telegram.OwnerID != "123" || got.AiKey != "ai-key" || !got.UseDex {
+		t.Fatalf("partial update wiped fields: %+v", got)
+	}
+	if len(got.Domains) != 1 || got.Domains[0] != "https://a.example" {
+		t.Fatalf("domains = %v", got.Domains)
 	}
 }

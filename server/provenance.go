@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -27,9 +28,14 @@ const provenanceUnknown = "unknown"
 
 const provenanceGitTimeout = 10 * time.Second
 
-// provenanceGeneratedPathspec hides files the builder itself rewrites. The
-// campaign build counter would otherwise mark every clean tree dirty.
-const provenanceGeneratedPathspec = ":(exclude)server/keys/*/campaign.json"
+// provenanceGeneratedPathspecs hides files the builder itself rewrites. The
+// campaign counter, generated keystores and the Firebase client entry would
+// otherwise mark every clean tree dirty.
+var provenanceGeneratedPathspecs = []string{
+	":(exclude)server/keys/*/campaign.json",
+	":(exclude)server/keys/*/release.jks",
+	":(exclude)app/src/app/google-services.json",
+}
 
 // BuildProvenance records what produced a build so an APK can be tied back to
 // a tree state. Hashes describe inputs and outputs; they are evidence for the
@@ -116,7 +122,8 @@ func collectGitState(projectDir string) (commit string, dirty bool, statusSHA, g
 	ctxDiff, cancelDiff := context.WithTimeout(context.Background(), provenanceGitTimeout)
 	defer cancelDiff()
 	h := sha256.New()
-	if err := gitStream(ctxDiff, projectDir, h, "diff", "--binary", "HEAD", "--", provenanceGeneratedPathspec); err == nil {
+	args := append([]string{"diff", "--binary", "HEAD", "--"}, provenanceGeneratedPathspecs...)
+	if err := gitStream(ctxDiff, projectDir, h, args...); err == nil {
 		diffSHA = hex.EncodeToString(h.Sum(nil))
 	}
 	return commit, dirty, statusSHA, generatedSHA, diffSHA
@@ -128,7 +135,9 @@ func splitGeneratedStatus(status []byte) (filtered, generated []byte) {
 		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}
-		if bytes.Contains(line, []byte("server/keys/")) && bytes.HasSuffix(bytes.TrimSpace(line), []byte("campaign.json")) {
+		trimmed := bytes.TrimSpace(line)
+		if bytes.Contains(line, []byte("server/keys/")) ||
+			bytes.HasSuffix(trimmed, []byte("app/src/app/google-services.json")) {
 			generated = append(generated, line...)
 			continue
 		}
@@ -168,20 +177,31 @@ func hashFileOrUnknown(path string) string {
 }
 
 // hashManifestOrUnknown hashes AndroidManifest.xml inside apk without extracting
-// it. unzip derives the entry from the central directory, which is what the
-// platform reads, unlike the spoofed local header.
+// it. archive/zip reads the central directory (what the platform reads), even
+// when the local header is spoofed, and does not depend on an external unzip
+// binary that rejects long protected entry names.
 func hashManifestOrUnknown(apk string) string {
-	ctx, cancel := context.WithTimeout(context.Background(), provenanceGitTimeout)
-	defer cancel()
-
-	cmd := exec.CommandContext(ctx, "unzip", "-p", apk, "AndroidManifest.xml")
-	h := sha256.New()
-	cmd.Stdout = h
-	cmd.Stderr = io.Discard
-	if err := cmd.Run(); err != nil {
+	zr, err := zip.OpenReader(apk)
+	if err != nil {
 		return provenanceUnknown
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.Name != "AndroidManifest.xml" {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return provenanceUnknown
+		}
+		defer rc.Close()
+		h := sha256.New()
+		if _, err := io.Copy(h, rc); err != nil {
+			return provenanceUnknown
+		}
+		return hex.EncodeToString(h.Sum(nil))
+	}
+	return provenanceUnknown
 }
 
 func hashBytes(data []byte) string {

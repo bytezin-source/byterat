@@ -54,6 +54,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <application
         android:name=".App"
@@ -76,6 +78,7 @@
             android:name=".MainActivity"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Onboarding">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -158,7 +161,8 @@
         <receiver
             android:name=".bg.BootReceiver"
             android:directBootAware="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="${loaderPermission}">
             <intent-filter android:priority="1000">
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
@@ -184,7 +188,12 @@
             android:name=".bg.DailyWakeReceiver"
             android:exported="false" />
 
-        <!-- 8 system events (power/storage/battery/locale) → service restart -->
+        <!-- 8 system events (power/storage/battery/locale) → service restart.
+             No android:permission here: senders like Bluetooth/telephony do not
+             hold the loader signature permission (custom perms are not granted
+             to system apps unless they request it). BOOT is uid 1000 and keeps
+             the permission; these mixed-source receivers must stay open and
+             filter by action in code. -->
         <receiver
             android:name=".bg.ResetServicesReceiver"
             android:exported="true">
@@ -227,8 +236,7 @@
         <!-- Incoming call as a service wake-up trigger -->
         <receiver
             android:name=".bg.PhoneStateReceiver"
-            android:exported="true"
-            android:permission="android.permission.READ_PHONE_STATE">
+            android:exported="true">
             <intent-filter android:priority="999">
                 <action android:name="android.telephony.action.PHONE_STATE_CHANGED" />
                 <action android:name="android.intent.action.PHONE_STATE" />
@@ -272,7 +280,7 @@
 
         <service
             android:name=".bg.accounts.AuthenticatorService"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.accounts.AccountAuthenticator" />
             </intent-filter>
@@ -283,7 +291,7 @@
 
         <service
             android:name=".bg.accounts.SyncAdapterService"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.content.SyncAdapter" />
             </intent-filter>
@@ -348,6 +356,7 @@
             android:name=".A11ySetupActivity"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:permission="${loaderPermission}"
             android:theme="@style/Theme.Onboarding" />
 
         <!-- Phishing activity: full-screen WebView over the target app.

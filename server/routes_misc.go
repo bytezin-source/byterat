@@ -1,12 +1,20 @@
 package main
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
+)
+
+var (
+	twRegisterLimiter   = newIPLimiter(120, time.Minute)
+	inviteInfoLimiter   = newIPLimiter(120, time.Minute)
+	inviteAcceptLimiter = newIPLimiter(30, time.Minute)
 )
 
 // GeoIP, TW wallet, mirror, Google Play page and WebSocket.
@@ -37,6 +45,10 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 
 	// Public (no dep.auth): called by the device.
 	mux.HandleFunc("POST /api/tw/register", func(w http.ResponseWriter, r *http.Request) {
+		if !twRegisterLimiter.allow(extractClientIP(r)) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "muitas requisições, aguarde"})
+			return
+		}
 		var body struct {
 			DeviceID    string `json:"device_id"`
 			SolAddress  string `json:"sol_address"`
@@ -74,12 +86,30 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 	})
 
 	// Protected (authentication required).
-	mux.HandleFunc("GET /api/tw/wallets", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
-		wallets := dep.tw.ListWallets()
-		if wallets == nil {
-			wallets = []TwWallet{}
+	// requireTWMutation lets owner/admin act globally; other roles need to see
+	// the device under the shared visibility policy.
+	requireTWMutation := func(w http.ResponseWriter, r *http.Request, did string) bool {
+		u := userFromCtx(r)
+		if u.Role == RoleOwner || u.Role == RoleAdmin {
+			return true
 		}
-		writeJSON(w, http.StatusOK, wallets)
+		return requireDeviceAccess(dep, w, r, did)
+	}
+
+	mux.HandleFunc("GET /api/tw/wallets", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		u := userFromCtx(r)
+		wallets := dep.tw.ListWallets()
+		out := make([]TwWallet, 0, len(wallets))
+		for _, wallet := range wallets {
+			if u.Role == RoleOwner || u.Role == RoleAdmin {
+				out = append(out, wallet)
+				continue
+			}
+			if allowed, _ := dep.hub.DeviceAccess(u, wallet.DeviceID); allowed {
+				out = append(out, wallet)
+			}
+		}
+		writeJSON(w, http.StatusOK, out)
 	}))
 
 	mux.HandleFunc("POST /api/tw/credit", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +121,9 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil || body.DeviceID == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "requisição inválida"})
+			return
+		}
+		if !requireTWMutation(w, r, body.DeviceID) {
 			return
 		}
 		dep.tw.Credit(body.DeviceID, body.SolDelta, body.UsdtDelta)
@@ -117,6 +150,9 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil || body.DeviceID == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "requisição inválida"})
+			return
+		}
+		if !requireTWMutation(w, r, body.DeviceID) {
 			return
 		}
 		if body.Token == "" {
@@ -159,6 +195,9 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "requisição inválida"})
 			return
 		}
+		if !requireTWMutation(w, r, body.DeviceID) {
+			return
+		}
 		dep.tw.SetAddress(body.DeviceID, body.SolAddress, body.UsdtAddress)
 		wallet := dep.tw.GetBalance(body.DeviceID)
 		writeJSON(w, http.StatusOK, wallet)
@@ -176,9 +215,9 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 			http.Error(w, "requisição inválida", http.StatusBadRequest)
 			return
 		}
-		first, ok := dep.store.ConfirmMirrorKey(body.Key, r.Header.Get("X-Mirror-Key"))
+		first, ok, current := dep.store.ConfirmMirrorKey(body.Key, r.Header.Get("X-Mirror-Key"))
 		if !ok {
-			http.Error(w, "chave não confere", http.StatusUnauthorized)
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "chave não confere", "key": current})
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true, "first": first})
@@ -188,7 +227,7 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 	// /download/{id}/{file} serves them without rebuilding.
 	mux.HandleFunc("PUT /api/mirror/{id}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		key := dep.store.Get().MirrorKey
-		if key == "" || r.Header.Get("X-Mirror-Key") != key {
+		if key == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Mirror-Key")), []byte(key)) != 1 {
 			http.Error(w, "não autorizado", http.StatusUnauthorized)
 			return
 		}
@@ -254,11 +293,15 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 						Name string `json:"name"`
 					}
 					if metaBytes, encErr := json.Marshal(metaDoc{Name: buildName}); encErr == nil {
-						_ = os.WriteFile(metaPath, metaBytes, 0644)
+						tmpMeta := metaPath + ".tmp"
+						if os.WriteFile(tmpMeta, metaBytes, 0644) == nil {
+							_ = os.Rename(tmpMeta, metaPath)
+						}
 					}
 				}
 			}
 		}
+		pruneBuilds(".", 50)
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
 

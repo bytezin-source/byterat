@@ -38,6 +38,8 @@ Never hand-edit it.
 
 ### P-03 (P2) — legacy `build.go` is dead and cannot compile
 
+(Deleted in `cf66222`; this text is historical.)
+
 `go build build.go` fails with undefined `Handler`; the file also calls
 `prota/protect_apk.py`, which does not exist (`ProtectAntiLeak/` is the real
 path) and uses a fixed `ProtectAntiLeak/debug.jks`. The panel builder is the only
@@ -69,7 +71,7 @@ handlers for a nonce is a larger refactor.
 
 ### P-06 (P2) — preview `postMessage` accepts any origin/source
 
-`index.html:12805` accepts `phish_preview_submit` and writes the JSON into a
+`index.html:12982` (was 12805) accepts `phish_preview_submit` and writes the JSON into a
 `textContent` box. Data is not executed, but any framed page or opener can spoof
 the preview log. Fix: verify `e.source === injectPreviewFrame.contentWindow`
 (and `e.origin === location.origin`), then ignore the rest.

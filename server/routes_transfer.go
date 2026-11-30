@@ -210,7 +210,7 @@ func registerTransferRoutes(mux *http.ServeMux, dep *routeDeps) {
 	}))
 
 	// Download the raw Pyrogram .session file so the operator can use it locally.
-	mux.HandleFunc("GET /api/tg-steal/{id}/session-file", dep.auth.Require(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/tg-steal/{id}/session-file", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" || strings.ContainsAny(id, `/\`) || strings.Contains(id, "..") {
 			http.NotFound(w, r)
@@ -259,7 +259,7 @@ func registerTransferRoutes(mux *http.ServeMux, dep *routeDeps) {
 	}))
 
 	// Broadcast a message (+ optional file) to all private chats via the stored session.
-	mux.HandleFunc("POST /api/tg-steal/{id}/broadcast", dep.auth.Require(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/tg-steal/{id}/broadcast", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" || strings.ContainsAny(id, `/\`) || strings.Contains(id, "..") {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id inválido"})

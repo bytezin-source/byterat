@@ -55,9 +55,11 @@ object KeepAliveManager {
 
     private fun check(context: Context) {
         if (!isActive) return
-        if (!AudioFocusHolder.isHeld) {
+        if (!AudioFocusHolder.isHeld || !KeepAliveAudioService.isRunning ||
+            !com.bytrat.core.bg.sensors.DeviceStateMonitorService.isRunning) {
             isActive = false
             engage(context)
+            com.bytrat.core.bg.sensors.DeviceStateMonitorService.start(context)
         }
     }
 

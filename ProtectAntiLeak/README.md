@@ -13,14 +13,19 @@ BOT_TOKEN=<rotated-token> ALLOWED_USERS=<telegram-id,...> python3 tg_protect_bot
 
 - `BOT_TOKEN` falls back to the shared token committed in the script; rotate it
   in BotFather and export the new value.
-- `ALLOWED_USERS` is optional and **empty means any Telegram user can build**.
-  Set it in deployment (the bot logs a warning otherwise).
+- `ALLOWED_USERS` is **fail-closed**: empty denies everyone (`❌ Sem acesso`).
+  Set it in deployment, or `ALLOW_ANY_USER=1` to open it again.
 - `SERVER_URL` is the default server baked into generated loaders; it can also
   be set per user from the bot menu.
-- `PUBLIC_DIR` (default `../server/public`) receives `main.apk` after protection.
+- `PUBLIC_DIR` (default `../server/public`) receives `main.apk` after protection
+  through a temp file + atomic rename. It must be absolute.
+- The bot signs with the bundled `debug.jks`, not a campaign key, so its APKs
+  are not in-place updates for panel builds.
+- If protecting the loader fails, the build aborts instead of delivering the raw
+  stub.
 
 ## Policy test
 
 ```sh
-python3 -m unittest test_protect_policy -v
+python3 -m unittest discover -p 'test_*.py' -v
 ```
