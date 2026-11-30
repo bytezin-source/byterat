@@ -75,6 +75,25 @@
           "other_platform_oauth_client": []
         }
       }
+    },
+    {
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsZ0AaHothwWpKLUeemHTDy8WueJS9S1I"
+        }
+      ],
+      "client_info": {
+        "android_client_info": {
+          "package_name": "com.br.teste.app"
+        },
+        "mobilesdk_app_id": "1:119373282546:android:ac690bb3e973c5ed52246b"
+      },
+      "oauth_client": [],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
   ],
   "configuration_version": "1",

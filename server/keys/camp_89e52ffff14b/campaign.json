@@ -1,0 +1,13 @@
+{
+  "id": "camp_89e52ffff14b",
+  "name": "Teste Painel",
+  "package": "com.br.teste.app",
+  "key_alias": "camp_89e52ffff14b",
+  "key_pass": "c304c95eb9385de896cb7d731e2e170a9c0b",
+  "cert_sha256": "7438e4337c90077e500e1e41b3b19a4dc062c5d3729f1140d6c1268f07c6f6bc",
+  "created_at": 1796051116,
+  "created_by": "owner",
+  "next_version_code": 1796051129,
+  "last_built_at": 1796051256,
+  "build_count": 1
+}
