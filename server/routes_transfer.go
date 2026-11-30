@@ -16,7 +16,7 @@ func registerTransferRoutes(mux *http.ServeMux, dep *routeDeps) {
 	mux.HandleFunc("GET /download/{id}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		file := r.PathValue("file")
-		if file != "loader.apk" && file != "main.apk" && file != "meta.json" {
+		if file != "loader.apk" && file != "main.apk" && file != "meta.json" && file != "provenance.json" {
 			http.NotFound(w, r)
 			return
 		}
@@ -29,7 +29,7 @@ func registerTransferRoutes(mux *http.ServeMux, dep *routeDeps) {
 			http.NotFound(w, r)
 			return
 		}
-		if file == "meta.json" {
+		if file == "meta.json" || file == "provenance.json" {
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store, max-age=0")
 			http.ServeFile(w, r, path)

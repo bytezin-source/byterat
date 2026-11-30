@@ -549,6 +549,18 @@ func (b *Builder) build(j *Job) error {
 		return fmt.Errorf("sha256 do main.apk: %w", err)
 	}
 
+	// Bind the published artifact to the tree that produced it before anything
+	// leaves outDir. Missing inputs degrade to "unknown" instead of aborting.
+	prov, err := collectProvenance(b.projectDir, outDir, buildVersionCode, campaign.CertSHA256)
+	if err != nil {
+		return fmt.Errorf("proveniência do build: %w", err)
+	}
+	commitShort := prov.Commit
+	if len(commitShort) > 12 {
+		commitShort = commitShort[:12]
+	}
+	j.logf("    proveniência: commit %s · dirty=%v", commitShort, prov.Dirty)
+
 	// Write meta.json before mirroring so step 5b can send it
 	meta := map[string]any{
 		"sha256":        mainSHA,
@@ -566,6 +578,7 @@ func (b *Builder) build(j *Job) error {
 		"perms":         j.Perms,
 		"ui_theme":      j.UiTheme,
 		"webview_url":   j.WebviewURL,
+		"provenance":    prov,
 	}
 	metaBytes, _ := json.MarshalIndent(meta, "", "  ")
 	if err := os.WriteFile(filepath.Join(outDir, "meta.json"), metaBytes, 0644); err != nil {
@@ -617,6 +630,9 @@ func (b *Builder) build(j *Job) error {
 	}
 	if err := copyFile(filepath.Join(outDir, "loader.apk"), filepath.Join(b.serverDir, "public", "loader.apk")); err != nil {
 		return fmt.Errorf("etapa 6 (cópia do loader): %w", err)
+	}
+	if err := copyFile(filepath.Join(outDir, "provenance.json"), filepath.Join(b.serverDir, "public", "provenance.json")); err != nil {
+		return fmt.Errorf("etapa 6 (cópia da proveniência): %w", err)
 	}
 	// Step 7: done
 	j.logf("==> Etapa 7: finalizando")
