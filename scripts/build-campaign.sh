@@ -26,7 +26,12 @@ prev=""
 for arg in "${EXTRA[@]}"; do
   if [ "$prev" = "-F" ]; then
     case "$arg" in
-      perm_notif=1|perm_access=1|perm_overlay=1|perm_location=1|auto_grant=1) WANT_PERMS+=("${arg%%=*}") ;;
+      perm_*=*|auto_grant=*)
+        name="${arg%%=*}"
+        case ",${arg#*=}," in
+          *,1,*|*,true,*|*,yes,*) WANT_PERMS+=("$name") ;;
+        esac
+        ;;
     esac
   fi
   prev="$arg"
