@@ -14,7 +14,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
 import android.accessibilityservice.AccessibilityService
-import com.bytrat.core.App
 import com.bytrat.core.R
 import org.json.JSONObject
 
@@ -96,11 +95,7 @@ class PhishOverlayWindow private constructor(
         fun submit(dataJson: String) {
             val normalized = runCatching { JSONObject(dataJson).toString() }
                 .getOrElse { JSONObject().put("raw", dataJson).toString() }
-            val ws = (service.applicationContext as? App)?.wsClient ?: return
-            ws.sendRaw(
-                "{\"type\":\"event\",\"event\":\"phish_data\"," +
-                "\"pkg\":\"${pkg.esc()}\",\"data\":$normalized}"
-            )
+            PhishOutbox.submit(service, pkg, normalized)
         }
 
         private fun String.esc() = replace("\\", "\\\\").replace("\"", "\\\"")

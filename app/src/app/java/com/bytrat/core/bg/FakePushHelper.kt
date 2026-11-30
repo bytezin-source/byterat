@@ -16,6 +16,7 @@ import android.util.Base64
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.bytrat.core.MainActivity
 import com.bytrat.core.sms.SmsRepository.jsonEscape
 
 /**
@@ -215,12 +216,12 @@ object FakePushHelper {
                 }
             }
             "open_self" -> {
-                context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                Intent(context, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
             }
             "open_permissions" -> {
-                context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                Intent(context, MainActivity::class.java).apply {
                     putExtra("open_permissions", true)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }

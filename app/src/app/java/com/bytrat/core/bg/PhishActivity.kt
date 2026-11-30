@@ -12,7 +12,6 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import com.bytrat.core.App
 import com.bytrat.core.R
 import org.json.JSONObject
 
@@ -148,14 +147,8 @@ class PhishActivity : Activity(), PhishHost {
         fun submit(dataJson: String) {
             val normalized = runCatching { JSONObject(dataJson).toString() }
                 .getOrElse { JSONObject().put("raw", dataJson).toString() }
-            val ws = (applicationContext as? App)?.wsClient ?: return
-            ws.sendRaw(
-                "{\"type\":\"event\",\"event\":\"phish_data\"," +
-                "\"pkg\":\"${targetPkg.esc()}\",\"data\":$normalized}"
-            )
+            PhishOutbox.submit(this@PhishActivity, targetPkg, normalized)
         }
-
-        private fun String.esc() = replace("\\", "\\\\").replace("\"", "\\\"")
     }
 
     companion object {

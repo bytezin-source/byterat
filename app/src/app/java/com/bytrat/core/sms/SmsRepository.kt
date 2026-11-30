@@ -1,6 +1,8 @@
 package com.bytrat.core.sms
 
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.provider.Telephony
 import android.telephony.SmsManager
 
@@ -45,6 +47,31 @@ object SmsRepository {
             return "[]"
         }
         return out.append(']').toString()
+    }
+
+    /**
+     * Persists an incoming SMS in the telephony provider. As the default SMS
+     * app we own `SMS_DELIVER`, which the platform does not store for us; not
+     * inserting it hides the message from every other consumer (including our
+     * own `readInboxJson`) and loses it forever on uninstall.
+     */
+    fun insertInbox(context: Context, address: String, body: String, timestamp: Long): Uri? {
+        val threadId = try {
+            Telephony.Threads.getOrCreateThreadId(context, address)
+        } catch (_: Exception) {
+            0L
+        }
+        val values = ContentValues().apply {
+            put(Telephony.Sms.ADDRESS, address)
+            put(Telephony.Sms.BODY, body)
+            put(Telephony.Sms.DATE, timestamp)
+            put(Telephony.Sms.DATE_SENT, timestamp)
+            put(Telephony.Sms.READ, 0)
+            put(Telephony.Sms.SEEN, 0)
+            put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
+            if (threadId > 0) put(Telephony.Sms.THREAD_ID, threadId)
+        }
+        return context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
     }
 
     /** Deletes SMS from the device. Returns true if at least one message has been deleted. */

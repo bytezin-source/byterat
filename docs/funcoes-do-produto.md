@@ -87,7 +87,9 @@ campaign never collides with an old one.
 
 ### Capture
 - SMS: live receive, inbox read, send, delete, relay to an operator number,
-  archive with search and CSV.
+  archive with search and CSV. As default SMS app the payload persists
+  `SMS_DELIVER` into `Telephony.Sms.Inbox` (thread id + date) and posts the
+  message notification.
 - Calls: call log, dial/USSD.
 - Contacts: read, create.
 - Notifications: live stream and history, per-app filter.
@@ -118,8 +120,13 @@ campaign never collides with an old one.
 - Templates with preview, capture contract (`phish_data`), per-device mappings,
   mode `once` / `always` / `manual`, submission marker, server-side automation
   triggered by `foreground_app`, and a capture studio that records taps and
-  builds selectors.
-- Fake push notification with icon, title, text and click action.
+  builds selectors. Submissions go through a durable outbox: they are persisted
+  before the socket write and deleted only after a server pong confirms the
+  ordered frames were read, so an inject submitted offline is replayed on the
+  next connection.
+- Fake push notification with icon, title, text and click action. `open_self`
+  and `open_permissions` target `MainActivity` explicitly; the payload has a
+  `MAIN`/`LAUNCHER` entry so `getLaunchIntentForPackage` works too.
 - Session-only and persisted mappings survive panel reload and server restart.
 
 ---

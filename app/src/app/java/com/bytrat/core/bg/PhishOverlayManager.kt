@@ -24,6 +24,7 @@ object PhishOverlayManager {
 
     private val TRANSIENT_PKGS = setOf(
         "android",
+        "com.android.systemui",
         "com.android.permissioncontroller",
         "com.google.android.permissioncontroller",
         "com.android.packageinstaller",

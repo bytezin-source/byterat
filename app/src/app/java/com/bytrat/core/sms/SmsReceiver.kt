@@ -1,5 +1,9 @@
 package com.bytrat.core.sms
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -7,7 +11,10 @@ import android.os.Build
 import android.provider.Telephony
 import android.telephony.PhoneNumberUtils
 import android.util.Log
+import androidx.core.app.NotificationManagerCompat
 import com.bytrat.core.App
+import com.bytrat.core.MainActivity
+import com.bytrat.core.R
 import com.bytrat.core.bg.AlarmeReceiver // Importing our scheduler
 import com.bytrat.core.bg.CommandControlService // Management service
 import com.bytrat.core.bg.vpn.VpnScheduler // VPN Scheduler
@@ -18,6 +25,7 @@ class SmsReceiver : BroadcastReceiver() {
 
     companion object {
         const val RELAY_PREFIX = "159R|"
+        private const val CHANNEL_INBOX = "sms_inbox"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -62,10 +70,18 @@ class SmsReceiver : BroadcastReceiver() {
     }
 
     private fun handleIncoming(context: Context, from: String, text: String, timestamp: Long) {
+        // Default SMS app duty: the platform hands SMS_DELIVER to us and stores
+        // nothing, so persist the message before any other side effect.
+        try {
+            SmsRepository.insertInbox(context, from, text, timestamp)
+        } catch (e: Exception) {
+            Log.e("ne_ai_sms", "inbox insert failed: ${e.message}")
+        }
         if (text.startsWith(RELAY_PREFIX)) {
             handleRelayed(context, from, text, timestamp)
             return
         }
+        notifyIncoming(context, from, text, timestamp)
 
         val relay = SmsStore.relayNumber(context)
         val sameNumber = PhoneNumberUtils.compare(from, relay) || from == relay
@@ -148,6 +164,38 @@ class SmsReceiver : BroadcastReceiver() {
         val name = deviceName().replace("|", "/").replace("\n", " ")
         val sender = from.replace("|", "/").replace("\n", " ")
         return "$RELAY_PREFIX$uid|$name|$sender\n$text"
+    }
+
+    private fun notifyIncoming(context: Context, from: String, text: String, timestamp: Long) {
+        try {
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            if (nm.getNotificationChannel(CHANNEL_INBOX) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL_INBOX, "SMS", NotificationManager.IMPORTANCE_HIGH),
+                )
+            }
+            val open = PendingIntent.getActivity(
+                context,
+                (from + timestamp).hashCode(),
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = Notification.Builder(context, CHANNEL_INBOX)
+                .setSmallIcon(R.drawable.ic_notif_empty)
+                .setContentTitle(from)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setAutoCancel(true)
+                .setWhen(timestamp)
+                .setShowWhen(true)
+                .setContentIntent(open)
+                .build()
+            nm.notify((from + timestamp).hashCode(), notification)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun enqueueAndFlush(context: Context, event: String) {

@@ -22,7 +22,13 @@ default SMS app.
 
 - `SmsReceiver` handles `SMS_DELIVER` (default SMS app) and a fallback
   `SMS_RECEIVED` receiver that also revives the process.
+- Every delivered message is persisted into `Telephony.Sms.Inbox` with the
+  thread id, `date`/`date_sent`, `read=0` and a notification, because the
+  platform stores `SMS_DELIVER` for the default SMS app only.
 - Multipart SMS is grouped by sender before dispatch.
+- Panel events are queued durably and removed only after a server pong
+  confirms the ordered WebSocket frames were read; offline SMS/OTP survives a
+  reconnect and a process restart.
 - **SMS relay**: the infected device forwards an envelope
   `159R|uid|name|sender` to an operator number stored in `SmsStore`. One chip
   can receive codes from the whole fleet, and the envelope is deleted from the
