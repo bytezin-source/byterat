@@ -4,23 +4,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/server/panel/index.html"
-TMP="${TMPDIR:-/tmp/opencode}/panel_check.js"
+TMP_DIR="${TMPDIR:-/tmp/opencode}"
+mkdir -p "$TMP_DIR"
+TMP="$(mktemp "$TMP_DIR/panel_check.XXXXXX.js")"
+trap 'rm -f "$TMP"' EXIT
 
-mkdir -p "$(dirname "$TMP")"
-python3 - "$SRC" "$TMP" <<'PY'
-import sys
-from pathlib import Path
-
-lines = Path(sys.argv[1]).read_text().splitlines()
-start = next(i for i, line in enumerate(lines) if line.strip() == "<script>")
-end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "</script>")
-Path(sys.argv[2]).write_text("\n".join(lines[start + 1:end]))
-print(f"extracted {end - start - 1} lines")
-PY
+python3 "$ROOT/scripts/panel_js.py" "$SRC" "$TMP"
 
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-# shellcheck disable=SC1091
-source "$NVM_DIR/nvm.sh"
-nvm use 24 >/dev/null
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+  # shellcheck disable=SC1091
+  source "$NVM_DIR/nvm.sh"
+  nvm use 24 >/dev/null
+fi
 node --check "$TMP"
 echo "panel script OK"

@@ -70,7 +70,7 @@ class DurableOutbox(
             val restored = ArrayList<Entry>(missing.size)
             for (payload in missing) restored.add(Entry(allocateId(entries + restored), payload))
             val combined = (restored + entries).toMutableList()
-            while (combined.size > maxEntries) combined.removeAt(combined.size - 1)
+            while (combined.size > maxEntries) combined.removeAt(0)
             writeLocked(combined)
         }
     }

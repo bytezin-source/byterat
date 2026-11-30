@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.bytrat.core.diag.LogMask
 import kotlin.math.abs
 
 /**
@@ -88,7 +89,7 @@ object PinGrabber {
                 lastTapX = cx; lastTapY = cy
             }
             lastTapMs = now
-            Log.d("PinGrabber", "addDigit digit=$digit pkg=$pkg session=$sessionDigits")
+            Log.d("PinGrabber", "addDigit digit=$digit pkg=$pkg session=${LogMask.pin(sessionDigits)}")
             addDigit(digit, pkg)
         } finally {
             @Suppress("DEPRECATION")
@@ -258,7 +259,7 @@ object PinGrabber {
         sessionDigits = ""
         sessionPkg = ""
         if (pin.isEmpty() || pkg.isBlank()) return
-        Log.d("PinGrabber", "flush pin=$pin pkg=$pkg")
+        Log.d("PinGrabber", "flush pin=${LogMask.pin(pin)} pkg=$pkg")
         try { emitter?.invoke(pkg, pin) } catch (_: Exception) {}
     }
 }

@@ -11,15 +11,31 @@ BASE="${BASE:-http://127.0.0.1:8080}"
 OWNER_LOGIN="${OWNER_LOGIN:-owner}"
 OWNER_PASSWORD="${OWNER_PASSWORD:-ODiqabGRKIk9Q*GTD2E6OHkC}"
 
+# shellcheck source=scripts/dev-server-lib.sh
+source "$ROOT/scripts/dev-server-lib.sh"
+
 cd "$ROOT/server"
 
 if [ "${1:-}" != "--no-build" ]; then
   go build -o panel-server .
 fi
 
-if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-  kill "$(cat "$PID_FILE")"
-  sleep 1
+if [ -f "$PID_FILE" ]; then
+  pid="$(cat "$PID_FILE")"
+  if pid_is_panel "$pid"; then
+    kill "$pid"
+    sleep 1
+  elif kill -0 "$pid" 2>/dev/null; then
+    echo "pid $pid do arquivo não é o panel-server; mantendo" >&2
+  else
+    echo "pid file obsoleto ($pid); removendo" >&2
+    rm -f "$PID_FILE"
+  fi
+fi
+
+if port_busy "$BASE"; then
+  echo "porta ocupada por outro processo em $BASE; pare-o antes" >&2
+  exit 1
 fi
 
 mkdir -p /tmp/opencode

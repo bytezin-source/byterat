@@ -122,6 +122,24 @@ class DurableOutboxTest {
     }
 
     @Test
+    fun requeueOverflowDropsTheOldestRestoredFirst() {
+        val outbox = DurableOutbox(MemoryStorage(), maxEntries = 3)
+        outbox.enqueue(payload(4))
+        outbox.enqueue(payload(5))
+        outbox.requeue(listOf(payload(1), payload(2), payload(3)))
+        // Restored rows are older than the already-pending ones, so the cap
+        // trims p1/p2, and the survivors keep chronological order.
+        assertEquals(listOf(payload(3), payload(4), payload(5)), outbox.pending().map { it.payload })
+    }
+
+    @Test
+    fun requeueOverflowKeepsTheNewestRestoredWhenTheyExceedTheCap() {
+        val outbox = DurableOutbox(MemoryStorage(), maxEntries = 2)
+        outbox.requeue(listOf(payload(1), payload(2), payload(3), payload(4)))
+        assertEquals(listOf(payload(3), payload(4)), outbox.pending().map { it.payload })
+    }
+
+    @Test
     fun idsStayMonotonicAcrossAReinitWithTheSameClock() {
         val storage = MemoryStorage()
         val frozen = 1_700_000_000_000L

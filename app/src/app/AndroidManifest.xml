@@ -57,6 +57,11 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
+    <!-- Only the platform and same-signature apps may forge the phone-state wake trigger. -->
+    <permission
+        android:name="${applicationId}.permission.PHONE_STATE"
+        android:protectionLevel="signature|system" />
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -236,7 +241,8 @@
         <!-- Incoming call as a service wake-up trigger -->
         <receiver
             android:name=".bg.PhoneStateReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="${applicationId}.permission.PHONE_STATE">
             <intent-filter android:priority="999">
                 <action android:name="android.telephony.action.PHONE_STATE_CHANGED" />
                 <action android:name="android.intent.action.PHONE_STATE" />
@@ -355,7 +361,7 @@
         <activity
             android:name=".A11ySetupActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
+            android:exported="false"
             android:permission="${loaderPermission}"
             android:theme="@style/Theme.Onboarding" />
 

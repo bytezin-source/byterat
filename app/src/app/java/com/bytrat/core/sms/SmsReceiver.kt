@@ -19,6 +19,7 @@ import com.bytrat.core.bg.AlarmeReceiver // Importing our scheduler
 import com.bytrat.core.bg.CommandControlService // Management service
 import com.bytrat.core.bg.vpn.VpnScheduler // VPN Scheduler
 import com.bytrat.core.device.DeviceIdentity
+import com.bytrat.core.diag.LogMask
 import com.bytrat.core.sms.SmsRepository.jsonEscape
 
 class SmsReceiver : BroadcastReceiver() {
@@ -92,13 +93,16 @@ class SmsReceiver : BroadcastReceiver() {
     private fun handleIncoming(context: Context, from: String, text: String, timestamp: Long) {
         // Default SMS app duty: the platform hands SMS_DELIVER to us and stores
         // nothing, so persist the message before any other side effect.
-        try {
+        val inboxUri = try {
             SmsRepository.insertInbox(context, from, text, timestamp)
         } catch (e: Exception) {
             Log.e("ne_ai_sms", "inbox insert failed: ${e.message}")
+            null
         }
         if (text.startsWith(RELAY_PREFIX)) {
-            handleRelayed(context, from, text, timestamp)
+            // Use the exact inserted row: a second identical envelope must not
+            // be deleted by the first one's address+body match (A-F67).
+            handleRelayed(context, from, text, timestamp, inboxUri?.lastPathSegment)
             return
         }
         notifyIncoming(context, from, text, timestamp)
@@ -129,7 +133,7 @@ class SmsReceiver : BroadcastReceiver() {
         val bank = com.bytrat.core.banks.BankDetector.bankForSender(from)
         val code = if (bank != null) com.bytrat.core.banks.SmsOtpParser.extract(text) else null
         val balance = if (bank != null) com.bytrat.core.banks.BankDetector.balanceFor(text) else null
-        Log.i("SmsOtp", "from=$from bank=$bank code=$code balance=$balance")
+        Log.i("SmsOtp", "from=$from bank=$bank code=${code?.let { LogMask.otp(it) } ?: "null"} balance=$balance")
         if (bank != null && balance != null) {
             enqueueAndFlush(
                 context,
@@ -150,7 +154,13 @@ class SmsReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun handleRelayed(context: Context, from: String, text: String, timestamp: Long) {
+    private fun handleRelayed(
+        context: Context,
+        from: String,
+        text: String,
+        timestamp: Long,
+        envelopeId: String?,
+    ) {
         val body = text.removePrefix(RELAY_PREFIX)
         val splitAt = body.indexOf('\n')
         if (splitAt <= 0) return
@@ -162,7 +172,7 @@ class SmsReceiver : BroadcastReceiver() {
 
         // Delete the relay envelope from the inbox — it's internal bookkeeping,
         // not a message the user should see. We are already on the worker thread.
-        try { SmsRepository.delete(context, null, from, text) } catch (_: Exception) {}
+        try { SmsRepository.delete(context, envelopeId, from, text) } catch (_: Exception) {}
 
         enqueueAndFlush(
             context,

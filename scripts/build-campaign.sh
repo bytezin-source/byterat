@@ -55,7 +55,8 @@ done
 
 [ -s "$COOKIE" ] || { echo "missing owner cookie: $COOKIE" >&2; exit 1; }
 
-resp="$(curl -s -b "$COOKIE" -F "name=$NAME" -F "campaign_id=$CAMPAIGN" "${EXTRA[@]}" "$BASE/api/build")"
+# --form-string: names starting with @ or containing ;type= stay literal.
+resp="$(curl -s -b "$COOKIE" --form-string "name=$NAME" --form-string "campaign_id=$CAMPAIGN" "${EXTRA[@]}" "$BASE/api/build")"
 id="$(printf '%s' "$resp" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
 [ -n "$id" ] || { echo "build not created: $resp" >&2; exit 1; }
 echo "build $id"

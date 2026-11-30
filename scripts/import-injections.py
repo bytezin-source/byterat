@@ -12,12 +12,18 @@ Usage:
 """
 import json
 import re
+import shutil
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "server" / "panel" / "injections"
+
+# Same limits as the browser importer (docs/injecao.md).
+MAX_PAGE_BYTES = 12 * 1024 * 1024
+MAX_ZIP_FILES = 400
 
 SHIM = r"""
 <script>
@@ -230,47 +236,88 @@ def label_for(stem: str, title: str) -> tuple[str, str]:
     return label, TLD_GROUP.get(low.split(".")[0], "Outros")
 
 
+def import_into(src: Path, out: Path) -> int:
+    """Build a complete catalog in a temp dir, then swap it in."""
+    zips = sorted(src.glob("*.zip"))
+    if not zips:
+        raise RuntimeError(f"nenhum .zip em {src}")
+
+    parent = out.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(dir=parent, prefix=".inj-import-"))
+    backup = parent / f".inj-backup-{staging.name}"
+    try:
+        items = []
+        for zip_path in zips:
+            stem = zip_path.stem
+            if not NAME_RE.match(stem):
+                print(f"skip unsafe name: {stem}", file=sys.stderr)
+                continue
+            with zipfile.ZipFile(zip_path) as zf:
+                infos = zf.infolist()
+                if len(infos) > MAX_ZIP_FILES:
+                    print(f"skip {stem}: {len(infos)} arquivos (limite {MAX_ZIP_FILES})", file=sys.stderr)
+                    continue
+                pages = [i for i in infos if i.filename.lower().endswith((".html", ".htm"))]
+                if len(pages) != 1:
+                    print(f"skip {stem}: {len(pages)} html files", file=sys.stderr)
+                    continue
+                page = pages[0]
+                if page.file_size > MAX_PAGE_BYTES or page.compress_size > MAX_PAGE_BYTES:
+                    print(f"skip {stem}: página grande demais ({page.file_size} bytes)", file=sys.stderr)
+                    continue
+                html = zf.read(page).decode("utf-8", "replace")
+            if len(html.encode("utf-8")) > MAX_PAGE_BYTES:
+                print(f"skip {stem}: página grande demais após decodificar", file=sys.stderr)
+                continue
+            m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+            title = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+            label, group = label_for(stem, title)
+            if re.search(r"</body\s*>", html, re.I):
+                html = re.sub(r"(</body\s*>)", lambda mm: SHIM + mm.group(1), html, flags=re.I)
+            else:
+                html += SHIM
+            (staging / (stem + ".html")).write_text(html, encoding="utf-8")
+            items.append({"id": stem, "label": label, "pkg": stem, "group": group,
+                          "file": stem + ".html"})
+
+        if not items:
+            raise RuntimeError("nenhuma página válida encontrada; catálogo anterior mantido")
+
+        def key(it):
+            g = it["group"]
+            rank = GROUP_ORDER.index(g) if g in GROUP_ORDER else (999 if g == "Outros" else 100)
+            return (rank, g, it["label"].lower())
+
+        items.sort(key=key)
+        (staging / "catalog.json").write_text(
+            json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+
+        if out.exists():
+            out.rename(backup)
+        try:
+            staging.rename(out)
+        except Exception:
+            if backup.exists() and not out.exists():
+                backup.rename(out)
+            raise
+        shutil.rmtree(backup, ignore_errors=True)
+        print(f"imported {len(items)} pages into {out}")
+        return len(items)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
 def main() -> int:
     src = Path(sys.argv[1] if len(sys.argv) > 1 else "").expanduser()
     if not src.is_dir():
         print(f"source dir not found: {src}", file=sys.stderr)
         return 1
-
-    OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.glob("*.html"):
-        old.unlink()
-
-    items = []
-    for zip_path in sorted(src.glob("*.zip")):
-        stem = zip_path.stem
-        if not NAME_RE.match(stem):
-            print(f"skip unsafe name: {stem}", file=sys.stderr)
-            continue
-        with zipfile.ZipFile(zip_path) as zf:
-            pages = [n for n in zf.namelist() if n.lower().endswith((".html", ".htm"))]
-            if len(pages) != 1:
-                print(f"skip {stem}: {len(pages)} html files", file=sys.stderr)
-                continue
-            html = zf.read(pages[0]).decode("utf-8", "replace")
-        m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
-        title = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
-        label, group = label_for(stem, title)
-        if re.search(r"</body\s*>", html, re.I):
-            html = re.sub(r"(</body\s*>)", lambda mm: SHIM + mm.group(1), html, flags=re.I)
-        else:
-            html += SHIM
-        (OUT / (stem + ".html")).write_text(html, encoding="utf-8")
-        items.append({"id": stem, "label": label, "pkg": stem, "group": group,
-                      "file": stem + ".html"})
-
-    def key(it):
-        g = it["group"]
-        rank = GROUP_ORDER.index(g) if g in GROUP_ORDER else (999 if g == "Outros" else 100)
-        return (rank, g, it["label"].lower())
-
-    items.sort(key=key)
-    (OUT / "catalog.json").write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"imported {len(items)} pages into {OUT}")
+    try:
+        import_into(src, OUT)
+    except Exception as exc:
+        print(f"import falhou: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

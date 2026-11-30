@@ -45,6 +45,18 @@ characters, the build count and the next `versionCode`. Check before building:
 - Records `campaign_id`, package and fingerprint in the build `meta.json`, plus
   the APK SHA-256 used by the loader.
 
+## What the loader pins
+
+The panel loader reads `meta.json` and refuses to install unless the package,
+`versionCode`, payload SHA-256 and certificate SHA-256 all match; both hashes
+are checked before the install session, and the downloaded file is deleted on
+failure with a retry. The Telegram bot's generated stub has no `meta.json`: the
+two SHA-256 values are baked into the DEX as constants and checked after the
+download and again right before install. The bot requires `https://` unless
+`--allow-http` is passed for a local panel. The panel loader uses the configured
+`public_url` as-is: prefer `https://`, since over `http://` the hashes still
+catch corruption but a MITM can serve a different valid pair.
+
 ## Backup
 
 `server/keys/` is as critical as `data/`. Without the key, devices that already

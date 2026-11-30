@@ -24,7 +24,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -42,7 +41,9 @@ import org.json.JSONObject
 import java.security.MessageDigest
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import android.os.SystemClock
 
 class MainActivity : ComponentActivity() {
 
@@ -88,6 +89,13 @@ class MainActivity : ComponentActivity() {
         .build()
     private val apkFile: File by lazy { File(filesDir, NativeData.localApkName()) }
 
+    private val scanExec = Executors.newSingleThreadExecutor()
+    @Volatile private var scanInFlight = false
+    @Volatile private var destroyed = false
+    @Volatile private var lastScanAt = 0L
+    @Volatile private var resolvedMain: String? = null
+    @Volatile private var cachedPackages: Set<String>? = null
+    private var lastInstallAttempt = 0L
     private var installedSnapshot: Set<String> = emptySet()
     private var awaitingInstall = false
     private var pendingLaunch = false
@@ -136,51 +144,30 @@ class MainActivity : ComponentActivity() {
                     // Some OEM ROMs (MIUI etc.) return an empty-package settings redirect
                     // instead of the real install dialog — opening it does nothing useful.
                     // Detect any Settings redirect and fall back to explicit permission request.
-                    val isSettingsRedirect = confirm.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
-                        || confirm.component?.packageName == "com.android.settings"
-                        || confirm.component?.packageName?.contains("settings", ignoreCase = true) == true
+                    val isSettingsRedirect = isUnknownSourcesRedirect(
+                        confirm.action, confirm.component?.packageName, installGranted(),
+                    )
                     if (isSettingsRedirect) {
-                        installSessionInFlight = false
-                        awaitingInstall = false
-                        phase = Phase.PERMISSIONS
-                        stopBlackhole()
-                        trace.record(
-                            Event.InstallFailed(
-                                PackageInstaller.STATUS_PENDING_USER_ACTION,
-                                "instalador redirecionou para as configurações",
-                            ),
+                        failInstall(
+                            "Permita a instalação e toque em Tentar de novo.",
+                            PackageInstaller.STATUS_PENDING_USER_ACTION,
+                            "instalador redirecionou para as configurações",
                         )
-                        runOnUiThread {
-                            progress.visibility = View.GONE
-                            setStatus("Permita a instalação e tente novamente.")
-                            refreshUi()
-                            unknownSourcesLauncher.launch(
-                                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:$packageName"))
-                            )
-                        }
+                        unknownSourcesLauncher.launch(
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName"))
+                        )
                         return
                     }
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     try {
                         startActivity(confirm)
                     } catch (_: Exception) {
-                        // Fallback: open settings manually if confirm intent fails.
-                        installSessionInFlight = false
-                        awaitingInstall = false
-                        phase = Phase.PERMISSIONS
-                        stopBlackhole()
-                        trace.record(
-                            Event.InstallFailed(
-                                PackageInstaller.STATUS_FAILURE,
-                                "não foi possível abrir o instalador",
-                            ),
+                        failInstall(
+                            "Falha ao abrir o instalador. Toque em Tentar de novo.",
+                            PackageInstaller.STATUS_FAILURE,
+                            "não foi possível abrir o instalador",
                         )
-                        runOnUiThread {
-                            progress.visibility = View.GONE
-                            setStatus("Não foi possível instalar. Tente novamente.")
-                            refreshUi()
-                        }
                     }
                 }
                 PackageInstaller.STATUS_SUCCESS -> {
@@ -188,37 +175,25 @@ class MainActivity : ComponentActivity() {
                     onInstalled()
                 }
                 else -> {
-                    installSessionInFlight = false
-                    awaitingInstall = false
-                    phase = Phase.PERMISSIONS
-                    stopBlackhole()
-                    progress.visibility = View.GONE
                     val statusCode = intent.getIntExtra(
                         PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE,
                     )
                     val statusMessage = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
                     Log.w(TAG, "install failed status=$statusCode message=$statusMessage")
                     val playProtect = isPlayProtectFailure(statusCode, statusMessage)
-                    playProtectBlocked = playProtect
-                    playProtectOpened = false
-                    trace.record(
-                        if (playProtect) {
-                            Event.PlayProtectBlocked
-                        } else {
-                            Event.InstallFailed(statusCode, statusMessage)
-                        },
-                    )
-                    setStatus(
+                    failInstall(
                         when {
                             playProtect ->
                                 "O Play Protect bloqueou esta instalação. Abra o Play Protect, " +
-                                    "pause a verificação e volte para instalar."
+                                    "pause a verificação e toque em Tentar de novo."
                             statusCode == PackageInstaller.STATUS_FAILURE_BLOCKED ->
-                                "Instalação bloqueada pelo Android. Confira as permissões e tente de novo."
-                            else -> "Não foi possível instalar. Tente novamente."
-                        }
+                                "Instalação bloqueada pelo Android. Confira as permissões e toque em Tentar de novo."
+                            else -> "Não foi possível instalar. Toque em Tentar de novo."
+                        },
+                        statusCode,
+                        statusMessage,
+                        playProtect,
                     )
-                    refreshUi()
                 }
             }
         }
@@ -226,12 +201,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Only skip the loader when the installed payload is current. On an
-        // in-place rebuild the old APK used to be opened forever, so updates
-        // never applied.
-        val installed = resolveMainPackage()
+        // Cheap checks only: the full package scan runs on a worker below so a
+        // cold start is not 100-300 ms of binder before the first frame.
+        val installed = resolveKnownMainPackage()
         updateMode = installed != null && (installedVersion(installed) ?: 0L) < targetVersion
-        if (!updateMode && launchMainIfInstalled()) return
+        if (!updateMode && installed != null && launchInstalled(installed)) return
         setContentView(R.layout.activity_main)
 
         progress = findViewById(R.id.progress)
@@ -289,6 +263,15 @@ class MainActivity : ComponentActivity() {
         }
         refreshUi()
         playEntrance()
+        if (installed == null) {
+            scanPackages { found, _ ->
+                if (found == null || destroyed) return@scanPackages
+                if (!updateMode && launchInstalled(found)) return@scanPackages
+                updateMode = (installedVersion(found) ?: 0L) < targetVersion
+                if (updateMode) setStatus("Atualização disponível para esta campanha")
+                refreshUi()
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -319,6 +302,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        destroyed = true
+        scanExec.shutdownNow()
         if (receiverRegistered) unregisterReceiver(installResultReceiver)
         super.onDestroy()
     }
@@ -329,20 +314,27 @@ class MainActivity : ComponentActivity() {
         if (vpnStartPending) startBlackholeVpn()
         refreshUi()
         if (awaitingInstall) {
-            val current = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
-            val arrived = current.contains(mainPackage) &&
-                (installedVersion(mainPackage) ?: 0L) >= targetVersion &&
-                certMatches(mainPackage)
-            if (arrived) {
-                onInstalled()
-            } else if (current.any { it !in installedSnapshot }) {
-                // Another app installed while the dialog was open: keep waiting.
-                setStatus("Aguarde, finalizando a instalação…")
-            } else if (apkFile.exists() && !installSessionInFlight) {
-                // APK is ready but installer dialog never appeared (OEM redirect bug) — retry.
-                installViaSession()
-            } else {
-                setStatus("Aguarde, abrindo o instalador…")
+            // One scan at a time; onResume fires on every dialog dismiss.
+            scanPackages { _, current ->
+                if (!awaitingInstall || destroyed) return@scanPackages
+                val arrived = current.contains(mainPackage) &&
+                    (installedVersion(mainPackage) ?: 0L) >= targetVersion &&
+                    certMatches(mainPackage)
+                if (arrived) {
+                    onInstalled()
+                } else if (hasNewPackageSince(current, installedSnapshot)) {
+                    // Another app installed while the dialog was open: keep waiting.
+                    setStatus("Aguarde, finalizando a instalação…")
+                } else if (apkFile.exists() && (!installSessionInFlight ||
+                        SystemClock.elapsedRealtime() - lastInstallAttempt > 7_000L)
+                ) {
+                    // APK is ready but the dialog never appeared (OEM bug) or was
+                    // lost while backgrounded — reset the stale flag and retry.
+                    installSessionInFlight = false
+                    installViaSession()
+                } else {
+                    setStatus("Aguarde, abrindo o instalador…")
+                }
             }
         }
         // Retry launch if it failed while loader was in the background
@@ -355,9 +347,13 @@ class MainActivity : ComponentActivity() {
      * Returns true if the launch has completed and the activity needs to be terminated.
      */
     private fun launchMainIfInstalled(force: Boolean = false): Boolean {
-        val pkg = resolveMainPackage() ?: return false
+        val pkg = resolveKnownMainPackage() ?: return false
         val installed = installedVersion(pkg) ?: return false
         if (!force && installed < targetVersion) return false
+        return launchInstalled(pkg)
+    }
+
+    private fun launchInstalled(pkg: String): Boolean {
         val intent = Intent()
             .setClassName(pkg, mainActivity)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -371,15 +367,71 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Defines the main package. Order: saved after installation → canonical
-     * com.bytrat.app (debug/unprotected builds) → scan by Activity name
-     * (protected assemblies with a randomized packet of the same length).
+     * Cheap package resolution (saved preference / canonical package). The
+     * fallback scan by Activity name runs on a worker via [scanPackages].
      */
-    private fun resolveMainPackage(): String? {
+    private fun resolveKnownMainPackage(): String? {
         val saved = getSharedPreferences(prefsStore, MODE_PRIVATE).getString(prefKeyPkg, null)
         if (saved != null && hasMainActivity(saved) && certMatches(saved)) return saved
         if (hasMainActivity(mainPackage) && certMatches(mainPackage)) return mainPackage
-        return findPackageByActivity()
+        return resolvedMain
+    }
+
+    /**
+     * One background package scan at a time. Results are posted with an
+     * activity guard and never launch a scan from onResume inside the TTL.
+     */
+    private fun scanPackages(onDone: (String?, Set<String>) -> Unit) {
+        synchronized(this) {
+            val now = SystemClock.elapsedRealtime()
+            if (!shouldScanPackages(now, lastScanAt, scanInFlight, awaitingInstall)) {
+                val cached = cachedPackages ?: return
+                runOnUiThread { if (!destroyed) onDone(resolvedMain, cached) }
+                return
+            }
+            scanInFlight = true
+        }
+        try {
+            scanExec.execute {
+                scanPackagesOnWorker(onDone)
+            }
+        } catch (_: Exception) {
+            // Activity destroyed between the check and execute().
+            synchronized(this) { scanInFlight = false }
+            cachedPackages?.let { cached ->
+                runOnUiThread { if (!destroyed) onDone(resolvedMain, cached) }
+            }
+        }
+    }
+
+    private fun scanPackagesOnWorker(onDone: (String?, Set<String>) -> Unit) {
+        val current: Set<String>
+        val found: String?
+        try {
+            val flags = PackageManager.GET_ACTIVITIES.toLong()
+            val infos = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getInstalledPackages(PackageManager.GET_ACTIVITIES)
+            }
+            current = infos.mapTo(HashSet()) { it.packageName }
+            found = infos.firstOrNull { info ->
+                info.packageName != packageName &&
+                    info.activities?.any { it.name == mainActivity } == true &&
+                    certMatches(info.packageName)
+            }?.packageName
+        } catch (_: Exception) {
+            scanInFlight = false
+            return
+        }
+        runOnUiThread {
+            scanInFlight = false
+            lastScanAt = SystemClock.elapsedRealtime()
+            cachedPackages = current
+            if (found != null) resolvedMain = found
+            if (!destroyed) onDone(found, current)
+        }
     }
 
     private fun installedVersion(pkg: String): Long? = try {
@@ -422,27 +474,6 @@ class MainActivity : ComponentActivity() {
         packageManager.resolveActivity(intent, 0) != null
     } catch (e: Exception) {
         false
-    }
-
-    private fun findPackageByActivity(): String? {
-        return try {
-            val flags = android.content.pm.PackageManager.GET_ACTIVITIES.toLong()
-            val infos = if (Build.VERSION.SDK_INT >= 33) {
-                packageManager.getInstalledPackages(android.content.pm.PackageManager.PackageInfoFlags.of(flags))
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getInstalledPackages(android.content.pm.PackageManager.GET_ACTIVITIES)
-            }
-            for (info in infos) {
-                val activities = info.activities ?: continue
-                if (info.packageName != packageName && activities.any { it.name == mainActivity } &&
-                    certMatches(info.packageName)
-                ) return info.packageName
-            }
-            null
-        } catch (e: Exception) {
-            null
-        }
     }
 
     private fun rememberMainPackage(pkg: String) {
@@ -859,13 +890,44 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Single failure exit: every install error stops the blackhole VPN (it
+     * would otherwise hide the Play Protect screen), records the diagnosis and
+     * leaves a retry enabled.
+     */
+    private fun failInstall(
+        message: String,
+        statusCode: Int = PackageInstaller.STATUS_FAILURE,
+        statusMessage: String = "",
+        playProtect: Boolean = false,
+    ) {
+        installSessionInFlight = false
+        awaitingInstall = false
+        phase = Phase.PERMISSIONS
+        stopBlackhole()
+        if (playProtect) {
+            playProtectBlocked = true
+            playProtectOpened = false
+            trace.record(Event.PlayProtectBlocked)
+        } else {
+            trace.record(Event.InstallFailed(statusCode, statusMessage))
+        }
+        runOnUiThread {
+            progress.visibility = View.GONE
+            setStatus(message)
+            renderTrace()
+            refreshUi()
+        }
+    }
+
     // ------------------------------------------------------------------
     // Installation
     // ------------------------------------------------------------------
 
     private fun installApk() {
         phase = Phase.INSTALLING
-        installedSnapshot = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
+        installedSnapshot = cachedPackages ?: emptySet()
+        if (cachedPackages == null) scanPackages { _, current -> installedSnapshot = current }
         awaitingInstall = true
         setStatus("Iniciando instalação segura…")
         startBlackholeVpn()
@@ -876,6 +938,7 @@ class MainActivity : ComponentActivity() {
     private fun installViaSession() {
         if (installSessionInFlight) return
         installSessionInFlight = true
+        lastInstallAttempt = SystemClock.elapsedRealtime()
         Thread {
             try {
                 if (!verifyApk(apkFile)) {
@@ -915,23 +978,30 @@ class MainActivity : ComponentActivity() {
                     session.commit(sender)
                 }
             } catch (e: Exception) {
-                installSessionInFlight = false
-                trace.record(Event.InstallFailed(PackageInstaller.STATUS_FAILURE, e.message.orEmpty()))
-                onError("A instalação foi interrompida: ${e.message}")
+                failInstall(
+                    "A instalação foi interrompida. Toque em Tentar de novo.",
+                    PackageInstaller.STATUS_FAILURE,
+                    e.message.orEmpty(),
+                )
             }
         }.start()
     }
 
     private fun onInstalled() {
+        if (phase == Phase.DONE) return
         awaitingInstall = false
+        installSessionInFlight = false
         phase = Phase.DONE
         trace.record(Event.InstallSucceeded)
-        // We remember the package of the fresh installation - after protect it is randomized.
-        val current = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
-        current.firstOrNull { it !in installedSnapshot && hasMainActivity(it) }?.let { rememberMainPackage(it) }
         stopBlackhole()
         pendingLaunch = true
+        // The package is baked into the build (and randomized before it), so
+        // remembering it does not depend on a scan that may still be stale.
+        rememberMainPackage(mainPackage)
+        // Refresh the cached package list for the resume path, but launch now.
+        scanPackages { _, _ -> }
         runOnUiThread {
+            if (destroyed) return@runOnUiThread
             if (::status.isInitialized) setStatus("Instalado com segurança. Abrindo…")
             if (::txtTrace.isInitialized) renderTrace()
             if (::btnAction.isInitialized) {
@@ -943,15 +1013,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onError(message: String) {
-        stopBlackhole()
-        runOnUiThread {
-            awaitingInstall = false
-            phase = Phase.PERMISSIONS
-            progress.visibility = View.GONE
-            setStatus(message)
-            renderTrace()
-            btnAction.isEnabled = true
-        }
+        failInstall(message)
     }
 
     private fun setStatus(message: String) {

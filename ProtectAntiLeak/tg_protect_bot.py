@@ -1,4 +1,8 @@
+#!/usr/bin/env python3
+"""Telegram bot around protect_apk.py + dex_wrap.py."""
+
 import asyncio
+import hashlib
 import html
 import logging
 import os
@@ -36,7 +40,7 @@ SCRIPT_DIR  = Path(__file__).parent
 PROTECT_PY  = SCRIPT_DIR / "protect_apk.py"
 DEX_WRAP_PY = SCRIPT_DIR / "dex_wrap.py"
 sys.path.insert(0, str(SCRIPT_DIR))
-from dex_wrap import extract_apk_info, extract_apk_icon, extract_apk_label
+from dex_wrap import apk_cert_sha256, extract_apk_info, extract_apk_icon, extract_apk_label
 from protect_policy import zip_header_spoof_args
 KEYSTORE    = SCRIPT_DIR / "debug.jks"
 
@@ -258,7 +262,9 @@ async def set_server_url_input(msg: Message, state: FSMContext) -> None:
         return
     user_server_url[msg.from_user.id] = url
     await state.clear()
-    await msg.answer(f"✅ SERVER_URL: <code>{html.escape(url)}</code>",
+    warn = ("\n⚠️ http:// sem TLS: use só em rede local; o loader permitirá "
+            "cleartext e imprimirá aviso no build." if url.lower().startswith("http://") else "")
+    await msg.answer(f"✅ SERVER_URL: <code>{html.escape(url)}</code>{warn}",
                      parse_mode="HTML", reply_markup=main_menu_kb())
 
 
@@ -338,7 +344,9 @@ async def cb_info(cb: CallbackQuery) -> None:
         "<b>Etapa 3 — dex_wrap.py</b> (com loader ligado)\n"
         "Gera um APK stub com pacote aleatório que\n"
         "baixa <code>SERVER_URL/main.apk</code> e instala\n"
-        "via PackageInstaller, exatamente como nosso loader.apk.\n\n"
+        "via PackageInstaller, exatamente como nosso loader.apk.\n"
+        "O stub fixa SHA-256 do APK e do certificado e confere os dois\n"
+        "antes de instalar; falha mostra erro e botão de nova tentativa.\n\n"
         "Assinado com a chave <code>debug.jks</code>.",
         parse_mode="HTML",
         reply_markup=back_kb(),
@@ -441,13 +449,19 @@ async def run_protect_loader(input_apk: Path, output_apk: Path) -> tuple[bool, s
 
 async def run_dex_wrap(output_apk: Path, server_url: str,
                        main_pkg: str = "", main_act: str = "",
-                       loader_name: str = "", icon_path: str = "") -> tuple[bool, str]:
+                       loader_name: str = "", icon_path: str = "",
+                       expect_sha256: str = "", expect_cert_sha256: str = "",
+                       allow_http: bool = False) -> tuple[bool, str]:
     cmd = [
         sys.executable, str(DEX_WRAP_PY),
         "-o", str(output_apk),
         "--server-url", server_url,
         "--keystore", str(KEYSTORE),
+        "--expect-sha256", expect_sha256,
+        "--expect-cert-sha256", expect_cert_sha256,
     ]
+    if allow_http:
+        cmd.append("--allow-http")
     if main_pkg:
         cmd += ["--main-pkg", main_pkg]
     if main_act:
@@ -598,16 +612,31 @@ async def handle_doc(msg: Message, bot: Bot, state: FSMContext) -> None:
         icon_file = extract_apk_icon(input_apk, icon_out_dir)
         await prog.edit_text(
             f"📦 <b>[3/3] Loader DEX</b>…\n"
-            f"Compilando stub → baixa <code>{server_url}/main.apk</code>\n"
-            f"Pacote: <code>{html.escape(main_pkg or 'desconhecido')}</code>\n"
-            f"Nome: <b>{html.escape(loader_name or 'auto')}</b>  "
-            f"Ícone: {'✅' if icon_file else '—'}",
+            + f"Compilando stub → baixa <code>{server_url}/main.apk</code>\n"
+            + ("⚠️ URL http:// sem TLS\n" if server_url.lower().startswith("http://") else "")
+            + f"Pacote: <code>{html.escape(main_pkg or 'desconhecido')}</code>\n"
+            + f"Nome: <b>{html.escape(loader_name or 'auto')}</b>  "
+            + f"Ícone: {'✅' if icon_file else '—'}",
             parse_mode="HTML",
         )
+        payload_sha = hashlib.sha256(protected.read_bytes()).hexdigest()
+        try:
+            payload_cert = apk_cert_sha256(protected)
+        except Exception as e:
+            await prog.edit_text(
+                f"❌ <b>Não foi possível ler o certificado do payload</b>\n"
+                f"<code>{html.escape(str(e))}</code>",
+                parse_mode="HTML",
+                reply_markup=back_kb(),
+            )
+            return
+        # The loader receives both pins; a hostile mirror/MITM cannot swap the APK.
         ok2, wrap_log = await run_dex_wrap(loader_raw, server_url,
                                            main_pkg or "", main_act or "",
                                            loader_name,
-                                           str(icon_file) if icon_file else "")
+                                           str(icon_file) if icon_file else "",
+                                           payload_sha, payload_cert,
+                                           allow_http=server_url.lower().startswith("http://"))
         if not ok2 or not loader_raw.exists():
             tail = wrap_log[-1500:]
             await prog.edit_text(

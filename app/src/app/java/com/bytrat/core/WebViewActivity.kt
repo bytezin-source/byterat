@@ -22,6 +22,8 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import com.bytrat.core.net.PopupNavigation
+import com.bytrat.core.net.WebViewSslPolicy
 
 /**
  * In-app WebView used when a campaign is configured with a WEBVIEW_URL.
@@ -37,6 +39,8 @@ class WebViewActivity : ComponentActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var errorView: View
     private lateinit var errorText: TextView
+    /** Popup transports still awaiting their first URL (destroyed in onDestroy). */
+    private val popups = mutableSetOf<WebView>()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,7 +77,9 @@ class WebViewActivity : ComponentActivity() {
             javaScriptCanOpenWindowsAutomatically = true
             mediaPlaybackRequiresUserGesture = true
             textZoom = (resources.configuration.fontScale * 100).toInt()
-            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            // A passive network attacker must not be able to swap scripts/styles
+            // under an https campaign page through http subresources.
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
         CookieManager.getInstance().setAcceptCookie(true)
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -102,15 +108,14 @@ class WebViewActivity : ComponentActivity() {
             }
 
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) {
-                // Date/trust issues are common on captive portals and old bank
-                // chains; proceed then. A name mismatch is a real MITM smell.
-                if (error.primaryError == android.net.http.SslError.SSL_IDMISMATCH) {
-                    handler.cancel()
-                    progress.visibility = View.GONE
-                    errorText.text = getString(R.string.webview_ssl)
-                    errorView.visibility = View.VISIBLE
-                } else {
-                    handler.proceed()
+                when (WebViewSslPolicy.decide(error.primaryError)) {
+                    WebViewSslPolicy.Decision.PROCEED -> handler.proceed()
+                    WebViewSslPolicy.Decision.CANCEL -> {
+                        handler.cancel()
+                        progress.visibility = View.GONE
+                        errorText.text = getString(R.string.webview_ssl)
+                        errorView.visibility = View.VISIBLE
+                    }
                 }
             }
         }
@@ -127,26 +132,78 @@ class WebViewActivity : ComponentActivity() {
                 isUserGesture: Boolean,
                 resultMsg: android.os.Message,
             ): Boolean {
-                // target="_blank": reuse the current view instead of leaking a window.
-                val newWebView = WebView(this@WebViewActivity)
-                newWebView.webViewClient = object : WebViewClient() {
+                // target="_blank": the popup view is a transport only. Its first
+                // navigation is moved into the main WebView and the transport is
+                // destroyed instead of leaking one renderer per popup.
+                val popup = WebView(this@WebViewActivity)
+                popup.settings.javaScriptEnabled = true
+                popups.add(popup)
+                popup.webViewClient = object : WebViewClient() {
+                    private var consumed = false
+
+                    private fun dispose() {
+                        popup.post {
+                            try { popup.stopLoading() } catch (_: Exception) {}
+                            try { popup.destroy() } catch (_: Exception) {}
+                            popups.remove(popup)
+                        }
+                    }
+
+                    private fun consume(target: Uri) {
+                        if (consumed) return
+                        consumed = true
+                        webView.loadUrl(target.toString())
+                        dispose()
+                    }
+
                     override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                         val target = request.url
-                        if (target.scheme == "http" || target.scheme == "https") {
-                            webView.loadUrl(target.toString())
-                            return true
+                        when (PopupNavigation.action(target.scheme)) {
+                            PopupNavigation.Action.INTERNAL -> consume(target)
+                            PopupNavigation.Action.EXTERNAL -> {
+                                if (consumed) return true
+                                consumed = true
+                                openExternal(target)
+                                dispose()
+                            }
                         }
-                        return openExternal(target)
+                        return true
+                    }
+
+                    override fun onPageFinished(v: WebView, url: String?) {
+                        // Empty window.open() stays about:blank; give the opener a
+                        // moment to assign a location before dropping the transport.
+                        val current = url ?: return
+                        if (current.startsWith("data:")) {
+                            consume(Uri.parse(current))
+                        } else if (current.startsWith("about:")) {
+                            popup.postDelayed({
+                                if (!consumed && popup.url == current) {
+                                    consumed = true
+                                    dispose()
+                                }
+                            }, 500L)
+                        }
                     }
                 }
-                (resultMsg.obj as WebView.WebViewTransport).webView = newWebView
+                (resultMsg.obj as WebView.WebViewTransport).webView = popup
                 resultMsg.sendToTarget()
                 return true
             }
 
-            override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult?): Boolean {
-                return false
-            }
+            override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult?): Boolean =
+                JsDialogs.alert(view, message, result)
+
+            override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult?): Boolean =
+                JsDialogs.confirm(view, message, result)
+
+            override fun onJsPrompt(
+                view: WebView,
+                url: String?,
+                message: String?,
+                defaultValue: String?,
+                result: android.webkit.JsPromptResult?,
+            ): Boolean = JsDialogs.prompt(view, message, defaultValue, result)
         }
 
         webView.setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
@@ -211,6 +268,11 @@ class WebViewActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        popups.forEach { popup ->
+            try { popup.stopLoading() } catch (_: Exception) {}
+            try { popup.destroy() } catch (_: Exception) {}
+        }
+        popups.clear()
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()

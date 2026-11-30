@@ -141,3 +141,17 @@ func TestCampaignCreateAcceptsSpecialDname(t *testing.T) {
 		}
 	}
 }
+
+func TestBadgingLabelDropsDoubleQuotes(t *testing.T) {
+	line := `application-label:'Teste + ; < >  ='`
+	m := badgingLabelRe.FindStringSubmatch(line)
+	if len(m) < 2 {
+		t.Fatalf("unexpected match: %#v", m)
+	}
+	if !labelMatchesBadging(m[1], `Teste + ; < > " =`) {
+		t.Fatalf("label com aspas não casou: %q", m[1])
+	}
+	if labelMatchesBadging(m[1], "Outro") {
+		t.Fatal("label diferente casou")
+	}
+}

@@ -63,6 +63,11 @@ reads the corrupted local headers and fails the session. The result is the
   `test_protect_policy.py`. Keep builder, bot and this document in sync.
 - Keep the rest of ProtectAntiLeak (rename, decoys, padding, signing block
   stuffing, DEX rewrite) — these did not block.
+- Both loaders verify the payload before installing: the panel loader against
+  `meta.json`, the bot stub against SHA-256 constants for the APK and the
+  campaign certificate. A corrupted download or a wrong key stops the funnel
+  with a retry instead of a Play Protect verdict. Prefer an `https://`
+  `public_url`; the panel loader pins hashes but does not force TLS.
 - Loader now detects verification failures
   (`INSTALL_FAILED_VERIFICATION_FAILURE`) and shows a dedicated card:
   **“O Play Protect bloqueou…”** → button **“Abrir Play Protect”** (Play Store

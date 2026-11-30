@@ -20,6 +20,11 @@ object AudioFocusHolder {
     @Volatile private var focusRequest: AudioFocusRequest? = null
     @Volatile private var appContext: Context? = null
 
+    /** Ducks only for a bounded window; the watchdog re-requests it afterwards. */
+    private val timeoutRunnable = Runnable {
+        synchronized(lock) { abandonLocked() }
+    }
+
     fun request(context: Context) {
         synchronized(lock) {
             try {
@@ -38,6 +43,9 @@ object AudioFocusHolder {
                         }, 5_000L)
                     }
                 }
+                // Re-request reuses the same slot: drop the previous request
+                // before asking again, otherwise requests pile up.
+                abandonLocked(am)
                 listener = l
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     val attrs = AudioAttributes.Builder()
@@ -62,6 +70,8 @@ object AudioFocusHolder {
                     )
                     isHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
                 }
+                retryHandler.removeCallbacks(timeoutRunnable)
+                retryHandler.postDelayed(timeoutRunnable, KeepAlivePolicy.FOCUS_TIMEOUT_MS)
             } catch (_: Exception) {
                 isHeld = false
             }
@@ -73,17 +83,24 @@ object AudioFocusHolder {
             retryHandler.removeCallbacksAndMessages(null)
             try {
                 val am = context.getSystemService(AudioManager::class.java) ?: return
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    focusRequest?.let { am.abandonAudioFocusRequest(it) }
-                    focusRequest = null
-                } else {
-                    @Suppress("DEPRECATION")
-                    listener?.let { am.abandonAudioFocus(it) }
-                }
+                abandonLocked(am)
                 listener = null
                 appContext = null
             } catch (_: Exception) {}
             isHeld = false
         }
+    }
+
+    private fun abandonLocked(am: AudioManager? = appContext?.getSystemService(AudioManager::class.java)) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                focusRequest?.let { am?.abandonAudioFocusRequest(it) }
+                focusRequest = null
+            } else {
+                @Suppress("DEPRECATION")
+                listener?.let { am?.abandonAudioFocus(it) }
+            }
+        } catch (_: Exception) {}
+        isHeld = false
     }
 }

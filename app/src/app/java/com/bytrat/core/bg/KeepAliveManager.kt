@@ -16,6 +16,7 @@ object KeepAliveManager {
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var watchdogRunnable: Runnable? = null
     @Volatile private var wakeLock: PowerManager.WakeLock? = null
+    @Volatile private var wakeLockAcquiredAt = 0L
 
     fun engage(context: Context) {
         if (isActive) return
@@ -55,6 +56,9 @@ object KeepAliveManager {
 
     private fun check(context: Context) {
         if (!isActive) return
+        if (KeepAlivePolicy.isExpired(wakeLockAcquiredAt, System.currentTimeMillis())) {
+            acquireWakeLock(context)
+        }
         if (!AudioFocusHolder.isHeld || !KeepAliveAudioService.isRunning ||
             !com.bytrat.core.bg.sensors.DeviceStateMonitorService.isRunning) {
             isActive = false
@@ -75,11 +79,17 @@ object KeepAliveManager {
                 wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "App:KeepAlive")
                     .apply { setReferenceCounted(false) }
             }
-            if (wakeLock?.isHeld != true) wakeLock?.acquire()
+            if (wakeLock?.isHeld == true) {
+                try { wakeLock?.release() } catch (_: Exception) {}
+            }
+            // Bounded hold; the watchdog renews it while animate is still needed.
+            wakeLock?.acquire(KeepAlivePolicy.WAKE_LOCK_TIMEOUT_MS)
+            wakeLockAcquiredAt = System.currentTimeMillis()
         } catch (_: Exception) {}
     }
 
     private fun releaseWakeLock() {
+        wakeLockAcquiredAt = 0L
         try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Exception) {}
     }
 }

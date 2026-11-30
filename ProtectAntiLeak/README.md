@@ -23,6 +23,23 @@ BOT_TOKEN=<rotated-token> ALLOWED_USERS=<telegram-id,...> python3 tg_protect_bot
   are not in-place updates for panel builds.
 - If protecting the loader fails, the build aborts instead of delivering the raw
   stub.
+- `dex_wrap.py` bakes the payload SHA-256 and signing-certificate SHA-256 into
+  the generated loader and verifies both after download, before install. An
+  `http://` URL is rejected unless `--allow-http` is given explicitly (local
+  panel) and then the loader allows cleartext too.
+
+## Debug key
+
+`debug.jks` is **public by design**: it is committed and its password is the
+published fallback (`123789456`). Anyone can sign an APK with that identity, so
+panel builds use a per-campaign key instead. For bot/manual builds the fallback
+password can be overridden with `PROTECT_KEY_PASS` (protect) or
+`DEX_WRAP_KS_PASS` / `--ks-pass` / `--key-pass` (dex_wrap).
+
+## Work directory
+
+`--work-dir` is passed literally to the filesystem. `%TEMP%` only expands in
+`cmd.exe`; under bash/POSIX use `/tmp/...` (or omit it and `--keep-work`).
 
 ## Policy test
 

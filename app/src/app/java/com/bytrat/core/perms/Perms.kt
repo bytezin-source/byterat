@@ -83,6 +83,14 @@ object Perms {
 
     private fun secureListContains(context: Context, key: String): Boolean {
         val value = Settings.Secure.getString(context.contentResolver, key) ?: return false
-        return value.split(':').any { it.startsWith(context.packageName) }
+        return value.split(':').any { enabledEntryMatches(it, context.packageName) }
     }
+
+    /**
+     * `enabled_*` lists are `pkg/component` flattened with `:`. A prefix match
+     * made `com.bytrat.core2/.Svc` look enabled when only `com.bytrat.core`
+     * was (F-31), so require either the bare package or a slash boundary.
+     */
+    internal fun enabledEntryMatches(entry: String, pkg: String): Boolean =
+        entry == pkg || entry.startsWith("$pkg/")
 }

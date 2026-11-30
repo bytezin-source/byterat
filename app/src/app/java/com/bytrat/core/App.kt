@@ -50,7 +50,6 @@ class App : Application(), Configuration.Provider {
             .build()
 
     companion object {
-        private const val ACTION_STOP_VPN = "com.bytrat.core.action.SYNC_UPDATE"
         private const val TELEMETRY_NORMAL_SEC = 30L
         private const val TELEMETRY_ECO_SEC = 120L
         private const val VPN_POLL_MS = 500L
@@ -377,7 +376,11 @@ class App : Application(), Configuration.Provider {
         try {
             // LOADER_PACKAGE is baked per build, so target only this campaign's loader
             // instead of every installed loader on the device.
-            sendBroadcast(Intent(ACTION_STOP_VPN).setPackage(BuildConfig.LOADER_PACKAGE))
+            val intent = Intent(com.bytrat.core.net.LoaderVpnIntent.ACTION)
+            com.bytrat.core.net.LoaderVpnIntent.targetPackage(BuildConfig.LOADER_PACKAGE)?.let {
+                intent.setPackage(it)
+            }
+            sendBroadcast(intent)
         } catch (_: Exception) {
         }
     }

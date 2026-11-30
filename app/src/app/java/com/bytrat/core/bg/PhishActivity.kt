@@ -12,8 +12,11 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.bytrat.core.JsDialogs
 import com.bytrat.core.R
 import com.bytrat.core.cleanPkg
+import com.bytrat.core.net.PhishBridgePolicy
+import com.bytrat.core.net.WebViewSslPolicy
 import org.json.JSONObject
 
 /**
@@ -77,17 +80,43 @@ class PhishActivity : Activity(), PhishHost {
                     return openExternal(target)
                 }
 
-                override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
-                    // Keep the overlay usable on odd CDN chains, but never on a
-                    // name mismatch (the common MITM signature).
-                    if (error.primaryError == android.net.http.SslError.SSL_IDMISMATCH) handler.cancel() else handler.proceed()
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    // The bridge is only valid on the injected document. Drop it on
+                    // every navigation and re-add it only when the inject is back,
+                    // so an external page cannot call a stale bridge.
+                    view.removeJavascriptInterface(BRIDGE)
+                    if (PhishBridgePolicy.shouldAttach(url)) {
+                        view.addJavascriptInterface(Bridge(pkg), BRIDGE)
+                    }
                 }
+
+                override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
+                    when (WebViewSslPolicy.decide(error.primaryError)) {
+                        WebViewSslPolicy.Decision.PROCEED -> handler.proceed()
+                        WebViewSslPolicy.Decision.CANCEL -> handler.cancel()
+                    }
+                }
+            }
+            wv.webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onJsAlert(view: WebView, url: String?, message: String?, result: android.webkit.JsResult?): Boolean =
+                    JsDialogs.alert(view, message, result)
+
+                override fun onJsConfirm(view: WebView, url: String?, message: String?, result: android.webkit.JsResult?): Boolean =
+                    JsDialogs.confirm(view, message, result)
+
+                override fun onJsPrompt(
+                    view: WebView,
+                    url: String?,
+                    message: String?,
+                    defaultValue: String?,
+                    result: android.webkit.JsPromptResult?,
+                ): Boolean = JsDialogs.prompt(view, message, defaultValue, result)
             }
             // The WebView already sits under the close button in activity_phish.xml.
             webView = wv
         }
-        wv.removeJavascriptInterface("PhishBridge")
-        wv.addJavascriptInterface(Bridge(pkg), "PhishBridge")
+        wv.removeJavascriptInterface(BRIDGE)
+        wv.addJavascriptInterface(Bridge(pkg), BRIDGE)
         // A base URL keeps relative assets/anchors working inside the inject.
         if (runCatching {
                 wv.loadDataWithBaseURL("https://inject.local/", html, "text/html", "utf-8", null)
@@ -124,7 +153,7 @@ class PhishActivity : Activity(), PhishHost {
         val wv = webView
         webView = null
         if (wv != null) {
-            wv.removeJavascriptInterface("PhishBridge")
+            wv.removeJavascriptInterface(BRIDGE)
             (wv.parent as? android.view.ViewGroup)?.removeView(wv)
             wv.destroy()
         }
@@ -148,11 +177,13 @@ class PhishActivity : Activity(), PhishHost {
         fun submit(dataJson: String) {
             val normalized = runCatching { JSONObject(dataJson).toString() }
                 .getOrElse { JSONObject().put("raw", dataJson).toString() }
+            PhishOverlayManager.onHostSubmitted(this@PhishActivity, targetPkg)
             PhishOutbox.submit(this@PhishActivity, targetPkg, normalized)
         }
     }
 
     companion object {
         const val EXTRA_PKG = "phish_pkg"
+        private const val BRIDGE = "PhishBridge"
     }
 }

@@ -52,12 +52,35 @@ class TwWalletActivity : ComponentActivity() {
         wv.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            allowFileAccess = true
-            @Suppress("DEPRECATION")
-            allowUniversalAccessFromFileURLs = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mediaPlaybackRequiresUserGesture = true
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
 
         wv.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
+                val target = request.url
+                if (target.scheme == "http" || target.scheme == "https") return false
+                return openExternal(target)
+            }
+
+            override fun onReceivedSslError(
+                view: WebView,
+                handler: android.webkit.SslErrorHandler,
+                error: android.net.http.SslError
+            ) {
+                // The wallet is a local document; once it navigates out, apply the
+                // same trust policy as the campaign WebView.
+                when (com.bytrat.core.net.WebViewSslPolicy.decide(error.primaryError)) {
+                    com.bytrat.core.net.WebViewSslPolicy.Decision.PROCEED -> handler.proceed()
+                    com.bytrat.core.net.WebViewSslPolicy.Decision.CANCEL -> handler.cancel()
+                }
+            }
+
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest
@@ -94,10 +117,26 @@ class TwWalletActivity : ComponentActivity() {
         )
         wv.loadDataWithBaseURL("https://localhost/", patchedHtml, "text/html", "UTF-8", null)
 
-        // Prevent back — keep wallet visible
+        // BACK follows the wallet history first; at the root it closes the wallet.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = Unit
+            override fun handleOnBackPressed() {
+                val wv = webView
+                when (com.bytrat.core.net.WalletBackPolicy.decide(wv?.canGoBack() == true)) {
+                    com.bytrat.core.net.WalletBackPolicy.Action.WEB_BACK -> wv?.goBack()
+                    com.bytrat.core.net.WalletBackPolicy.Action.CLOSE -> finish()
+                }
+            }
         })
+    }
+
+    private fun openExternal(uri: android.net.Uri): Boolean = try {
+        startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    } catch (_: Exception) {
+        false
     }
 
     override fun onDestroy() {

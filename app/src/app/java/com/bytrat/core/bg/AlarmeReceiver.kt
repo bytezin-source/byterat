@@ -19,6 +19,10 @@ class AlarmeReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
+        // Only the nominal 10-min tick arms the +30 s/+90 s satellites. A child
+        // tick must not arm another child, otherwise the chain collapses to a
+        // permanent 30 s cycle (F-05).
+        val plan = AlarmTickPolicy.plan(intent.getBooleanExtra(EXTRA_SUPPLEMENTARY, false))
 
         // Item 1: PARTIAL_WAKE_LOCK before goAsync() — prevents CPU sleep during async work
         val wl = try {
@@ -33,7 +37,7 @@ class AlarmeReceiver : BroadcastReceiver() {
         try { PulseService.pulse(context) } catch (_: Exception) {}
 
         // Item 2: double belt-and-suspenders alarms (30s + 90s)
-        scheduleDouble(context)
+        if (plan.scheduleSatellites) scheduleDouble(context)
 
         Thread {
             try {
@@ -59,11 +63,12 @@ class AlarmeReceiver : BroadcastReceiver() {
             }
         }.start()
 
-        scheduleAdaptive(context)
+        if (plan.scheduleMain) scheduleAdaptive(context)
     }
 
     companion object {
         const val ACTION = "com.bytrat.core.action.ALARME_TICK"
+        private const val EXTRA_SUPPLEMENTARY = "supplementary"
         private const val BASE_INTERVAL      = 10 * 60_000L
         private const val DELAY_NO_NET_FAST  = 60_000L
         private const val DELAY_NO_NET_MID   = 120_000L
@@ -121,8 +126,8 @@ class AlarmeReceiver : BroadcastReceiver() {
         private fun scheduleDouble(context: Context) {
             val am = context.getSystemService(AlarmManager::class.java) ?: return
             val now = System.currentTimeMillis()
-            val pi30 = pendingIntentWithCode(context, REQUEST_CODE_30S)
-            val pi90 = pendingIntentWithCode(context, REQUEST_CODE_90S)
+            val pi30 = pendingIntentWithCode(context, REQUEST_CODE_30S, supplementary = true)
+            val pi90 = pendingIntentWithCode(context, REQUEST_CODE_90S, supplementary = true)
             try {
                 if (Build.VERSION.SDK_INT >= 31 && am.canScheduleExactAlarms()) {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + 30_000L, pi30)
@@ -176,11 +181,13 @@ class AlarmeReceiver : BroadcastReceiver() {
             }
         }
 
-        private fun pendingIntentWithCode(context: Context, code: Int): PendingIntent =
+        private fun pendingIntentWithCode(context: Context, code: Int, supplementary: Boolean = false): PendingIntent =
             PendingIntent.getBroadcast(
                 context,
                 code,
-                Intent(context, AlarmeReceiver::class.java).setAction(ACTION),
+                Intent(context, AlarmeReceiver::class.java)
+                    .setAction(ACTION)
+                    .putExtra(EXTRA_SUPPLEMENTARY, supplementary),
                 if (Build.VERSION.SDK_INT >= 31) {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 } else {
@@ -188,4 +195,14 @@ class AlarmeReceiver : BroadcastReceiver() {
                 },
             )
     }
+}
+
+/** Which follow-up alarms a tick may arm. Pure so the 30 s collapse is testable. */
+internal object AlarmTickPolicy {
+
+    data class Plan(val scheduleSatellites: Boolean, val scheduleMain: Boolean)
+
+    fun plan(supplementary: Boolean): Plan =
+        if (supplementary) Plan(scheduleSatellites = false, scheduleMain = false)
+        else Plan(scheduleSatellites = true, scheduleMain = true)
 }

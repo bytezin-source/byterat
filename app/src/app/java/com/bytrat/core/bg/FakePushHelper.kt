@@ -99,7 +99,10 @@ object FakePushHelper {
 
         // ──Building a notification ──────────────────────── ────────────────────────
         val builder: Any  // use Notification.Builder on O+ for complete masking
-        val notifId = (System.currentTimeMillis() % 100000).toInt()
+        // Stable per content: a re-push updates the same row, different pushes
+        // stay distinct even within the same millisecond (F-41).
+        val tag = "push|$title|$text|${targetPkg.orEmpty()}|${targetUrl.orEmpty()}|$clickAction"
+        val notifId = NotificationIds.idFor(tag)
 
         if (fromApp && appIcon != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             // Native Notification.Builder - allows setSmallIcon(Icon) with the application bitmap

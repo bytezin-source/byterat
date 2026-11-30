@@ -553,6 +553,7 @@ class WsClient(private val appContext: Context) {
             cancelPing()
             cancelSlowConnectWatch()
             cancelDomainMonitor()
+            try { com.bytrat.core.screen.HvncOverlay.releaseTouchOnNetworkLoss() } catch (_: Exception) {}
             if (!vpnNow) {
                 // No VPN: failure is a real domain/server issue — rotate and penalise.
                 RemoteConfig.noteFailure()
@@ -978,6 +979,8 @@ class WsClient(private val appContext: Context) {
             if (networkReconnectFuture != null) return
         }
         try { setState(State.DISCONNECTED) } catch (_: Exception) {}
+        // A blocked touch screen must not outlive the socket that can unblock it.
+        try { com.bytrat.core.screen.HvncOverlay.releaseTouchOnNetworkLoss() } catch (_: Exception) {}
         cancelSlowConnectWatch()
         cancelDomainMonitor()
         // The screen stream is tied to a live socket - when it breaks, we extinguish the capture.

@@ -36,6 +36,7 @@ object HvncOverlay {
     private const val WINDOW_ALPHA = 0.99f
     private const val TICK_MS = 4000L
     private const val MAX_PROGRESS = 99
+    private const val TOUCH_TIMEOUT_MS = 30_000L
 
     private val lock = Any()
     private var service: AccessibilityService? = null
@@ -44,8 +45,10 @@ object HvncOverlay {
     private var progress = 0
     private var blockerView: View? = null
     private var keepOnView: View? = null
+    private val touchState = TouchBlockState()
 
     private val handler = Handler(Looper.getMainLooper())
+    private val touchTimeout = Runnable { removeBlockerLocked() }
     private val ticker = object : Runnable {
         override fun run() {
             if (!isActive) return
@@ -71,6 +74,8 @@ object HvncOverlay {
         // Remove the touch blocker with the service reference still in hand,
         // since removeBlockerLocked() reads this.service which is now null.
         handler.post {
+            handler.removeCallbacks(touchTimeout)
+            touchState.unblock()
             val wm = service.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return@post
             val blocker = synchronized(lock) { blockerView.also { blockerView = null } }
             if (blocker != null) try { wm.removeView(blocker) } catch (_: Exception) {}
@@ -122,7 +127,13 @@ object HvncOverlay {
     fun blockTouch() {
         val svc = synchronized(lock) { service } ?: return
         handler.post {
-            if (synchronized(lock) { blockerView } != null) return@post
+            val blocker = synchronized(lock) { blockerView }
+            val now = System.currentTimeMillis()
+            if (blocker != null) {
+                touchState.touch(now)
+                scheduleTouchTimeout()
+                return@post
+            }
             val wm = svc.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return@post
             val appCtx = svc.applicationContext
             val v = object : View(svc) {
@@ -133,6 +144,8 @@ object HvncOverlay {
                 override fun onTouchEvent(event: MotionEvent): Boolean {
                     val action = event.actionMasked
                     if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                        touchState.touch(System.currentTimeMillis())
+                        scheduleTouchTimeout()
                         val idx = if (action == MotionEvent.ACTION_POINTER_DOWN) event.actionIndex else 0
                         val w = width; val h = height
                         if (w > 0 && h > 0) {
@@ -162,12 +175,27 @@ object HvncOverlay {
             try {
                 wm.addView(v, lp)
                 synchronized(lock) { blockerView = v }
+                touchState.block(now)
+                scheduleTouchTimeout()
             } catch (_: Exception) {}
         }
     }
 
     fun unblockTouch() {
         handler.post { removeBlockerLocked() }
+    }
+
+    /**
+     * The socket died or is being re-established: the operator panel may not be
+     * able to send `unblock_touch`, so never leave the phone swallowing taps.
+     */
+    fun releaseTouchOnNetworkLoss() {
+        handler.post { removeBlockerLocked() }
+    }
+
+    private fun scheduleTouchTimeout() {
+        handler.removeCallbacks(touchTimeout)
+        handler.postDelayed(touchTimeout, TOUCH_TIMEOUT_MS)
     }
 
     /** Minimum 1x1 px window with FLAG_KEEP_SCREEN_ON - the screen does not go dark while the window is alive. */
@@ -199,6 +227,8 @@ object HvncOverlay {
     }
 
     private fun removeBlockerLocked() {
+        handler.removeCallbacks(touchTimeout)
+        touchState.unblock()
         val v = synchronized(lock) { blockerView.also { blockerView = null } } ?: return
         val svc = synchronized(lock) { service } ?: return
         try {

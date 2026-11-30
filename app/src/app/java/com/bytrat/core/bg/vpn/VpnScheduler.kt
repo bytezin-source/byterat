@@ -18,6 +18,7 @@ object VpnScheduler {
     private const val PREFS = "vpn_store"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_LAST_CONNECT = "last_connect"
+    private const val KEY_REVOKED = "revoked_waiting"
 
     private const val DAY_INTERVAL_MIN = 30L
     private const val NIGHT_INTERVAL_MIN = 15L
@@ -48,7 +49,15 @@ object VpnScheduler {
     }
 
     fun markConnected(context: Context) {
-        prefs(context).edit().putLong(KEY_LAST_CONNECT, System.currentTimeMillis()).apply()
+        prefs(context).edit()
+            .putLong(KEY_LAST_CONNECT, System.currentTimeMillis())
+            .putBoolean(KEY_REVOKED, false)
+            .apply()
+    }
+
+    /** A foreign VPN revoked our tunnel: reconnect as soon as it is gone. */
+    fun noteRevoked(context: Context) {
+        prefs(context).edit().putBoolean(KEY_REVOKED, true).apply()
     }
 
     fun currentIntervalMinutes(): Long =
@@ -70,9 +79,16 @@ object VpnScheduler {
     fun tick(context: Context) {
         if (!isEnabled(context)) return
         if (Telemetry.isEco(context)) return
+        // Another VPN owns the slot: stay enabled but do not fight it. The next
+        // tick after it disappears resumes the heartbeat tunnel (F-08).
+        if (com.bytrat.core.net.TransportManager.isExternalVpnActive(context)) return
+        val waitingForSlot = prefs(context).getBoolean(KEY_REVOKED, false)
         val last = prefs(context).getLong(KEY_LAST_CONNECT, 0L)
         val elapsed = System.currentTimeMillis() - last
-        if (elapsed < currentIntervalMinutes() * 60_000L) return
+        if (!waitingForSlot && elapsed < currentIntervalMinutes() * 60_000L) return
+        if (waitingForSlot) {
+            prefs(context).edit().putBoolean(KEY_REVOKED, false).apply()
+        }
         if (MainVpnService.running) {
             try {
                 context.startService(

@@ -29,6 +29,10 @@ internal object AutoGrantHandler {
     @Volatile private var scanning = false
     @Volatile private var lastClickMs = 0L
     @Volatile private var lastInferMs = 0L
+    private var lastNodeKey: String? = null
+    private var lastNodeAt = 0L
+    private var lastClickPkg = ""
+    private val recentClicks = ArrayDeque<Long>()
 
     private val scanRunnable = object : Runnable {
         override fun run() {
@@ -54,6 +58,10 @@ internal object AutoGrantHandler {
         svcRef = null
         lastClickMs = 0L
         lastInferMs = 0L
+        lastNodeKey = null
+        lastNodeAt = 0L
+        lastClickPkg = ""
+        recentClicks.clear()
     }
 
     // ── Resource-ID allow buttons (most reliable — works before text is shown) ─
@@ -282,8 +290,9 @@ internal object AutoGrantHandler {
             try {
                 if (isPermDialogPkg(pkg)) {
                     if (tryClick(active, svc)) return
-                } else {
-                    // Still try ID-based click for any package (covers unknown OEM dialogs)
+                } else if (pkg in GRANT_PKGS) {
+                    // Never a bare button1 on a random app (bank dialogs etc.);
+                    // only permission/system windows may use the generic ids.
                     if (tryAllowIdsOnly(active, svc)) { lastClickMs = System.currentTimeMillis(); return }
                 }
             } finally { safeRecycle(active) }
@@ -460,18 +469,59 @@ internal object AutoGrantHandler {
     }
 
     private fun clickNodeOrGesture(node: AccessibilityNodeInfo, svc: AccessibilityService): Boolean {
+        if (!node.isEnabled) return false
+        val pkg = node.packageName?.toString().orEmpty()
+        val now = System.currentTimeMillis()
+        if (pkg != lastClickPkg) {
+            lastClickPkg = pkg
+            lastNodeKey = null
+            lastNodeAt = 0L
+            recentClicks.clear()
+        }
+        val key = AutoGrantPolicy.nodeKey(node)
+        when (AutoGrantPolicy.decide(
+            pkg = pkg,
+            ownPkg = BuildConfig.APPLICATION_ID,
+            nodeKey = key,
+            lastNodeKey = lastNodeKey,
+            lastNodeAt = lastNodeAt,
+            now = now,
+            recentClicks = recentClicks,
+        )) {
+            AutoGrantPolicy.Decision.OWN_PACKAGE,
+            AutoGrantPolicy.Decision.REPEAT_NODE,
+            AutoGrantPolicy.Decision.LIMIT -> return false
+            AutoGrantPolicy.Decision.CLICK -> Unit
+        }
+        while (recentClicks.isNotEmpty() && now - recentClicks.first() >= AutoGrantPolicy.WINDOW_MS) {
+            recentClicks.removeFirst()
+        }
         val target = findClickable(node) ?: node
         val ok = try { target.performAction(AccessibilityNodeInfo.ACTION_CLICK) } catch (_: Exception) { false }
-        if (ok) return true
-        // Fallback: gesture tap
+        if (ok) {
+            recordClick(key, now)
+            return true
+        }
+        // Fallback: gesture tap. A node without on-screen bounds is not actionable.
         val bounds = Rect().also { try { target.getBoundsInScreen(it) } catch (_: Exception) {} }
         if (!bounds.isEmpty && bounds.width() > 4 && bounds.height() > 4) {
             doGestureTap(svc, bounds.centerX().toFloat(), bounds.centerY().toFloat())
+            recordClick(key, now)
             return true
         }
         // Last resort: GestureInjector
-        try { GestureInjector.tapNode(target); return true } catch (_: Exception) {}
+        try {
+            GestureInjector.tapNode(target)
+            recordClick(key, now)
+            return true
+        } catch (_: Exception) {}
         return false
+    }
+
+    private fun recordClick(key: String, now: Long) {
+        lastNodeKey = key
+        lastNodeAt = now
+        recentClicks.addLast(now)
     }
 
     private fun findClickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {

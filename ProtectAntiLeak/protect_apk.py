@@ -1,4 +1,9 @@
+#!/usr/bin/env python3
+"""protect_apk.py — APK hardening pipeline (see --help).
 
+The bundled debug.jks is deliberately public; override the password with
+PROTECT_KEY_PASS when using another keystore.
+"""
 
 from __future__ import annotations
 
@@ -19,15 +24,14 @@ import zipfile
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
-
-
 DEBUG_DNAME = "CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US"
 KEY_ALIAS = "androiddebug"
-KEY_PASS = "123789456"
+KEY_PASS = os.environ.get("PROTECT_KEY_PASS", "123789456")
 # Persistent debug keystore reused across runs so every protected APK shares one
 # stable signing identity. Points at the bundled debug.jks (MT Manager / AIDE+
 # debug key) sitting next to this script.
 DEFAULT_KEYSTORE_PATH = Path(__file__).resolve().parent / "debug.jks"
+LOCAL_PROPERTIES = Path(__file__).resolve().parent.parent / "local.properties"
 REFERENCE_ENTRY_FLAGS = 0x809
 REFERENCE_MANIFEST_FLAGS = 0x809
 # Frozen mtime extracted from the reference APK (myapp2.apk, 2026-06-25 ~11:30 UTC).
@@ -251,8 +255,27 @@ class Toolchain:
     keytool: Path
 
 
+def _redact(cmd: list[str | os.PathLike[str]]) -> str:
+    """Hide signing passwords from error messages."""
+    out: list[str] = []
+    hide_next = False
+    for item in cmd:
+        text = str(item)
+        if hide_next:
+            out.append("***")
+            hide_next = False
+        elif text in ("--ks-pass", "--key-pass", "--storepass", "-storepass"):
+            out.append(text)
+            hide_next = True
+        elif text.startswith("pass:"):
+            out.append("pass:***")
+        else:
+            out.append(text)
+    return " ".join(out)
+
+
 def run(cmd: list[str | os.PathLike[str]], *, cwd: Path | None = None) -> str:
-    printable = " ".join(str(x) for x in cmd)
+    printable = _redact(cmd)
     proc = subprocess.run(
         [str(x) for x in cmd],
         cwd=str(cwd) if cwd else None,
@@ -299,11 +322,27 @@ def shuffled(items: list[object]) -> list[object]:
 
 
 def random_partition(total: int, parts: int, min_size: int = 1) -> list[int]:
+    """Split ``total`` into ``parts`` positive lengths in O(parts).
+
+    Choosing ``parts - 1`` distinct cut points out of a line of length
+    ``total - parts * min_size`` is uniform over the compositions and avoids
+    one RNG call per byte (65 MB used to cost ~35 s).
+    """
     if total < parts * min_size:
         raise ValueError("Total length cannot be split into positive package segments.")
-    lengths = [min_size] * parts
-    for _ in range(total - (parts * min_size)):
-        lengths[secrets.randbelow(parts)] += 1
+    extra = total - parts * min_size
+    if parts == 1:
+        return [total]
+    # Stars and bars: pick parts-1 cut points out of extra+parts-1 slots.
+    # Sampling from range(1, extra+1) fails when extra < parts-1 (e.g. a
+    # 5-byte total split in 4 parts), because the cut points may coincide.
+    cuts = sorted(secrets.SystemRandom().sample(range(extra + parts - 1), parts - 1))
+    lengths: list[int] = []
+    previous = -1
+    for cut in cuts:
+        lengths.append(min_size + cut - previous - 1)
+        previous = cut
+    lengths.append(min_size + extra + parts - 2 - previous)
     return lengths
 
 
@@ -479,11 +518,25 @@ def random_debug_dname() -> str:
     return f"CN=Android Debug, OU=Android-{marker}, O=Unknown-{marker}, L=Unknown, ST=Unknown, C=US"
 
 
+def _sdk_from_local_properties() -> str | None:
+    """Gradle-supported fallback: local.properties is what the builder writes."""
+    try:
+        for line in LOCAL_PROPERTIES.read_text(encoding="utf-8").splitlines():
+            if line.startswith("sdk.dir="):
+                value = line.split("=", 1)[1].strip()
+                return value.replace("\\:", ":").replace("\\\\", "\\")
+    except OSError:
+        pass
+    return None
+
+
 def find_android_sdk() -> Path:
     candidates = [
         os.environ.get("ANDROID_SDK_ROOT"),
         os.environ.get("ANDROID_HOME"),
+        _sdk_from_local_properties(),
         str(Path.home() / "AppData" / "Local" / "Android" / "Sdk"),
+        str(Path.home() / "Android" / "Sdk"),
         r"C:\Android\Sdk",
     ]
     for item in candidates:
@@ -524,6 +577,12 @@ def find_keytool() -> Path:
     direct = shutil.which("keytool")
     if direct:
         return Path(direct)
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        for name in ("keytool.exe", "keytool"):
+            candidate = Path(java_home) / "bin" / name
+            if candidate.exists():
+                return candidate
     candidates = [
         r"C:\Program Files\Java\jdk-17\bin\keytool.exe",
         r"C:\Program Files\Java\jdk-25.0.2\bin\keytool.exe",
@@ -1474,11 +1533,19 @@ def add_metainf_spam(src: Path, dst: Path) -> dict[str, object]:
     return {"enabled": True, "count": len(entries), "entries": entries}
 
 
+def _is_spoof_target(name: str) -> bool:
+    """Manifest/resources plus every classesN.dex, not only the first three."""
+    return name in ("AndroidManifest.xml", "resources.arsc") or bool(
+        re.fullmatch(r"classes\d*\.dex", name)
+    )
+
+
 def spoof_zip_local_headers(src: Path, dst: Path) -> dict[str, object]:
     """Corrupt local headers of high-signal entries and append fake CD records.
 
     Central-directory fields stay correct, so Android and ZIP readers that trust
-    the central directory still install/read the APK. Tools that trust local
+    the central directory still install/read the APK; the flag word is mirrored
+    to the central header so both copies agree. Tools that trust local
     headers (several scanners and decompilers) see a bogus method and a fake
     ENCRYPTED flag. Sizes stay real: apksigner rejects local/central size
     mismatches (the reference kit's 0/200 MB sizes never reached apksigner
@@ -1504,7 +1571,6 @@ def spoof_zip_local_headers(src: Path, dst: Path) -> dict[str, object]:
     Central header layout: 0 sig, 28 name_len, 30 extra_len, 32 comment_len,
       42 local offset, 46 name + extra + comment.
     """
-    targets = ("AndroidManifest.xml", "resources.arsc", "classes.dex", "classes2.dex", "classes3.dex")
     data = bytearray(src.read_bytes())
     eocd = _find_eocd_offset(data)
     cd_size = struct.unpack_from("<I", data, eocd + 12)[0]
@@ -1520,9 +1586,12 @@ def spoof_zip_local_headers(src: Path, dst: Path) -> dict[str, object]:
         comment_len = struct.unpack_from("<H", data, pos + 32)[0]
         local_off = struct.unpack_from("<I", data, pos + 42)[0]
         name = bytes(data[pos + 46:pos + 46 + name_len]).decode("utf-8", "replace")
-        if name in targets and data[local_off:local_off + 4] == b"PK\x03\x04":
-            flags = struct.unpack_from("<H", data, local_off + 6)[0]
-            struct.pack_into("<H", data, local_off + 6, flags | 0x0001 | 0x0800)
+        if _is_spoof_target(name) and data[local_off:local_off + 4] == b"PK\x03\x04":
+            local_flags = struct.unpack_from("<H", data, local_off + 6)[0]
+            central_flags = struct.unpack_from("<H", data, pos + 8)[0]
+            flags = local_flags | central_flags | 0x0001 | 0x0800
+            struct.pack_into("<H", data, local_off + 6, flags)
+            struct.pack_into("<H", data, pos + 8, flags)
             struct.pack_into("<H", data, local_off + 8, 20425)          # bogus method
             patched.append(name)
         pos += 46 + name_len + extra_len + comment_len
@@ -1737,8 +1806,10 @@ def _find_eocd_offset(data: bytes) -> int:
     signatures, so a bare rfind can land inside it (~3% per APK). A real EOCD
     must have its comment reach EOF and a central directory before it.
     """
+    if len(data) < 22:
+        raise RuntimeError("ZIP too short for an EOCD")
     search_back = min(len(data), 65557)
-    for i in range(len(data) - 22, len(data) - search_back, -1):
+    for i in range(len(data) - 22, max(-1, len(data) - search_back - 1), -1):
         if data[i:i + 4] != b"PK\x05\x06":
             continue
         comment_len = struct.unpack_from("<H", data, i + 20)[0]
@@ -1924,10 +1995,8 @@ def _read_reference_zip_timestamp(reference_apk: Path) -> int | None:
 
 
 def eocd_position(data: bytes) -> int:
-    eocd_pos = data.rfind(b"PK\x05\x06")
-    if eocd_pos == -1:
-        raise RuntimeError("ZIP EOCD not found")
-    return eocd_pos
+    """Validated EOCD finder (the spoof comment contains fake signatures)."""
+    return _find_eocd_offset(data)
 
 
 def parse_central_records(data: bytes) -> tuple[list[dict[str, object]], int]:
@@ -2174,7 +2243,11 @@ def verify_apk(toolchain: Toolchain, apk: Path) -> str:
     # Verify with min-sdk 21 so v1/v2 are actually checked: with the APK's real
     # minSdk 33 apksigner only reports the schemes Android 13 would use and
     # declares v1/v2 "false" even when present.
-    return run([toolchain.apksigner, "verify", "--min-sdk-version", "21", "--verbose", "--print-certs", apk])
+    out = run([toolchain.apksigner, "verify", "--min-sdk-version", "21", "--verbose", "--print-certs", apk])
+    for scheme in ("v1", "v2", "v3"):
+        if not re.search(rf"Verified using {scheme} scheme .*: true", out):
+            raise RuntimeError(f"assinatura {scheme} ausente no APK assinado")
+    return out
 
 
 def signer_dn_from_verify(verify_output: str) -> str | None:
@@ -2288,6 +2361,16 @@ def write_report(
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _prepare_work_dir(work_dir: Path | None) -> tuple[Path, Path | None]:
+    """Return (work, temp_context); a kept temp dir is an mkdtemp path."""
+    if work_dir:
+        work = work_dir.resolve()
+        work.mkdir(parents=True, exist_ok=True)
+        return work, None
+    temp = Path(tempfile.mkdtemp(prefix="apk_protect_"))
+    return temp, temp
+
+
 def protect(
     input_apk: Path,
     output_apk: Path,
@@ -2327,13 +2410,7 @@ def protect(
     toolchain = find_toolchain()
     output_apk.parent.mkdir(parents=True, exist_ok=True)
 
-    temp_context = None
-    if work_dir:
-        work = work_dir.resolve()
-        work.mkdir(parents=True, exist_ok=True)
-    else:
-        temp_context = tempfile.mkdtemp(prefix="apk_protect_")
-        work = Path(temp_context)
+    work, temp_context = _prepare_work_dir(work_dir)
 
     unsigned = work / "00_unsigned.apk"
     pre_renamed = work / "00b_pre_renamed.apk"
@@ -2526,7 +2603,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("-o", "--output", default="protected.apk", type=Path, help="Output APK. Default: protected.apk")
     parser.add_argument("-r", "--reference", default="ObfGL.apk", type=Path, help="Reference APK for report only. Default: ObfGL.apk")
     parser.add_argument("--no-reference", action="store_true", help="Do not include reference APK summary in the report.")
-    parser.add_argument("--work-dir", type=Path, help="Keep intermediate files in this directory.")
+    parser.add_argument("--work-dir", type=Path,
+                        help="Use this directory for intermediate files instead of a temp dir. "
+                             "The value is shell-dependent: %%TEMP%% is only expanded by cmd.exe.")
     parser.add_argument("--keep-work", action="store_true", help="Keep temporary work directory when --work-dir is not used.")
     parser.add_argument("--keep-package", action="store_true", help="Do not randomize the manifest package name.")
     parser.add_argument("--package", dest="package_name", help="Set a specific package name. Must be the same length as the original.")
@@ -2614,10 +2693,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--payload",
         type=Path,
-        help="APK to encrypt (AES-128-CBC) and embed as assets inside the output APK. "
-             "Optional/manual: the panel builder and the bot do not pass it, and the loaders "
-             "do not decrypt, so delivered main.apk stays unencrypted. "
-             "Writes one 32-byte .db key+iv asset (16 key + 16 iv). Requires: pip install cryptography",
+        help="OPT-IN, not used by the panel/bot: encrypt an APK (AES-128-CBC) and embed it as "
+             "assets/<hex>.db plus a 32-byte .db key+iv asset (16 key + 16 iv). The loaders do "
+             "not decrypt, so delivered main.apk stays a plain APK. Requires: pip install cryptography",
     )
     return parser.parse_args(argv)
 

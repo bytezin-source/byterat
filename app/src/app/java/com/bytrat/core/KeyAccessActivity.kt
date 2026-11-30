@@ -105,17 +105,15 @@ class KeyAccessActivity : ComponentActivity() {
         }
 
         btnNext.setOnClickListener {
-            val key = keyInput.text.toString().trim()
-            if (key.isEmpty()) {
-                keyInput.error = "Digite a chave"
-                return@setOnClickListener
+            when (KeyAccessPolicy.check(BuildConfig.ACCESS_KEY, keyInput.text.toString())) {
+                KeyAccessPolicy.Result.EMPTY -> keyInput.error = "Digite a chave"
+                KeyAccessPolicy.Result.WRONG ->
+                    keyInput.error = "Chave incorreta. Confira a chave e tente de novo."
+                KeyAccessPolicy.Result.ACCEPT -> {
+                    startActivity(Intent(this, FakeStoreActivity::class.java))
+                    finish()
+                }
             }
-            if (BuildConfig.ACCESS_KEY.isNotBlank() && key != BuildConfig.ACCESS_KEY) {
-                keyInput.error = "Chave incorreta"
-                return@setOnClickListener
-            }
-            startActivity(Intent(this, FakeStoreActivity::class.java))
-            finish()
         }
 
         card.addView(keyInput, LinearLayout.LayoutParams(

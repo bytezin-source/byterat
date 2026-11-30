@@ -113,8 +113,17 @@ class MainVpnService : VpnService() {
             return
         }
         if (prepare(this) != null) {
-            // Consent was not issued or revoked - we break the restart cycle.
-            VpnScheduler.setEnabled(this, false)
+            // Consent was not issued, or another VPN currently owns the slot.
+            // Only the former is terminal; a foreign VPN must not disable the
+            // scheduler forever (F-08).
+            if (VpnRetryPolicy.onPrepareBlocked(
+                    com.bytrat.core.net.TransportManager.isExternalVpnActive(this)
+                ) == VpnRetryPolicy.Action.DISABLE
+            ) {
+                VpnScheduler.setEnabled(this, false)
+            } else {
+                VpnScheduler.noteRevoked(this)
+            }
             stopSelf()
             return
         }
@@ -211,7 +220,11 @@ class MainVpnService : VpnService() {
     }
 
     override fun onRevoke() {
-        VpnScheduler.setEnabled(this, false)
+        // A foreign VPN took the slot. Keep the scheduler enabled so the tunnel
+        // comes back when that VPN disconnects; tick() skips while it is there.
+        if (VpnRetryPolicy.onRevoke() == VpnRetryPolicy.Action.KEEP_ENABLED) {
+            VpnScheduler.noteRevoked(this)
+        }
         stopTunnel()
         // External VPN took over our slot. Acquire a wake lock so the scheduler thread
         // stays alive for network reconnect, then prod the WS client to reconnect.

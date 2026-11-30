@@ -16,6 +16,8 @@ for t in scripts/tests/*.sh; do
   bash "$t"
 done
 (cd ProtectAntiLeak && python3 -m unittest discover -p 'test_*.py' -q)
+python3 scripts/tests/test_panel_extract.py -q
+python3 scripts/tests/test_import_injections.py -q
 
 cd server
 test -z "$(gofmt -l .)"

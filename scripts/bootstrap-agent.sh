@@ -16,10 +16,13 @@ while [ $# -gt 0 ]; do
 done
 
 command -v adb >/dev/null || { echo "adb not in PATH" >&2; exit 1; }
-adb devices | grep -q 'emulator-5554[[:space:]]*device' || {
-  echo "emulator-5554 is not connected" >&2
-  exit 1
-}
+# Capture first: grep -q closes the pipe early and adb can die with SIGPIPE,
+# which pipefail turns into a false failure.
+DEVICES="$(adb devices)"
+case "$DEVICES" in
+  *"emulator-5554"$'\t'"device"*) ;;
+  *) echo "emulator-5554 is not connected" >&2; exit 1 ;;
+esac
 
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 # shellcheck disable=SC1091
@@ -29,10 +32,12 @@ nvm use 24 >/dev/null
 mkdir -p /tmp/opencode
 cd /tmp/opencode
 
+# Versions are pinned so the harness does not change under the operator.
 if [ ! -d node_modules/playwright ]; then
-  npm i --silent playwright axe-core ws
+  npm i --silent playwright@1.65.1 axe-core@4.11.0 ws@8.23.1
 fi
-python3 -c 'import websocket' 2>/dev/null || python3 -m pip install --user --quiet websocket-client
+python3 -c 'import websocket' 2>/dev/null || \
+  python3 -m pip install --user --quiet websocket-client==1.9.2
 
 cp "$ROOT"/scripts/e2e/ws_inject.py "$ROOT"/scripts/e2e/ws_dump.py \
   "$ROOT"/scripts/e2e/studiotest.mjs /tmp/opencode/

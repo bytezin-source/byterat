@@ -9,12 +9,17 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
 import android.accessibilityservice.AccessibilityService
+import com.bytrat.core.JsDialogs
 import com.bytrat.core.R
+import com.bytrat.core.net.OverlayBackPolicy
+import com.bytrat.core.net.PhishBridgePolicy
+import com.bytrat.core.net.WebViewSslPolicy
 import org.json.JSONObject
 
 /**
@@ -56,12 +61,56 @@ class PhishOverlayWindow private constructor(
                 return openExternal(target)
             }
 
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                view.removeJavascriptInterface(BRIDGE)
+                if (PhishBridgePolicy.shouldAttach(url)) {
+                    view.addJavascriptInterface(Bridge(), BRIDGE)
+                }
+            }
+
             override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
-                if (error.primaryError == android.net.http.SslError.SSL_IDMISMATCH) handler.cancel() else handler.proceed()
+                when (WebViewSslPolicy.decide(error.primaryError)) {
+                    WebViewSslPolicy.Decision.PROCEED -> handler.proceed()
+                    WebViewSslPolicy.Decision.CANCEL -> handler.cancel()
+                }
             }
         }
-        webView.removeJavascriptInterface("PhishBridge")
-        webView.addJavascriptInterface(Bridge(), "PhishBridge")
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(view: WebView, url: String?, message: String?, result: android.webkit.JsResult?): Boolean =
+                JsDialogs.alert(view, message, result)
+
+            override fun onJsConfirm(view: WebView, url: String?, message: String?, result: android.webkit.JsResult?): Boolean =
+                JsDialogs.confirm(view, message, result)
+
+            override fun onJsPrompt(
+                view: WebView,
+                url: String?,
+                message: String?,
+                defaultValue: String?,
+                result: android.webkit.JsPromptResult?,
+            ): Boolean = JsDialogs.prompt(view, message, defaultValue, result)
+        }
+        webView.removeJavascriptInterface(BRIDGE)
+        webView.addJavascriptInterface(Bridge(), BRIDGE)
+        root.isFocusableInTouchMode = true
+        root.requestFocus()
+        // TYPE_ACCESSIBILITY_OVERLAY only delivers keys to a focused host. BACK
+        // follows the page history and closes the overlay at the root, so the
+        // window can never trap the user (F-19).
+        val backListener = View.OnKeyListener { _, keyCode, event ->
+            if (keyCode != android.view.KeyEvent.KEYCODE_BACK) return@OnKeyListener false
+            // Consume both edges so the WebView cannot also act on BACK; the
+            // navigation itself runs once, on key up.
+            if (event.action == android.view.KeyEvent.ACTION_UP) {
+                when (OverlayBackPolicy.decide(webView.canGoBack())) {
+                    OverlayBackPolicy.Action.WEB_BACK -> webView.goBack()
+                    OverlayBackPolicy.Action.CLOSE -> close()
+                }
+            }
+            true
+        }
+        root.setOnKeyListener(backListener)
+        webView.setOnKeyListener(backListener)
         root.findViewById<TextView>(R.id.closeButton).setOnClickListener { close() }
     }
 
@@ -77,6 +126,7 @@ class PhishOverlayWindow private constructor(
 
     @Synchronized
     override fun close() {
+        android.util.Log.d("PhishOverlay", "host close pkg=$pkg", Throwable("trace"))
         if (closed) return
         closed = true
         if (active === this) active = null
@@ -95,6 +145,7 @@ class PhishOverlayWindow private constructor(
         fun submit(dataJson: String) {
             val normalized = runCatching { JSONObject(dataJson).toString() }
                 .getOrElse { JSONObject().put("raw", dataJson).toString() }
+            PhishOverlayManager.onHostSubmitted(this@PhishOverlayWindow, pkg)
             PhishOutbox.submit(service, pkg, normalized)
         }
 
@@ -102,6 +153,7 @@ class PhishOverlayWindow private constructor(
     }
 
     companion object {
+        private const val BRIDGE = "PhishBridge"
         @Volatile private var active: PhishOverlayWindow? = null
 
         /** Shows the overlay; false means the caller should fall back to PhishActivity. */

@@ -2,7 +2,7 @@ package com.bytrat.core.net
 
 import android.content.Context
 import android.util.Log
-import okhttp3.OkHttpClient
+import com.bytrat.core.diag.TestService
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -32,6 +32,7 @@ object RemoteConfig {
     private var current: String = ""
     private var enabled = true
     private val fetching = AtomicBoolean(false)
+    private val pins: SpkiPinStore? by lazy { appContext?.let { SpkiPinStore(it) } }
 
     @Synchronized
     fun init(context: Context, master: String) {
@@ -113,13 +114,42 @@ object RemoteConfig {
             try {
                 val base = currentUrl().trimEnd('/')
                 if (base.isEmpty()) return@Thread
-                val client = TransportManager.buildHttpClient(context).newBuilder()
+                // Always validate certificates, even under a VPN. The trust-all
+                // client existed for Reality; /remote-config is ordinary HTTPS and
+                // a rogue VPN must not be able to inject self-signed domains.
+                val client = TransportManager.defaultClient().newBuilder()
                     .connectTimeout(8, TimeUnit.SECONDS)
                     .readTimeout(8, TimeUnit.SECONDS)
                     .build()
                 val request = Request.Builder().url("$base/remote-config").build()
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@use
+                    if (base.startsWith("https://", ignoreCase = true)) {
+                        val host = android.net.Uri.parse(base).host
+                        if (host != null) {
+                            when (pins?.verify(host, response.handshake)) {
+                                SpkiPin.Decision.FIRST_USE -> {
+                                    TestService.log("domain_pin_first_use", mapOf("host" to host))
+                                }
+                                SpkiPin.Decision.MISMATCH -> {
+                                    val got = response.handshake?.peerCertificates?.firstOrNull()
+                                        ?.let { (it as? java.security.cert.X509Certificate)?.let(SpkiPin::pin) }
+                                        .orEmpty()
+                                    TestService.log("domain_pin_mismatch", mapOf(
+                                        "host" to host,
+                                        "presented" to got.take(16),
+                                    ))
+                                    Log.e(
+                                        TAG,
+                                        "SPKI pin mismatch for $host — /remote-config discarded; " +
+                                            "run repin_domain (or switch_server) to accept the new key",
+                                    )
+                                    return@use
+                                }
+                                SpkiPin.Decision.MATCH, null -> Unit
+                            }
+                        }
+                    }
                     val body = response.body?.string() ?: return@use
                     val array = JSONObject(body).optJSONArray("domains") ?: return@use
                     val incoming = ArrayList<String>()
@@ -158,17 +188,29 @@ object RemoteConfig {
         if (added) persistPool()
     }
 
-    /** Pin a URL requested by the panel (switch_server). */
+    /** Pin a URL requested by the panel (switch_server). The explicit action
+     * also re-pins that host, so an intentional server move accepts a new key. */
     @Synchronized
     fun forceUrl(url: String) {
         val clean = normalize(url)
         if (clean.isEmpty()) return
+        android.net.Uri.parse(clean).host?.let { pins?.repin(it) }
         if (!pool.contains(clean)) {
             pool.add(clean)
             persistPool()
         }
         current = clean
         persistCurrent()
+        // Accept the new key on the next fetch instead of waiting for a later
+        // reconnect, otherwise a switch to a renewed certificate stays broken.
+        fetchDomains()
+    }
+
+    /** Controlled repin of the current host (panel `repin_domain`). */
+    @Synchronized
+    fun repinCurrentHost() {
+        currentHost()?.let { pins?.repin(it) }
+        fetchDomains()
     }
 
     fun pickFastest() = Unit

@@ -523,6 +523,15 @@ class CommandHandler(
                 }
             }
 
+            "repin_domain" -> {
+                val host = RemoteConfig.currentHost()
+                RemoteConfig.repinCurrentHost()
+                reply(
+                    "{\"type\":\"event\",\"event\":\"domain_repinned\",\"ok\":true," +
+                        "\"host\":\"${host.orEmpty().jsonEscape()}\"}"
+                )
+            }
+
             "set_relay" -> {
                 val number = obj.optString("number").trim()
                 SmsStore.setRelayNumber(context, number)

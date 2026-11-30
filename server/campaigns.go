@@ -499,7 +499,7 @@ func escapeDname(v string) string {
 		case '\t':
 			b.WriteString(`\09`)
 		default:
-			if i == 0 && (r == ' ' || r == '#') {
+			if (i == 0 && (r == ' ' || r == '#')) || (r == ' ' && i == len(v)-1) {
 				b.WriteByte('\\')
 			}
 			b.WriteRune(r)
@@ -650,6 +650,13 @@ func ReadAPKIdentity(aapt, apkPath string) (APKIdentity, error) {
 	return id, nil
 }
 
+// labelMatchesBadging compares the promised label with aapt2's rendering.
+// aapt2 dump badging drops literal double quotes (it does not escape them:
+// `Cash "X"` becomes `Cash X`), so both sides are normalised the same way.
+func labelMatchesBadging(actual, expected string) bool {
+	return strings.ReplaceAll(actual, "\"", "") == strings.ReplaceAll(expected, "\"", "")
+}
+
 // VerifyAPKIdentity aborts when the packaged APK is not the one the build
 // promised: wrong package, wrong versionCode or wrong label. This catches
 // Gradle/overlay mistakes that signature checks alone would not.
@@ -664,7 +671,7 @@ func VerifyAPKIdentity(aapt, apkPath, expectedPackage, expectedVersionCode, expe
 	if expectedVersionCode != "" && id.VersionCode != expectedVersionCode {
 		return fmt.Errorf("versionCode %q, esperado %q", id.VersionCode, expectedVersionCode)
 	}
-	if expectedLabel != "" && id.Label != expectedLabel {
+	if expectedLabel != "" && !labelMatchesBadging(id.Label, expectedLabel) {
 		return fmt.Errorf("nome %q, esperado %q", id.Label, expectedLabel)
 	}
 	return nil

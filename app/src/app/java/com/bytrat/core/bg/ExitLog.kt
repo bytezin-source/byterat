@@ -6,6 +6,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * “Black box”: removes ApplicationExitInfo every time the process starts
@@ -13,6 +14,10 @@ import java.util.Locale
  * REASON_OTHER with subreason >= 1000 = vendor killers, etc.) and writes new ones
  * writing to a file. The file goes to the server during the next WS connection - as you can see,
  * Who exactly is killing the application, instead of guessing.
+ *
+ * The provider scan and the file write run on one background thread: a cold
+ * start must not pay binder I/O on the main thread, and the single thread keeps
+ * the append order and never drops the last line on process shutdown (F-38).
  */
 object ExitLog {
 
@@ -20,11 +25,23 @@ object ExitLog {
     private const val PREFS = "exit_log_prefs"
     private const val KEY_LAST_TS = "last_ts"
     private const val MAX_FILE_BYTES = 64 * 1024
+    private const val MAX_TAIL_LINES = 200
 
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "exit-log").apply { isDaemon = true }
+    }
     private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
     /** Call from App.onCreate - before anything can fail. */
     fun record(context: Context) {
+        val app = context.applicationContext
+        try {
+            executor.execute { recordNow(app) }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun recordNow(context: Context) {
         try {
             val am = context.getSystemService(ActivityManager::class.java) ?: return
             val deCtx = deContext(context)
@@ -57,7 +74,7 @@ object ExitLog {
             // Ring trim: leave the tail of the file.
             if (file.length() > MAX_FILE_BYTES) {
                 val lines = file.readLines()
-                file.writeText(lines.takeLast(200).joinToString("\n") + "\n")
+                file.writeText(ExitLogCore.trimTail(lines, MAX_TAIL_LINES).joinToString("\n") + "\n")
             }
             prefs.edit().putLong(KEY_LAST_TS, maxTs).commit()
         } catch (_: Exception) {

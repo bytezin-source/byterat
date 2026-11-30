@@ -247,7 +247,9 @@ val buildVersionCode: Int = ((project.findProperty("BUILD_VERSION_CODE") as Stri
 // Campaign signing key. Both flavours share it: main.apk relies on a
 // signature-level permission declared by the loader.
 val releaseStoreFile: String = (project.findProperty("RELEASE_STORE_FILE") as String?) ?: "ProtectAntiLeak/debug.jks"
-val releaseStorePass: String = (project.findProperty("RELEASE_STORE_PASS") as String?) ?: "123789456"
+// The bundled debug key is public; PROTECT_KEY_PASS overrides the fallback.
+val releaseStorePass: String = (project.findProperty("RELEASE_STORE_PASS") as String?)
+    ?: System.getenv("PROTECT_KEY_PASS") ?: "123789456"
 val releaseKeyAlias: String = (project.findProperty("RELEASE_KEY_ALIAS") as String?) ?: "androiddebug"
 val releaseKeyPass: String = (project.findProperty("RELEASE_KEY_PASS") as String?) ?: releaseStorePass
 val buildJobId: String = (project.findProperty("BUILD_JOB_ID") as String?) ?: ""

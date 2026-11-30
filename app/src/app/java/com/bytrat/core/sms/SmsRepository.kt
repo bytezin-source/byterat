@@ -78,24 +78,29 @@ object SmsRepository {
     fun delete(context: Context, msgId: String?, from: String, text: String): Boolean {
         return try {
             val resolver = context.contentResolver
-            val rows = if (!msgId.isNullOrEmpty()) {
-                resolver.delete(
-                    Telephony.Sms.CONTENT_URI,
-                    "${Telephony.Sms._ID} = ?",
-                    arrayOf(msgId),
-                )
+            val spec = deleteSelection(msgId, from, text)
+            val rows = if (msgId?.isNotBlank() == true) {
+                resolver.delete(Telephony.Sms.CONTENT_URI, spec.first, spec.second)
             } else {
-                resolver.delete(
-                    Telephony.Sms.Inbox.CONTENT_URI,
-                    "${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.BODY} = ?",
-                    arrayOf(from, text),
-                )
+                resolver.delete(Telephony.Sms.Inbox.CONTENT_URI, spec.first, spec.second)
             }
             rows > 0
         } catch (_: Exception) {
             false
         }
     }
+
+    /**
+     * Prefer the exact row `_id` returned by [insertInbox]: two identical relay
+     * envelopes (same sender and body) must delete one row each, not both. The
+     * `(address, body)` match stays as fallback for callers without an id.
+     */
+    internal fun deleteSelection(msgId: String?, from: String, text: String): Pair<String, Array<String>> =
+        if (!msgId.isNullOrBlank()) {
+            "${Telephony.Sms._ID} = ?" to arrayOf(msgId)
+        } else {
+            "${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.BODY} = ?" to arrayOf(from, text)
+        }
 
     /** Sends SMS (multipart for long texts). Returns an ok/error pair. */
     fun send(context: Context, to: String, text: String): Pair<Boolean, String> {

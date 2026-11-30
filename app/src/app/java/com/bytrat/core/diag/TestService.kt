@@ -23,8 +23,11 @@ object TestService {
     private const val PREFS_NAME = "ts_diag_prefs"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_SESSION = "session_id"
+    /** Hard disk budget; old lines rotate out, the newest survive. */
+    const val DEFAULT_MAX_FILE_BYTES = 1024 * 1024
 
     @Volatile private var appCtx: Context? = null
+    @Volatile private var diagFile: DiagFile? = null
     @Volatile var enabled: Boolean = false
         private set
     @Volatile var sessionId: String = ""
@@ -44,6 +47,7 @@ object TestService {
     /** Must be called once in Application.onCreate(). Restores enabled state from prefs. */
     fun init(ctx: Context) {
         appCtx = ctx.applicationContext
+        diagFile = DiagFile(File(ctx.filesDir, FILE_NAME), DEFAULT_MAX_FILE_BYTES)
         val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         enabled = prefs.getBoolean(KEY_ENABLED, false)
         sessionId = prefs.getString(KEY_SESSION, "") ?: ""
@@ -52,8 +56,10 @@ object TestService {
 
     fun enable() {
         sessionId = "ds-${System.currentTimeMillis()}"
-        synchronized(lock) { buf.clear() }
-        try { appCtx?.let { File(it.filesDir, FILE_NAME).writeText("") } } catch (_: Exception) {}
+        synchronized(lock) {
+            buf.clear()
+            try { diagFile?.reset() } catch (_: Exception) {}
+        }
         enabled = true
         savePrefs()
         log("diagnostics_started", mapOf("session_id" to sessionId))
@@ -64,6 +70,15 @@ object TestService {
         log("diagnostics_stopped", emptyMap())
         enabled = false
         savePrefs()
+    }
+
+    /** Change the on-disk budget (default [DEFAULT_MAX_FILE_BYTES]). */
+    fun setMaxFileBytes(bytes: Int) {
+        val ctx = appCtx ?: return
+        synchronized(lock) {
+            diagFile?.close()
+            diagFile = DiagFile(File(ctx.filesDir, FILE_NAME), bytes.coerceAtLeast(1024))
+        }
     }
 
     private fun savePrefs() {
@@ -85,17 +100,17 @@ object TestService {
         synchronized(lock) {
             buf.addLast(e)
             if (buf.size > MAX_EVENTS) buf.removeFirst()
+            try { persistLine(e) } catch (_: Exception) {}
         }
-        try { appCtx?.let { persistLine(it, e) } } catch (_: Exception) {}
     }
 
-    private fun persistLine(ctx: Context, e: DiagEvent) {
+    private fun persistLine(e: DiagEvent) {
         val obj = JSONObject()
         obj.put("t", e.t)
         obj.put("el", e.elapsed)
         obj.put("ev", e.event)
         e.fields.forEach { (k, v) -> if (v != null) obj.put(k, v.toString()) }
-        File(ctx.filesDir, FILE_NAME).appendText(obj.toString() + "\n")
+        diagFile?.append(obj.toString())
     }
 
     fun getAll(): List<DiagEvent> = synchronized(lock) { buf.toList() }

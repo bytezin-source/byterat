@@ -26,14 +26,15 @@ class EscapeTest(unittest.TestCase):
     def test_manifest_with_special_label_is_valid_xml(self):
         manifest = dex_wrap.MANIFEST_XML.format(
             pkg="com.x.y", name=dex_wrap._xml_text('Cash & "Cia" <x>'),
-            min_api=24, icon_decl="",
+            min_api=24, icon_decl="", cleartext="false",
         )
         root = ElementTree.fromstring(manifest)
         self.assertEqual(root.find("application").get(
             "{http://schemas.android.com/apk/res/android}label"), 'Cash & "Cia" <x>')
 
     def test_manifest_declares_data_sync_permission(self):
-        manifest = dex_wrap.MANIFEST_XML.format(pkg="com.x.y", name="X", min_api=24, icon_decl="")
+        manifest = dex_wrap.MANIFEST_XML.format(
+            pkg="com.x.y", name="X", min_api=24, icon_decl="", cleartext="false")
         self.assertIn(
             'android.permission.FOREGROUND_SERVICE_DATA_SYNC', manifest)
 
@@ -43,6 +44,8 @@ class EscapeTest(unittest.TestCase):
             server_url=dex_wrap._java_string('https://x/"; bad\\'),
             main_pkg="com.bank",
             main_act=".Main",
+            expect_sha256="ab" * 32,
+            expect_cert_sha256="cd" * 32,
         )
         self.assertIn('private static final String SERVER   = "https://x/\\"; bad\\\\";', java)
 

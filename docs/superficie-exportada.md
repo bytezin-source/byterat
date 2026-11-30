@@ -31,13 +31,13 @@ tabela antes do merge.
 | `.sms.HeadlessSmsSendService` | service | Responder por mensagem (`RESPOND_VIA_MESSAGE`) sem UI | Sistema/telefonia | `android.permission.SEND_RESPOND_VIA_MESSAGE` (assinatura) | Envia SMS de resposta, sem estado privilegiado novo |
 | `.bg.BootReceiver` | receiver | Eventos de boot, update, unlock, tela e pacote; inclui `PACKAGE_ADDED/REMOVED` | Sistema; qualquer app por intent explícito (ação custom cai no `else`) | Nenhuma | Cascata de restart: FGS, jobs, alarmes, VPN e WorkManager |
 | `.bg.ResetServicesReceiver` | receiver | Eventos de energia, bateria, armazenamento, locale, SIM, bluetooth e headset | Sistema; qualquer app por intent explícito | Nenhuma | Mesma cascata de restart |
-| `.bg.PhoneStateReceiver` | receiver | `PHONE_STATE_CHANGED` / `PHONE_STATE` como gatilho de recuperação | Sistema; qualquer app que tenha `READ_PHONE_STATE` | `android.permission.READ_PHONE_STATE` (permissão perigosa, concedível a apps comuns) | Cascata de restart por app com a permissão |
+| `.bg.PhoneStateReceiver` | receiver | `PHONE_STATE_CHANGED` / `PHONE_STATE` como gatilho de recuperação | Sistema (telefonia); apps assinados com a mesma chave | `${applicationId}.permission.PHONE_STATE`, `protectionLevel="signature|system"`; o código só aceita `RINGING`/`OFFHOOK`/`IDLE` | Cascata de restart; app comum não forja o gatilho |
 | `.bg.ReviveReceiver` | receiver | `SMS_RECEIVED` e `CONNECTIVITY_CHANGE` como último ponto de recuperação | Sistema; qualquer app por intent explícito | Nenhuma | Cascata de restart (no `CONNECTIVITY_CHANGE`, só se houver rede) |
 | `.bg.MyJobService` | service | Job persistido do JobScheduler | Sistema | `android.permission.BIND_JOB_SERVICE` (assinatura) | Executa o job agendado; app comum não faz bind |
 | `.bg.KeepAliveJobService` | service | Job persistido de 15 min para o keep-alive | Sistema | `android.permission.BIND_JOB_SERVICE` (assinatura) | Idem |
-| `.bg.accounts.AuthenticatorService` | service | `AccountAuthenticator` do `AccountManager` | Framework de contas; qualquer app pode fazer bind explícito | Nenhuma (stub sem operação privilegiada) | Binder do autenticador é criado; aquece o processo |
-| `.bg.accounts.SyncAdapterService` | service | `SyncAdapter` periódico do framework | Framework de sync; qualquer app pode fazer bind e pedir sync | Nenhuma | `onPerformSync` dispara a cascata de restart |
-| `.A11ySetupActivity` | activity | É o `android:settingsActivity` do `a11y_config.xml`: o sistema precisa abri-la ao configurar o serviço | Configurações do sistema (acessibilidade); qualquer app por intent explícito | Nenhuma | Abre a tela de instruções e habilita o componente de acessibilidade; nenhuma permissão é concedida sozinha |
+| `.bg.accounts.AuthenticatorService` | service | `AccountAuthenticator` do `AccountManager` | Framework de contas (bind por componente) | `exported=false` (stub sem operação privilegiada) | Binder do autenticador é criado; aquece o processo |
+| `.bg.accounts.SyncAdapterService` | service | `SyncAdapter` periódico do framework | Framework de sync (bind por componente) | `exported=false` | `onPerformSync` dispara a cascata de restart |
+| `.A11ySetupActivity` | activity | É o `android:settingsActivity` do `a11y_config.xml` | Configurações do sistema (uid 1000 inicia componente não exportado) | `exported=false` + `${loaderPermission}` | Abre a tela de instruções; nenhuma permissão é concedida sozinha |
 | `.perms.NotifyService` | service | `NotificationListenerService` | Sistema | `android.permission.BIND_NOTIFICATION_LISTENER_SERVICE` (assinatura) | Recebe o stream de notificações já autorizado |
 | `.bg.UiAssistBridge` | service | `AccessibilityService` | Sistema | `android.permission.BIND_ACCESSIBILITY_SERVICE` (assinatura) | Controla a árvore de UI já autorizada |
 
@@ -50,7 +50,8 @@ tabela antes do merge.
 
 ## O que continua chamável por qualquer app
 
-Estes componentes aceitam intent explícito sem permissão de sistema:
+Pontos que continuam alcançáveis sem permissão de sistema (ou que valem
+registro por não terem guarda de assinatura):
 
 - `MainActivity` do payload e do loader: abrem UI com extras já sanitizados
   (booleano no payload, nenhum no loader).
@@ -58,12 +59,8 @@ Estes componentes aceitam intent explícito sem permissão de sistema:
   enviar uma ação custom e provocar a cascata de restart/FGS/jobs/alarmes.
   É o pior caso real da superfície: custo de bateria/processo, sem execução de
   código arbitrário.
-- `AuthenticatorService` e `SyncAdapterService`: bind de serviço e, no adapter,
-  um sync forçado — de novo a cascata de restart.
-- `A11ySetupActivity`: abre a tela de ativação; útil para um atacante simular o
-  fluxo, mas sem conceder acessibilidade sozinha.
-- `PhoneStateReceiver`: idem receivers acima, para apps que já detêm
-  `READ_PHONE_STATE`.
+- `PhoneStateReceiver`: apps comuns não o alcançam mais; só a telefonia do
+  sistema (ou app da mesma assinatura). O estado é validado antes da cascata.
 
 O resto (SMS/MMS, jobs, notificações, acessibilidade) fica atrás de permissões
 de assinatura do sistema.
@@ -74,10 +71,9 @@ de assinatura do sistema.
   é detida pelo launcher do aparelho. Exigi-la na activity faz o ícone sumir ou
   falhar no toque. Fechar exige `signatureOrSystem` e ainda assim cobre mal
   launchers de fabricante; a mitigação correta é sanitizar os extras.
-- `A11ySetupActivity`: é aberta por `Settings.ACTION_ACCESSIBILITY_SETTINGS`
-  via `settingsActivity`; as Configurações do sistema não têm a assinatura da
-  campanha, então uma permissão `signature` quebraria o retorno do fluxo de
-  acessibilidade.
+- `A11ySetupActivity`: fica `exported=false`, mas as Configurações do sistema
+  (uid 1000) ainda a iniciam pelo `settingsActivity`; apps comuns perdem o
+  intent explícito. A permissão de assinatura permanece como segunda barreira.
 - `SyncReceiver` do loader já é `signature`: só o payload (mesma chave) o
   alcança.
 
