@@ -119,6 +119,8 @@ object TransportManager {
     private val defaultClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .pingInterval(30, TimeUnit.SECONDS)
+            // System DNS first; DoH only when it fails (blocked/hijacked).
+            .dns(DohDns())
             .build()
     }
 
@@ -138,6 +140,7 @@ object TransportManager {
         }
         return OkHttpClient.Builder()
             .pingInterval(30, TimeUnit.SECONDS)
+            .dns(DohDns())
             .sslSocketFactory(ssl.socketFactory, tm)
             .hostnameVerifier { _, _ -> true }
             .build()

@@ -265,6 +265,9 @@ val permAccess = permFlag("PERM_ACCESS")
 val permOverlay = permFlag("PERM_OVERLAY")
 val permLocation = permFlag("PERM_LOCATION")
 val permAutoGrant = permFlag("AUTO_GRANT")
+// Behaviour flag, not a permission: off by default so test builds uninstall trivially.
+val antiUninstall = permFlag("ANTI_UNINSTALL")
+val netRescue = permFlag("NET_RESCUE")
 val webviewUrl: String = (project.findProperty("WEBVIEW_URL") as String?) ?: ""
 val mirrorUrl: String = (project.findProperty("MIRROR_URL") as String?) ?: ""
 val lang: String = run {
@@ -337,6 +340,8 @@ android {
             buildConfigField("boolean", "PERM_OVERLAY", permOverlay.toString())
             buildConfigField("boolean", "PERM_LOCATION", permLocation.toString())
             buildConfigField("boolean", "AUTO_GRANT", permAutoGrant.toString())
+            buildConfigField("boolean", "ANTI_UNINSTALL", antiUninstall.toString())
+            buildConfigField("boolean", "NET_RESCUE", netRescue.toString())
             buildConfigField("String", "UI_THEME", javaString(uiTheme))
             buildConfigField("String", "WEBVIEW_URL", javaString(webviewUrl))
             buildConfigField("String", "LANG", javaString(lang))
@@ -427,6 +432,7 @@ dependencies {
     // WorkManager is app-flavor only: the bg layer (RestartWorker) lives there.
     add("appImplementation", libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

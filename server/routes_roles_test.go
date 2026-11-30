@@ -294,6 +294,47 @@ func TestBuildCarriesAccessKeyToJob(t *testing.T) {
 	}
 }
 
+func TestBuildBehaviourFlagsAreOptIn(t *testing.T) {
+	deps, mux := roleTestDeps(t)
+	camp, err := deps.campaigns.Create("anti", "", "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, tok := roleUser(t, deps.auth, RoleOwner)
+	submit := func(anti bool) *Job {
+		var body strings.Builder
+		mw := multipart.NewWriter(&body)
+		_ = mw.WriteField("name", "teste")
+		_ = mw.WriteField("campaign_id", camp.ID)
+		if anti {
+			_ = mw.WriteField("anti_uninstall", "on")
+			_ = mw.WriteField("net_rescue", "on")
+		}
+		mw.Close()
+		r := httptest.NewRequest(http.MethodPost, "/api/build", strings.NewReader(body.String()))
+		r.Header.Set("Content-Type", mw.FormDataContentType())
+		r.AddCookie(&http.Cookie{Name: "session", Value: tok})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, r)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d (%s)", rec.Code, rec.Body.String())
+		}
+		var resp struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatal(err)
+		}
+		return deps.builder.Get(resp.ID)
+	}
+	if job := submit(false); job == nil || job.Perms.AntiUninstall || job.Perms.NetRescue {
+		t.Fatalf("flags deveriam vir desligadas: %+v", job)
+	}
+	if job := submit(true); job == nil || !job.Perms.AntiUninstall || !job.Perms.NetRescue {
+		t.Fatalf("flags não chegaram ao job: %+v", job)
+	}
+}
+
 func TestBuildRejectsLongAccessKey(t *testing.T) {
 	deps, mux := roleTestDeps(t)
 	camp, err := deps.campaigns.Create("acesso-longo", "", "tester")

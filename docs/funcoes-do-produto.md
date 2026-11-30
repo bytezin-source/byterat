@@ -26,6 +26,16 @@ campaign never collides with an old one.
   (default/TrustWallet), interface language (pt/en/ru/eg/ar).
 - Optional access key for the fake-store fallback screen (`KeyAccessActivity`);
   empty accepts any non-empty value.
+- Optional anti-uninstall guard (`anti_uninstall`, off by default): while the
+  app's accessibility service is alive it cancels the system uninstall dialog.
+  Off keeps test removal trivial; on protects the install in the field.
+- Optional connectivity rescue (`net_rescue`, off by default): after 60 s with
+  no uplink, the accessibility service opens the system internet panel and
+  turns Wi-Fi/mobile data back on (leaving airplane mode first if needed), at
+  most once every 10 min. It reports `network_rescue`.
+- DNS-over-HTTPS fallback on the API client: the system resolver is tried
+  first; on failure the app resolves over 1.1.1.1/8.8.8.8 by literal IP. The
+  TLS/SPKI pins still validate the peer, so DoH only defeats DNS blocking.
 - Random weight padding 1–65 MB, inserted before alignment and signing; the
   fresh signature covers it.
 - Per-campaign RSA-4096 keystore and certificate, generated once, reused for

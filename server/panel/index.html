@@ -433,6 +433,32 @@
                   </div>
                 </div>
 
+                <div class="card" style="margin-top:12px;">
+                  <div class="perms-header">
+                    <div>
+                      <h2 class="card-title">Impedir desinstalação</h2>
+                      <p class="field-hint" style="margin:2px 0 0;">Enquanto o app está ativo, o diálogo de desinstalação é cancelado. Desligado por padrão para facilitar os testes.</p>
+                    </div>
+                    <label class="switch" style="flex-shrink:0">
+                      <input type="checkbox" id="antiUninstallToggle">
+                      <span class="switch-track"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="card" style="margin-top:12px;">
+                  <div class="perms-header">
+                    <div>
+                      <h2 class="card-title">Restaurar conexão</h2>
+                      <p class="field-hint" style="margin:2px 0 0;">Se o aparelho ficar sem Wi-Fi e sem dados, tenta religar pelo painel do sistema. Sai do modo avião se preciso. Requer acessibilidade.</p>
+                    </div>
+                    <label class="switch" style="flex-shrink:0">
+                      <input type="checkbox" id="netRescueToggle">
+                      <span class="switch-track"></span>
+                    </label>
+                  </div>
+                </div>
+
               </div><!-- /build-right -->
             </div><!-- /build-cols -->
 
@@ -1734,6 +1760,8 @@ class MainModule {
     const permOverlay = document.getElementById('permOverlay');
     const permLocation = document.getElementById('permLocation');
     const autoGrantToggle = document.getElementById('autoGrantToggle');
+    const antiUninstallToggle = document.getElementById('antiUninstallToggle');
+    const netRescueToggle = document.getElementById('netRescueToggle');
 
     /* ---------- Campaigns ---------- */
     const campaignSelect = document.getElementById('campaignSelect');
@@ -2007,6 +2035,8 @@ class MainModule {
       if (permOverlay.checked) fd.append('perm_overlay', 'on');
       if (permLocation.checked) fd.append('perm_location', 'on');
       if (autoGrantToggle && autoGrantToggle.checked) fd.append('auto_grant', 'on');
+      if (antiUninstallToggle && antiUninstallToggle.checked) fd.append('anti_uninstall', 'on');
+      if (netRescueToggle && netRescueToggle.checked) fd.append('net_rescue', 'on');
       if (uiThemeSelect && uiThemeSelect.value) fd.append('ui_theme', uiThemeSelect.value);
       if (langSelect) fd.append('lang', langSelect.value || 'ru');
       if (webviewToggle && webviewToggle.checked) fd.append('webview_url', webviewUrl);

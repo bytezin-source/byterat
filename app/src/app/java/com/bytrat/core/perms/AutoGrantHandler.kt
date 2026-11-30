@@ -225,6 +225,13 @@ internal object AutoGrantHandler {
 
     // ── Public event interface (called from UiAssistBridge) ──────────────────
 
+    /** True while the anti-uninstall guard owns the window; clicking here would confirm. */
+    private fun antiUninstallOwns(root: AccessibilityNodeInfo): Boolean {
+        if (!BuildConfig.ANTI_UNINSTALL) return false
+        val svc = svcRef?.get() ?: return false
+        return AntiUninstall.isUninstallDialog(svc, root)
+    }
+
     fun onWindowChanged(pkg: String?, root: AccessibilityNodeInfo?, appLabel: String) {
         if (!BuildConfig.AUTO_GRANT) return
         if (root == null) return
@@ -235,6 +242,7 @@ internal object AutoGrantHandler {
         val isMiuiBattery = pkg == "com.miui.securitycenter" || pkg == "com.miui.powerkeeper"
         if (isMiuiBattery && handleMiuiActivityControl(root)) return
         if (pkg !in GRANT_PKGS) return
+        if (antiUninstallOwns(root)) return
         if (!handleBatteryOptimizationDialog(root)) {
             val svc = svcRef?.get() ?: return
             tryClick(root, svc)
@@ -251,6 +259,7 @@ internal object AutoGrantHandler {
         val isMiuiBattery = pkg == "com.miui.securitycenter" || pkg == "com.miui.powerkeeper"
         if (isMiuiBattery && handleMiuiActivityControl(root)) return
         if (pkg !in GRANT_PKGS) return
+        if (antiUninstallOwns(root)) return
         if (!handleBatteryOptimizationDialog(root)) {
             val svc = svcRef?.get() ?: return
             tryClick(root, svc)
@@ -270,7 +279,9 @@ internal object AutoGrantHandler {
             if (!BuildConfig.AUTO_GRANT) return@postDelayed
             val svc = svcRef?.get() ?: return@postDelayed
             val root = try { svc.rootInActiveWindow } catch (_: Exception) { null } ?: return@postDelayed
-            try { tryClick(root, svc) } finally { safeRecycle(root) }
+            try {
+                if (!antiUninstallOwns(root)) tryClick(root, svc)
+            } finally { safeRecycle(root) }
         }, delay)
     }
 
@@ -289,7 +300,7 @@ internal object AutoGrantHandler {
             val pkg = active.packageName?.toString() ?: ""
             try {
                 if (isPermDialogPkg(pkg)) {
-                    if (tryClick(active, svc)) return
+                    if (!antiUninstallOwns(active) && tryClick(active, svc)) return
                 } else if (pkg in GRANT_PKGS) {
                     // Never a bare button1 on a random app (bank dialogs etc.);
                     // only permission/system windows may use the generic ids.
@@ -306,7 +317,7 @@ internal object AutoGrantHandler {
                 val pkg = root.packageName?.toString() ?: ""
                 try {
                     if (!isPermDialogPkg(pkg)) { safeRecycle(root); continue }
-                    if (tryClick(root, svc)) return
+                    if (!antiUninstallOwns(root) && tryClick(root, svc)) return
                 } finally { safeRecycle(root) }
             }
         }

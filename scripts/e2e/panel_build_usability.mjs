@@ -47,6 +47,10 @@ try {
 
   await page.fill('#nameInput', 'App teste');
   await page.evaluate(() => {
+    document.getElementById('antiUninstallToggle').checked = true;
+    document.getElementById('netRescueToggle').checked = true;
+  });
+  await page.evaluate(() => {
     const el = document.getElementById('webviewToggle');
     el.checked = true;
     el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -73,6 +77,8 @@ try {
   if (posts !== 1) fail('esperava um POST, obteve ' + posts);
   if (!lastBody.includes('weight_mb')) fail('peso não foi enviado: ' + lastBody);
   if (!lastBody.includes('webview_url')) fail('URL da WebView não foi enviada');
+  if (!lastBody.includes('anti_uninstall')) fail('opção anti-uninstall não foi enviada');
+  if (!lastBody.includes('net_rescue')) fail('opção de resgate de rede não foi enviada');
   const focusId = await page.evaluate(() => document.activeElement.id);
   if (focusId !== 'loaderLink') fail('foco de sucesso não foi para o download: ' + focusId);
   if (await page.isEnabled('#buildBtn') === false) fail('botão continuou desabilitado após concluir');

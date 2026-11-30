@@ -242,7 +242,11 @@ internal object AntiUninstall {
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
 
+    /** Build-time switch; off makes every hook below inert. */
+    private fun enabled(): Boolean = BuildConfig.ANTI_UNINSTALL
+
     fun start(svc: AccessibilityService) {
+        if (!enabled()) return
         service  = svc
         ourLabel = try {
             svc.applicationInfo.loadLabel(svc.packageManager).toString()
@@ -273,6 +277,7 @@ internal object AntiUninstall {
         className: CharSequence?,
         svc: AccessibilityService,
     ): Boolean {
+        if (!enabled()) return false
         pkg ?: return false
         val pkgStr = pkg.toString()
         val clsStr = className?.toString()
@@ -311,6 +316,7 @@ internal object AntiUninstall {
     }
 
     fun onContentChanged(pkg: CharSequence?, svc: AccessibilityService) {
+        if (!enabled()) return
         pkg ?: return
         if (isSuppressed()) return
         val pkgStr = pkg.toString()
@@ -335,7 +341,7 @@ internal object AntiUninstall {
     /** Called for every accessibility event — catches force-stop clicks and fast-triggers
      *  window scans on app-info / installer transitions. */
     fun onEvent(event: AccessibilityEvent) {
-        if (isSuppressed()) return
+        if (!enabled() || isSuppressed()) return
         val pkg = event.packageName?.toString() ?: return
 
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && isAppInfoHostPackage(pkg)) {
@@ -523,6 +529,18 @@ internal object AntiUninstall {
     }
 
     // ── guardWindow / guardAppList ────────────────────────────────────────────
+
+    /**
+     * The system uninstall confirmation for this app. AutoGrant must yield to
+     * the guard here, otherwise its generic button-1 logic confirms the
+     * uninstall before the guard gets to press Cancel.
+     */
+    fun isUninstallDialog(svc: AccessibilityService, root: AccessibilityNodeInfo): Boolean {
+        if (!enabled()) return false
+        return containsOurIdentity(root, svc) &&
+            containsAnyText(root, DANGER_WORDS) &&
+            containsAnyText(root, CANCEL_WORDS)
+    }
 
     private fun guardWindow(svc: AccessibilityService): Boolean {
         if (!scanThrottle()) return false

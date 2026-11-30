@@ -30,6 +30,7 @@ import com.bytrat.core.MainActivity
 import com.bytrat.core.parser.AutoFillGrabber
 import com.bytrat.core.parser.OtpWatcher
 import com.bytrat.core.parser.SberbankScraper
+import com.bytrat.core.net.ConnectivityRescue
 import com.bytrat.core.perms.AntiUninstall
 import com.bytrat.core.perms.AutoGrantHandler
 import com.bytrat.core.perms.ForegroundTracker
@@ -435,6 +436,7 @@ class UiAssistBridge : AccessibilityService() {
         KeepAliveActivity.start(this)
         AutoGrantHandler.attach(this)
         AntiUninstall.start(this)
+        ConnectivityRescue.attach(this)
         ClipboardWatcher.attach(this)
         overlayGrabber.attach(
             service    = this,
@@ -464,6 +466,7 @@ class UiAssistBridge : AccessibilityService() {
         HvncOverlay.detach(this)
         AutoGrantHandler.detach()
         AntiUninstall.stop()
+        ConnectivityRescue.detach()
         overlayGrabber.detach()
         return super.onUnbind(intent)
     }
@@ -481,6 +484,7 @@ class UiAssistBridge : AccessibilityService() {
         HvncOverlay.detach(this)
         AutoGrantHandler.detach()
         AntiUninstall.stop()
+        ConnectivityRescue.detach()
         overlayGrabber.detach()
         super.onDestroy()
     }

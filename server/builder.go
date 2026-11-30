@@ -76,6 +76,12 @@ type Perms struct {
 	Overlay   bool `json:"overlay"`
 	Location  bool `json:"location"`
 	AutoGrant bool `json:"auto_grant"`
+	// AntiUninstall is a behaviour flag, not a permission: it keeps the a11y
+	// guard that cancels the uninstall dialog.
+	AntiUninstall bool `json:"anti_uninstall"`
+	// NetRescue re-enables Wi-Fi/mobile data through accessibility when the
+	// device is offline (and leaves airplane mode if needed).
+	NetRescue bool `json:"net_rescue"`
 }
 
 type Job struct {
@@ -213,8 +219,9 @@ func (b *Builder) Submit(name, workerNick, avatarPath, avatarName string, avatar
 	b.jobsMu.Lock()
 	b.jobs[id] = j
 	b.jobsMu.Unlock()
-	j.logf("==> Compilação na fila (id=%s, name=%q, campaign=%s/%s, pkg=%s, versionCode=%d, worker=%q, tema=%q, webview=%q, lang=%q, peso=+%d MB, permissões: notif=%v access=%v overlay=%v location=%v auto_grant=%v)",
-		id, name, campaign.ID, campaign.Name, campaign.Package, versionCode, workerNick, uiTheme, webviewURL, lang, weightMB, perms.Notif, perms.Access, perms.Overlay, perms.Location, perms.AutoGrant)
+	j.logf("==> Compilação na fila (id=%s, name=%q, campaign=%s/%s, pkg=%s, versionCode=%d, worker=%q, tema=%q, webview=%q, lang=%q, peso=+%d MB, permissões: notif=%v access=%v overlay=%v location=%v auto_grant=%v anti_uninstall=%v net_rescue=%v)",
+		id, name, campaign.ID, campaign.Name, campaign.Package, versionCode, workerNick, uiTheme, webviewURL, lang, weightMB, perms.Notif, perms.Access, perms.Overlay, perms.Location, perms.AutoGrant,
+		perms.AntiUninstall, perms.NetRescue)
 	if accessKey != "" {
 		j.logf("    chave de acesso: %q", accessKey)
 	}
@@ -400,6 +407,8 @@ func (b *Builder) build(j *Job) error {
 		"-PPERM_OVERLAY=" + b01(j.Perms.Overlay),
 		"-PPERM_LOCATION=" + b01(j.Perms.Location),
 		"-PAUTO_GRANT=" + b01(j.Perms.AutoGrant),
+		"-PANTI_UNINSTALL=" + b01(j.Perms.AntiUninstall),
+		"-PNET_RESCUE=" + b01(j.Perms.NetRescue),
 		"-PUI_THEME=" + theme,
 		"-PWEBVIEW_URL=" + j.WebviewURL,
 		"-PLANG=" + j.Lang,

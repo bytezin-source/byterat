@@ -317,6 +317,8 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 		permOverlay := r.FormValue("perm_overlay") != ""
 		permLocation := r.FormValue("perm_location") != ""
 		permAutoGrant := r.FormValue("auto_grant") != ""
+		permAntiUninstall := r.FormValue("anti_uninstall") != ""
+		permNetRescue := r.FormValue("net_rescue") != ""
 		uiTheme := r.FormValue("ui_theme")
 		if uiTheme != "trustwallet" {
 			uiTheme = ""
@@ -362,11 +364,13 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 		}
 
 		job := dep.builder.Submit(name, workerNick, avatarPath, avatarName, avatarSize, uiTheme, webviewURL, lang, weightMB, Perms{
-			Notif:     permNotif,
-			Access:    permAccess,
-			Overlay:   permOverlay,
-			Location:  permLocation,
-			AutoGrant: permAutoGrant,
+			Notif:         permNotif,
+			Access:        permAccess,
+			Overlay:       permOverlay,
+			Location:      permLocation,
+			AutoGrant:     permAutoGrant,
+			AntiUninstall: permAntiUninstall,
+			NetRescue:     permNetRescue,
 		}, campaign, versionCode, accessKey)
 		writeJSON(w, http.StatusOK, map[string]string{"id": job.ID})
 	}))

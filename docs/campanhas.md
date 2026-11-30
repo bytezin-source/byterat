@@ -96,3 +96,18 @@ distributing at scale.
   builds.
 - A new campaign does **not** update the previous one, even with the same name
   and icon.
+
+## Anti-desinstalação
+
+O guarda de desinstalação é opcional por build (`anti_uninstall`, desligado por
+padrão). Ele usa o serviço de acessibilidade para cancelar o diálogo de
+desinstalação do sistema enquanto o app está ativo. Ligue no painel (aba
+Compilação) para campanhas em field; deixe desligado durante testes para poder
+remover o app sem passar pelo guarda.
+
+## Resgate de conexão e DNS
+
+`net_rescue` (opcional, desligado) usa a acessibilidade para reabrir Wi-Fi/dados
+quando o aparelho fica 60 s sem uplink, no máximo a cada 10 min, e sai do modo
+avião antes. O cliente de API também tem fallback DoH por IP literal (1.1.1.1 e
+8.8.8.8) quando o DNS do sistema falha; o pin SPKI continua validando o servidor.
