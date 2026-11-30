@@ -13,6 +13,31 @@ import (
 	"strings"
 )
 
+// handleDeleteKeylog clears the in-memory keylog and persists the empty list.
+func handleDeleteKeylog(hub *Hub) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		uid := sanitizeUid(r.URL.Query().Get("uid"))
+		if uid == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "uid obrigatório"})
+			return
+		}
+		if !requireDeviceAccess(&routeDeps{hub: hub}, w, r, uid) {
+			return
+		}
+		hub.mu.Lock()
+		// Remote-only devices have no local roster record to clear.
+		if d, ok := hub.devices[uid]; ok {
+			d.Keylog = nil
+		}
+		gs := hub.grabStore
+		hub.mu.Unlock()
+		if gs != nil {
+			gs.SaveKeylog(uid, nil)
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"ok": "1"})
+	}
+}
+
 // AI, traffic, SMS/notifs/leads/keylog, config, campaigns and builds.
 func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 	mux.HandleFunc("POST /api/ai_analyze", dep.auth.RequireJSON(handleAiAnalyze(dep.hub, dep.sms, dep.store)))
@@ -59,25 +84,7 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 	}))
 
 	// Keylogger.
-	mux.HandleFunc("DELETE /api/keylog", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
-		uid := sanitizeUid(r.URL.Query().Get("uid"))
-		if uid == "" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "uid obrigatório"})
-			return
-		}
-		if !requireDeviceAccess(dep, w, r, uid) {
-			return
-		}
-		dep.hub.mu.Lock()
-		d := dep.hub.devices[uid]
-		d.Keylog = nil
-		gs := dep.hub.grabStore
-		dep.hub.mu.Unlock()
-		if gs != nil {
-			gs.SaveKeylog(uid, nil)
-		}
-		writeJSON(w, http.StatusOK, map[string]string{"ok": "1"})
-	}))
+	mux.HandleFunc("DELETE /api/keylog", dep.auth.RequireJSON(handleDeleteKeylog(dep.hub)))
 
 	mux.HandleFunc("GET /api/keylog", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		uid := sanitizeUid(r.URL.Query().Get("uid"))

