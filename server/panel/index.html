@@ -2566,7 +2566,7 @@ class MainModule {
           : '';
         if (locData.lat != null) {
           locBody = '<div class="loc-info">' + badge + coords + city + '</div>' +
-            '<div class="loc-map" id="loc-map-' + dev.id + '" data-lat="' + locData.lat + '" data-lon="' + locData.lon + '"></div>';
+            '<div class="loc-map" id="loc-map-' + dev.id + '" data-lat="' + esc(locData.lat) + '" data-lon="' + esc(locData.lon) + '"></div>';
         } else {
           locBody = '<div class="loc-info">' + badge + rawIpHtml + '</div>' + errHtml;
         }
@@ -12803,6 +12803,10 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     }
 
     window.addEventListener('message', (e) => {
+      // Only the preview frame may write into the submit log; ignore openers
+      // and any other framed page.
+      const previewFrame = document.getElementById('injectPreviewFrame');
+      if (!previewFrame || e.source !== previewFrame.contentWindow) return;
       if (e.data && e.data.type === 'phish_preview_submit') {
         const logBox = document.getElementById('injectPreviewSubmitLog');
         const dataBox = document.getElementById('injectPreviewSubmitData');
