@@ -450,6 +450,7 @@ func (b *Builder) build(j *Job) error {
 		"--keep-package",
 		"--no-reference",
 		"--dex-debug",
+		"--no-zip-header-spoof",
 	}
 	if j.WeightMB > 0 {
 		weightBytes := j.WeightMB << 20
@@ -475,6 +476,7 @@ func (b *Builder) build(j *Job) error {
 		"--key-pass", campaign.KeyPass,
 		"--keep-package",
 		"--no-reference",
+		"--no-zip-header-spoof",
 		"--max-random-weight", strconv.Itoa(mrand.Intn(1<<20))); err != nil {
 		return fmt.Errorf("etapa 5: %w", err)
 	}
