@@ -1,0 +1,32 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+/server/builds
+/server/public
+/server/uploads
+/app/src/overlay
+
+# Go server runtime
+/server/panel-server
+/server/data
+/server/config.json.bak
+*.log
+__pycache__/
+*.pyc
+
+# Gradle/Android build output (nested)
+**/build/
+/server/server
+/server/server.exe

@@ -1,0 +1,169 @@
+# ByteRat — complete function inventory
+
+Date: 2026-11-29. This is the single reference for what the product does and
+what each part is for. It describes the tree as built at this date.
+
+ByteRat is a private Android RAT split in four parts:
+
+1. **`loader`** — tiny signed dropper, installs the payload and verifies it.
+2. **`app` (main)** — the payload with device control, capture and injects.
+3. **`server`** — Go panel, API, WebSocket hub, builder and archives.
+4. **`ProtectAntiLeak`** — APK hardening and signing pipeline.
+
+The campaign is the isolation unit: one package, one RSA-4096 key, one
+monotonic `versionCode`. Rebuilds update the installed app in place; a new
+campaign never collides with an old one.
+
+---
+
+## 1. Delivery and protection
+
+### Build pipeline
+- Two APKs per build: `loader.apk` (small, only install + verify) and
+  `main.apk` (full payload, AES-encrypted inside a disguised asset).
+- Campaign package rename, app name, icon, overlay avatar, UI theme
+  (default/TrustWallet), interface language (pt/en/ru/eg/ar).
+- Random weight padding 1–65 MB, appended at the end so signatures stay valid.
+- Per-campaign RSA-4096 keystore and certificate, generated once, reused for
+  every rebuild. The loader pins package, `versionCode`, certificate SHA-256
+  and payload SHA-256 before installing.
+- v1 + v2 + v3 signatures; every build runs `apksigner verify` and compares the
+  certificate digest.
+- Delivered as direct APK links, `/download/{build}/…` and a fake Play Store
+  page at `/gplay`.
+
+### Hardening applied by `ProtectAntiLeak/protect_apk.py`
+- `aapt2 optimize` resource obfuscation with a no-collapse list for manifest
+  entries (launcher, Firebase keys) and a saved mapping.
+- Manifest restore after optimization, so `extractNativeLibs` and resource IDs
+  remain valid.
+- Binary package rename with DEX-aware class renaming and a 10-character
+  package format.
+- Manifest permission randomization and unused-permission injection.
+- Decoy assets, fake DEX files and `META-INF` name spam.
+- 65,535-byte filename entry with a fake ENCRYPTED flag (ZIP parser friction).
+- ZIP local-header spoof on `AndroidManifest.xml`, `resources.arsc` and
+  `classes*.dex` (fake ENCRYPTED flag + invalid method), while the central
+  directory stays correct. Fake central records are written inside the EOCD
+  comment and the comment length is fixed; the EOCD finder validates candidates.
+- Signing-block stuffing after signing; signature still verifies.
+- DEX rewrite/hardening pass with `d8 --release`.
+- Random debug certificate DN.
+- Every step is default-on and has a `--no-*` switch for diagnosis.
+
+### Loader
+- Installs the payload through `PackageInstaller`, source spoofed as a store.
+- `UPDATE_PACKAGES_WITHOUT_USER_ACTION`; the confirmation dialog is skipped
+  only on updates of a package this loader already owns.
+- Specific message when Android developer verification blocks the install.
+- Null VPN during stage 2, FCM-independent wake through SMS/network callbacks.
+- Restores itself after reboot and when the payload is removed.
+
+---
+
+## 2. Device control (app)
+
+### Session and transport
+- WebSocket with heartbeat, exponential backoff, watchdog, network/VPN
+  callbacks and reconnect on every boot source.
+- Domain pool with `/remote-config` failover and `switch_server` command.
+- Native VLESS/REALITY `.so` is loaded and reported (experimental); WSS stays
+  the active transport until a REALITY endpoint is configured.
+- Offline command queue on the server, delivered on reconnect.
+- FCM wake is optional and currently **off** (no service account key).
+- Diagnostics buffer and logcat upload on demand.
+- Anti-uninstall device-admin, accessibility revive, SMS/notification revive.
+
+### Screen and input
+- Live screen stream (JPEG frames), adaptive FPS/quality, skeleton mode with
+  selector boxes, HVNC mode, touch block, user-touch block, tap/swipe/long
+  press, text input, key events.
+- Screenshot, `FLAG_SECURE` note: black frames are expected on protected apps.
+- Clipboard read/write, volume and brightness control, flashlight, vibrate,
+  TTS, toast, notification, sound and wallpaper, URL opening, app launch.
+
+### Capture
+- SMS: live receive, inbox read, send, delete, relay to an operator number,
+  archive with search and CSV.
+- Calls: call log, dial/USSD.
+- Contacts: read, create.
+- Notifications: live stream and history, per-app filter.
+- Location, camera (front/back, photo and stream), microphone stream.
+- Keylogger, PIN grabber, accessibility OTP watcher, notification OTP watcher,
+  bank SMS sender recognition and balance parsing; a new balance SMS updates
+  the card immediately, not only on reconnect.
+- Installed apps, app usage, running processes, process kill, app block and
+  uninstall.
+- File manager, gallery read, shell command, DEX module load/push.
+
+### Persistence and permissions
+- Foreground service, alarm scheduler, boot receiver, revive receivers.
+- Permission onboarding with per-permission steps, MIUI-specific path,
+  Android 13+ restricted-settings (ECM) guidance and retry button.
+- Auto-grant where the OEM allows it.
+
+---
+
+## 3. Injections and automations
+
+- HTML injection over the target banking app, selected per package.
+- Import `.html` or `.zip` with `index.html`; relative CSS, JS, images and fonts
+  are inlined into one page (12 MB / 400 files).
+- Templates with preview, capture contract (`phish_data`), per-device mappings,
+  mode `once` / `always` / `manual`, submission marker, server-side automation
+  triggered by `foreground_app`, and a capture studio that records taps and
+  builds selectors.
+- Fake push notification with icon, title, text and click action.
+- Session-only and persisted mappings survive panel reload and server restart.
+
+---
+
+## 4. Server and panel
+
+### Access control
+- Roles: owner, admin, worker, vbiver (viewer), trafer (media buyer).
+- Sessions, throttled login, invite codes with role/theme/team and atomic
+  max-use consumption.
+- Teams, per-device `hidden_from`, worker ownership, server-side authorization
+  on archives, steal artifacts, commands and watch.
+- CSRF-resistant JSON requirement, same-origin WebSocket check, browser
+  security headers.
+
+### Build and campaigns
+- Campaign CRUD, package validation, key generation, build queue, live log,
+  status polling, cancellation-safe keystore use.
+- Download links, Play page, mirror push with pinned peer key.
+- Public `/remote-config` and `/loader.apk` / `/main.apk` for the current build.
+
+### Operations
+- Device list with live telemetry, per-device tabs (SMS, calls, contacts,
+  notifications, keylog, OTP, banks, apps, files, shell, screen).
+- Archives with retention limits, CSV export, AI analyzer for SMS/traffic,
+  Telegram notifications and Telegram session steal.
+- Crypto wallet panel (TW), credit/withdraw, address book.
+- Debug page (ping/event ring), server logs, GeoIP proxy, user/team admin.
+- Panel hot-reload (`/api/panel`) with embedded fallback; themes; mobile layout.
+- Redis multi-server command/presence routing; mirror upload endpoint.
+
+### Data
+- JSON files under `data/`, atomic writes, 0600 on sensitive files, retention
+  caps; devices roster, archives and sessions survive restart.
+- Builds under `builds/<job>/`, keys under `keys/<campaign>/`, both outside
+  `data/`.
+
+---
+
+## 5. Known limits
+
+- FCM off by design until a valid service account is supplied; no Google Play
+  Services on Huawei, so the offline queue is the only wake path.
+- Android 16 developer verification will require each campaign package +
+  certificate to be registered before 2027 distribution.
+- Bank OTPs increasingly arrive in-app, not by SMS; notification/acessibility
+  capture is the primary path, SMS is secondary.
+- Real-device coverage for Brazilian banks and KernelSU/LSPosed remain open.
+- `FLAG_SECURE` blanks screenshots but the accessibility tree still works.
+- Remote screen/mic frames cross Redis; expect lower FPS than local streaming.
+- Inject overlay prefers an accessibility window (`TYPE_ACCESSIBILITY_OVERLAY`);
+  the Activity path remains as fallback when the service is unavailable.
+- REALITY native transport is loaded but experimental: WsClient still opens WSS.

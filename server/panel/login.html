@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ByteRat — acesso</title>
+<meta name="theme-color" content="#050507">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/login.css">
+</head>
+<body>
+
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+<main class="shell">
+  <section class="art" aria-label="ByteRat">
+    <div class="art-glow" aria-hidden="true"></div>
+    <div class="art-inner">
+      <div class="wordmark">
+        <img src="/assets/logo.png" alt="" width="44" height="44">
+        <span>ByteRat</span>
+      </div>
+      <div class="hero">
+        <img class="hero-logo" src="/assets/logo.png" alt="" width="360" height="360">
+      </div>
+      <div class="art-copy">
+        <p class="eyebrow">CONTROL PLANE</p>
+        <h1>Dark by nature.<br>Precise by design.</h1>
+        <p class="lede">Campanhas, dispositivos e builds em um único plano de controle.</p>
+      </div>
+      <ul class="art-meta" aria-label="Recursos">
+        <li><i></i>Campanhas isoladas</li>
+        <li><i></i>Assinatura por campanha</li>
+        <li><i></i>Tempo real</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="gate">
+    <div class="card" id="card">
+      <div class="card-head">
+        <p class="kicker"><span></span> ACESSO RESTRITO</p>
+        <h2>Bem-vindo de volta</h2>
+        <p class="sub">Entre com sua conta para abrir o painel.</p>
+      </div>
+
+      <form id="loginForm" autocomplete="off" onsubmit="return false;">
+        <div class="field">
+          <label for="login">Login</label>
+          <input type="text" id="login" name="login" placeholder="seu login" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Senha</label>
+          <input type="password" id="password" name="password" placeholder="••••••••••" autocomplete="current-password" required>
+        </div>
+
+        <div class="error-msg" id="errorMsg" role="alert"></div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">
+          <span class="btn-text">Entrar</span>
+          <span class="btn-loader"><span class="spinner"></span></span>
+        </button>
+      </form>
+
+      <div class="invite">
+        <div>
+          <strong>Tem um convite?</strong>
+          <span>Ative o acesso e crie sua conta.</span>
+        </div>
+        <a href="/invite">Participar <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <p class="foot"><span class="dot"></span> ByteRat · acesso criptografado <a href="/landing">conheça o produto</a></p>
+  </section>
+</main>
+
+<script>
+(function() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const inviteParam = urlParams.get('code') || urlParams.get('invite');
+  if (inviteParam) {
+    window.location.href = '/invite?code=' + encodeURIComponent(inviteParam);
+    return;
+  }
+  // Strip URL parameters when the form was previously submitted via GET
+  if (window.location.search) {
+    history.replaceState(null, '', window.location.pathname);
+  }
+
+  const form   = document.getElementById('loginForm');
+  const btn    = document.getElementById('submitBtn');
+  const errMsg = document.getElementById('errorMsg');
+  const card   = document.getElementById('card');
+
+  function setError(msg) {
+    errMsg.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' + msg;
+    errMsg.classList.add('show');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  }
+
+  function clearError() {
+    errMsg.classList.remove('show');
+  }
+
+  function setLoading(on) {
+    btn.disabled = on;
+    btn.classList.toggle('loading', on);
+  }
+
+  form.addEventListener('submit', async function(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const login    = document.getElementById('login').value.trim();
+    const password = document.getElementById('password').value;
+    clearError();
+
+    if (!login || !password) {
+      setError('Preencha todos os campos');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        btn.classList.add('success');
+        btn.querySelector('.btn-text').textContent = 'Sucesso';
+        setTimeout(() => { 
+          window.location.replace('/'); 
+        }, 200);
+      } else {
+        setError(data.error || 'Login ou senha inválidos');
+        setLoading(false);
+      }
+    } catch (err) {
+      setError('Erro de rede. Verifique a conexão.');
+      setLoading(false);
+    }
+  });
+
+  // Automatic redirect when an active session already exists
+  fetch('/api/me').then(r => {
+    if (r.ok) window.location.replace('/');
+  }).catch(() => {});
+
+  // Lightweight interactive particle animation
+  try {
+    const canvas = document.getElementById('bgCanvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      let mouse = { x: -1000, y: -1000 };
+      window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+      window.addEventListener('mouseout', () => { mouse.x = -1000; mouse.y = -1000; });
+
+      const particles = [];
+      for (let i = 0; i < 40; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
+          size: Math.random() * 2 + 1.5
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(99, 102, 241, 0.4)';
+          ctx.fill();
+
+          const dx = mouse.x - p.x;
+          const dy = mouse.y - p.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(99, 102, 241, ' + (0.35 * (1 - dist / 120)) + ')';
+            ctx.lineWidth = 1;
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

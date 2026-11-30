@@ -1,0 +1,17 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.MyApplication" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">#0B0B1A</item>
+        <item name="android:navigationBarColor">#0B0B1A</item>
+        <item name="android:windowBackground">@color/bg_dark</item>
+    </style>
+
+    <style name="Theme.Onboarding" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/onb_bg</item>
+        <item name="android:navigationBarColor">@color/onb_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/onb_bg</item>
+        <item name="colorPrimary">@color/onb_green</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+</resources>

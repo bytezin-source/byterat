@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- A fully transparent path is required: an empty <vector> without a path
+         fails StatusBarIconView validation on Android 14+ and causes a
+         BadForegroundServiceNotificationException (notification id=3). -->
+    <path
+        android:pathData="M0,0h24v24H0z"
+        android:fillColor="#00000000"/>
+</vector>

@@ -1,0 +1,16 @@
+{
+  "public_url": "https://mhl5xtjf-8080.brs.devtunnels.ms",
+  "listen": ":8080",
+  "telegram": {
+    "bot_token": "",
+    "owner_id": "",
+    "chat_id": "",
+    "send_info": false,
+    "only_owner": false,
+    "fallback_number": ""
+  },
+  "use_dex": false,
+  "ai_key": "X3J6-QCTL-V2O2-B7ZE",
+  "mirror_key": "363154ab42f5ea57e3c7d7217c9d5518",
+  "peer_synced": true
+}

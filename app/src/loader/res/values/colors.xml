@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#FFFFFFFF</color>
+    <color name="white">#FF16161A</color>
+    <color name="ink">#FF16161A</color>
+    <color name="muted">#FF6B6B76</color>
+    <color name="line">#FFE7E7EC</color>
+    <color name="surface">#FFF7F7F9</color>
+    <color name="green">#FF01875F</color>
+    <color name="green_soft">#FFE6F4EF</color>
+    <color name="accent_purple">#FF01875F</color>
+    <color name="accent_cyan">#FF01875F</color>
+    <color name="step_done">#FF01875F</color>
+</resources>

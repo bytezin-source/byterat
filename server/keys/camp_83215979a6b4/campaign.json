@@ -1,0 +1,12 @@
+{
+  "id": "camp_83215979a6b4",
+  "name": "Padrão",
+  "package": "team159.app",
+  "key_alias": "camp_83215979a6b4",
+  "key_pass": "ef6a3e957da94965136e13433ec18542bac7",
+  "cert_sha256": "8a2cea7c03b7735c94060e79955ae90012def327bce27abfc4b6de465dec37b9",
+  "created_at": 1795968875,
+  "created_by": "system",
+  "next_version_code": 1795968875,
+  "build_count": 0
+}

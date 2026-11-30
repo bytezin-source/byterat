@@ -1,0 +1,9 @@
+ByteRat — landing page (dist autônoma)
+Feito por Bytezim.
+
+Como usar: abra index.html direto no navegador. Não precisa de servidor, build nem internet.
+As imagens estão embutidas e as fontes viajam na pasta ./fonts.
+
+Fonte canônica do produto: server/panel/landing.html
+No painel, a mesma página é servida em /landing e /site.
+Mantenha a landing sincronizada com docs/funcoes-do-produto.md a cada mudança de função.
