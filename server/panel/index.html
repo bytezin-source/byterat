@@ -11597,9 +11597,9 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
             const maxM = sorted[0]?.[1] || 1;
             mfrChart.innerHTML = sorted.map(([name, cnt]) => `
               <div class="st-bar-row">
-                <span class="st-bar-lbl">${name}</span>
+                <span class="st-bar-lbl">${esc(name)}</span>
                 <div class="st-bar-track"><div class="st-bar-fill" style="width:${(cnt/maxM*100).toFixed(0)}%"></div></div>
-                <span class="st-bar-cnt">${cnt}</span>
+                <span class="st-bar-cnt">${esc(cnt)}</span>
               </div>`).join('') || '<span class="st-empty">não dados</span>';
           }
 
@@ -12433,9 +12433,9 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         try { if (domainsRes) { const d = await domainsRes.json(); domains = Array.isArray(d.domains) ? d.domains : []; } } catch(_){}
         if (domains.length) {
           serverList.innerHTML = domains.map(d =>
-            '<button type="button" class="dsm-server-btn" data-dsm-url="' + d.replace(/"/g,'') + '">' +
+            '<button type="button" class="dsm-server-btn" data-dsm-url="' + esc(d) + '">' +
               '<span class="dsm-dot"></span>' +
-              '<span style="overflow:hidden;text-overflow:ellipsis">' + d.replace(/^https?:\/\//,'') + '</span>' +
+              '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(String(d).replace(/^https?:\/\//,'')) + '</span>' +
             '</button>'
           ).join('');
           serverList.querySelectorAll('[data-dsm-url]').forEach(btn => {
