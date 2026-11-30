@@ -3878,6 +3878,7 @@ function panelBodyHtml(dev, st, tab) {
         lastUssdSource: 'ussd',
         contactsAddOpen: false, contactsNewName: '', contactsNewPhone: '', contactsSaving: false,
         contactsSaveStatus: '', contactsSaveStatusType: '',
+        seenOids: new Set(), seenOidOrder: [],
         pinGrabs: [], keylogLive: [], otpLive: [], bankScrapeLive: [], notifLive: [],
         notifArchive: undefined, notifArchiveLoading: false,
         deviceLeads: undefined, deviceLeadsLoading: false,
@@ -3910,6 +3911,30 @@ function panelBodyHtml(dev, st, tab) {
         if (saved && typeof saved === 'object') Object.assign(panelState[id].phish, saved);
       } catch (_) {}
       return panelState[id];
+    }
+
+    // Server-side high-water marks already drop outbox replays; this keeps the
+    // open panel consistent if the server restarted between read and pong.
+    function markOid(msg) {
+      if (!msg || !msg.oid) return false;
+      const st = stateFor(msg.id);
+      const key = String(msg.outbox || '') + ':' + msg.oid;
+      if (st.seenOids.has(key)) return true;
+      st.seenOids.add(key);
+      st.seenOidOrder.push(key);
+      if (st.seenOidOrder.length > 400) st.seenOids.delete(st.seenOidOrder.shift());
+      return false;
+    }
+
+    function lateBadge(ts, rxAt) {
+      const t = +ts || 0;
+      const r = Date.parse(rxAt || '') || 0;
+      if (!t || !r) return '';
+      const delta = r - t;
+      if (delta < 60000) return '';
+      const mins = Math.round(delta / 60000);
+      const label = mins < 60 ? '+' + mins + ' min' : '+' + Math.round(mins / 60) + ' h';
+      return '<span class="late-badge" title="Recebido depois do horário de origem">' + label + '</span>';
     }
 
     // Inject drafts are per device and survive a panel reload. Runtime flags
@@ -4203,7 +4228,7 @@ function panelBodyHtml(dev, st, tab) {
       if (rec.event === 'sms_relayed') {
         return '<div class="sms-item sms-item-relay' + deletedCls + '">' +
           '<div class="sms-item-head"><span class="sms-from">Retransmissão · de ' + esc(rec.from || '?') + '</span>' +
-          '<span class="sms-date">' + d.toLocaleString('pt-BR') + '</span>' + delBtn + '</div>' +
+          '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(Date.parse(rec.at), rec.rx_at) + '</span>' + delBtn + '</div>' +
           '<div class="sms-body">' + esc(rec.text || '') + '</div>' +
           (rec.via ? '<div class="sms-via">entregue em ' + esc(rec.via) + '</div>' : '') +
           deletedBadge +
@@ -4212,7 +4237,7 @@ function panelBodyHtml(dev, st, tab) {
       // sms_in and sms_device render identically
       return '<div class="sms-item sms-item-in' + deletedCls + '">' +
         '<div class="sms-item-head"><span class="sms-from">' + esc(rec.from || '?') + '</span>' +
-        '<span class="sms-date">' + d.toLocaleString('pt-BR') + '</span>' + delBtn + '</div>' +
+        '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(Date.parse(rec.at), rec.rx_at) + '</span>' + delBtn + '</div>' +
         '<div class="sms-body">' + esc(rec.text || '') + '</div>' +
         deletedBadge +
         '</div>';
@@ -5330,7 +5355,7 @@ function panelBodyHtml(dev, st, tab) {
         ' title="Excluir do dispositivo">🗑</button>';
       return '<div class="sms-item sms-item-in">' +
         '<div class="sms-item-head"><span class="sms-from">Recebida · ' + esc(msg.from) + '</span>' +
-        '<span class="sms-date">' + d.toLocaleString('pt-BR') + '</span>' + delBtn + '</div>' +
+        '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(msg.ts, msg.rx_at) + '</span>' + delBtn + '</div>' +
         '<div class="sms-body">' + esc(msg.text) + '</div>' +
       '</div>';
     }
@@ -5343,7 +5368,7 @@ function panelBodyHtml(dev, st, tab) {
         ' title="Excluir do dispositivo">🗑</button>';
       return '<div class="sms-item sms-item-relay">' +
         '<div class="sms-item-head"><span class="sms-from">Retransmissão · de ' + esc(msg.from || '?') + '</span>' +
-        '<span class="sms-date">' + d.toLocaleString('pt-BR') + '</span>' + delBtn + '</div>' +
+        '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(msg.ts, msg.rx_at) + '</span>' + delBtn + '</div>' +
         '<div class="sms-body">' + esc(msg.text) + '</div>' +
         '<div class="sms-via">entregue em ' + esc(msg.via || '?') + '</div>' +
       '</div>';
@@ -9692,7 +9717,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         h += '<div class="phish-data-list">';
         data.forEach((item, i) => {
           h += '<div class="phish-data-row"><span class="phish-data-pkg">' + esc(item.pkg||'') + '</span>';
-          h += '<span class="phish-data-time">' + new Date(item.at||0).toLocaleTimeString('pt-BR') + '</span>';
+          h += '<span class="phish-data-time">' + new Date(item.at||0).toLocaleTimeString('pt-BR') + lateBadge(item.at, item.rxAt) + '</span>';
           h += '<button type="button" class="btn btn-mini btn-ghost" data-phish-copy="' + i + '" data-phish-copy-uid="' + esc(uid) + '" title="Copiar JSON">Copiar</button>';
           const kvs = Object.entries(item.data||{}).map(([k,v]) => esc(k)+'=<b>'+esc(String(v))+'</b>').join(' · ');
           h += '<div class="phish-data-kv">' + kvs + '</div></div>';
@@ -10947,7 +10972,9 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
             }
             scheduleRenderDevices();
           } else if (msg.type === 'event') {
-            if (msg.event === 'screen_state') {
+            if (markOid(msg)) {
+              // replay of an outbox entry: already rendered
+            } else if (msg.event === 'screen_state') {
               handleScreenState(msg);
             } else if (msg.event === 'skeleton_tree') {
               renderSkeleton(msg);
@@ -11318,7 +11345,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
               if (typeof payload === 'string') {
                 try { payload = JSON.parse(payload); } catch (_) { payload = { raw: payload }; }
               }
-              st.phish.data.unshift({ pkg: msg.pkg || '', data: payload || {}, at: Date.now() });
+              st.phish.data.unshift({ pkg: msg.pkg || '', data: payload || {}, at: (+msg.ts || Date.now()), rxAt: msg.rx_at || '' });
               if (st.phish.data.length > 50) st.phish.data.pop();
               if (window._soundPlay) window._soundPlay('pin'); // alert sound
               if (st.topTab === 'phish') scheduleRenderDevices();

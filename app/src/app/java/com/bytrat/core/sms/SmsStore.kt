@@ -17,6 +17,7 @@ object SmsStore {
     private const val PREFS = "sms_store"
     private const val KEY_RELAY = "relay_number"
     private const val KEY_PENDING = "pending_events"
+    private const val KEY_LAST_ID = "last_id"
     private const val MAX_PENDING = 100
 
     private val lock = Any()
@@ -73,6 +74,8 @@ object SmsStore {
                     prefs.edit().apply { if (value == null) remove(KEY_PENDING) else putString(KEY_PENDING, value) }
                         .apply()
                 }
+                override fun readLastId(): Long? = prefs.getLong(KEY_LAST_ID, 0L).takeIf { it > 0L }
+                override fun writeLastId(id: Long) { prefs.edit().putLong(KEY_LAST_ID, id).apply() }
             }, MAX_PENDING)
             outbox = created
             return created

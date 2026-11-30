@@ -12,8 +12,11 @@ class DurableOutboxTest {
 
     private class MemoryStorage : DurableOutbox.Storage {
         var value: String? = null
+        var lastId: Long? = null
         override fun read(): String? = value
         override fun write(value: String?) { this.value = value }
+        override fun readLastId(): Long? = lastId
+        override fun writeLastId(id: Long) { lastId = id }
     }
 
     private fun payload(n: Int) = "{\"type\":\"event\",\"event\":\"phish_data\",\"n\":$n}"
@@ -116,5 +119,15 @@ class DurableOutboxTest {
         outbox.requeue(listOf(payload(1), payload(2)))
         assertEquals(listOf(payload(1), payload(2)), outbox.pending().map { it.payload })
         assertEquals(outbox.size(), outbox.pending().map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun idsStayMonotonicAcrossAReinitWithTheSameClock() {
+        val storage = MemoryStorage()
+        val frozen = 1_700_000_000_000L
+        val first = DurableOutbox(storage, clock = { frozen }).enqueue(payload(1))
+        DurableOutbox(storage, clock = { frozen }).ack(listOf(first))
+        val second = DurableOutbox(storage, clock = { frozen }).enqueue(payload(2))
+        assertEquals(first + 1, second)
     }
 }

@@ -28,7 +28,12 @@ default SMS app.
 - Multipart SMS is grouped by sender before dispatch.
 - Panel events are queued durably and removed only after a server pong
   confirms the ordered WebSocket frames were read; offline SMS/OTP survives a
-  reconnect and a process restart.
+  reconnect and a process restart. Entries carry `oid`/`ts`, the server keeps a
+  per-device high-water mark and drops replays; a delayed delivery keeps the
+  original time and gets a delay badge (`docs/eventos-confiaveis.md`).
+- On the server the archive at `data/sms_<uid>.json` is AES-256-GCM with the key
+  in `data/sms.key` (0600); legacy plaintext is migrated on the next write
+  (`docs/arquivo-sms-cifrado.md`).
 - **SMS relay**: the infected device forwards an envelope
   `159R|uid|name|sender` to an operator number stored in `SmsStore`. One chip
   can receive codes from the whole fleet, and the envelope is deleted from the

@@ -19,12 +19,19 @@ class DurableOutbox(
         /** Serialized entries (one `id\tpayload` per line) or null when empty. */
         fun read(): String?
         fun write(value: String?)
+        /** Highest id ever allocated, kept when the queue is empty. */
+        fun readLastId(): Long? = null
+        fun writeLastId(id: Long) {}
     }
 
     data class Entry(val id: Long, val payload: String)
 
     private val lock = Any()
     @Volatile private var nextId = 0L
+
+    init {
+        nextId = try { storage.readLastId() ?: 0L } catch (_: Exception) { 0L }
+    }
 
     /** Stores [payload] and returns its id. An identical pending payload is not duplicated. */
     fun enqueue(payload: String): Long = synchronized(lock) {
@@ -70,7 +77,10 @@ class DurableOutbox(
 
     private fun allocateId(entries: List<Entry>): Long {
         val floor = (entries.maxOfOrNull { it.id } ?: 0L) + 1L
+        // The clock seeds the id so it doubles as the capture time and stays
+        // monotonic across process restarts even if the queue is empty.
         nextId = maxOf(nextId + 1L, clock(), floor)
+        try { storage.writeLastId(nextId) } catch (_: Exception) {}
         return nextId
     }
 

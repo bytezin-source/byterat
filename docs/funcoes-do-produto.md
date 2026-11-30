@@ -89,7 +89,9 @@ campaign never collides with an old one.
 - SMS: live receive, inbox read, send, delete, relay to an operator number,
   archive with search and CSV. As default SMS app the payload persists
   `SMS_DELIVER` into `Telephony.Sms.Inbox` (thread id + date) and posts the
-  message notification.
+  message notification. Deliveries carry `oid`/`ts`; the server drops replays
+  and shows the original time plus a delay badge when a reconnect delayed it
+  (`docs/eventos-confiaveis.md`).
 - Calls: call log, dial/USSD.
 - Contacts: read, create.
 - Notifications: live stream and history, per-app filter.

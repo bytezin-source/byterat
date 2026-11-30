@@ -18,6 +18,7 @@ import com.bytrat.core.banks.BankDetector
 import com.bytrat.core.diag.DiagEventListener
 import com.bytrat.core.diag.TestService
 import com.bytrat.core.bg.DurableOutbox
+import com.bytrat.core.bg.OutboxEnvelope
 import com.bytrat.core.bg.PhishOutbox
 import com.bytrat.core.bg.UiAssistBridge
 import com.bytrat.core.bg.accounts.AccountCollector
@@ -923,7 +924,9 @@ class WsClient(private val appContext: Context) {
         if (batch.isEmpty()) return
         val sent = ArrayList<Long>(batch.size)
         for (entry in batch) {
-            val ok = try { socket.send(entry.payload) } catch (_: Exception) { false }
+            val kindName = if (kind == OutboxKind.SMS) OutboxEnvelope.SMS else OutboxEnvelope.PHISH
+            val payload = OutboxEnvelope.decorate(entry.payload, kindName, entry.id)
+            val ok = try { socket.send(payload) } catch (_: Exception) { false }
             if (!ok) break
             sent.add(entry.id)
         }

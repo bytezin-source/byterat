@@ -2327,6 +2327,17 @@ html.dark .sms-input:focus {
   flex-shrink: 0;
 }
 
+.late-badge {
+  margin-left: 5px;
+  padding: 1px 4px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: 3px;
+  color: var(--warn);
+  font-size: 9.5px;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
 .sms-body {
   font-size: 13px;
   line-height: 1.55;

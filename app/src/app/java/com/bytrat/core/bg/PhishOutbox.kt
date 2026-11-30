@@ -18,6 +18,7 @@ object PhishOutbox {
 
     private const val PREFS = "phish_outbox"
     private const val KEY_PENDING = "pending_submissions"
+    private const val KEY_LAST_ID = "last_id"
 
     @Volatile private var store: DurableOutbox? = null
 
@@ -54,6 +55,8 @@ object PhishOutbox {
                     prefs.edit().apply { if (value == null) remove(KEY_PENDING) else putString(KEY_PENDING, value) }
                         .commit()
                 }
+                override fun readLastId(): Long? = prefs.getLong(KEY_LAST_ID, 0L).takeIf { it > 0L }
+                override fun writeLastId(id: Long) { prefs.edit().putLong(KEY_LAST_ID, id).apply() }
             })
             store = created
             return created
