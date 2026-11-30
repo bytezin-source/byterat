@@ -8,7 +8,9 @@ Start with `docs/ai-workflow.md` (token budget, agent matrix, commits) and
 - **Always `nvm use 24`** before `node`/`npm`/`npx`.
 - Go: `cd server && go vet ./... && go test ./...`.
 - Release APKs are built through the panel API, never by hand:
-  `scripts/build-campaign.sh <campaign-id> <name> -- -F perm_access=1`.
+  `scripts/build-campaign.sh <campaign-id> <name> -F perm_access=1`
+  (a `--` before the flags is accepted and stripped; requested permissions are
+  asserted against `meta.json`).
 - `gradlew` may lack +x; call `sh gradlew`.
 
 ## Canonical files
