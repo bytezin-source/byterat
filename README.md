@@ -33,12 +33,18 @@ The public URL baked into APKs lives in `server/.env` (`PUBLIC_URL=...`).
 ## Tests
 
 ```bash
-cd server && go vet ./... && go test ./...
-cd .. && ./gradlew test
+scripts/check.sh --fast   # scripts, gofmt, vet, go test -race, panel JS
+scripts/check.sh          # + Kotlin compile
 ```
+
+Agent bootstrap, token rules and the commit gate are in `docs/ai-workflow.md`.
+Device E2E harness: `scripts/e2e/`.
 
 ## Documentation
 
+- `docs/README.md` — index and status of every document.
+- `docs/ai-workflow.md` — token budget, agent matrix, bootstrap and commit gates.
+- `docs/play-protect.md` — Play Protect hard block, bisect and spoof decision.
 - `docs/funcoes-do-produto.md` — complete inventory of every server, app, panel and protection function.
 - `docs/sms-br.md` — how Brazilian SMS/OTP capture really works and its limits.
 - `server/README.md` — install, configuration, API, builds, data and security.

@@ -1,42 +1,51 @@
 # Agent notes
 
+Start with `docs/ai-workflow.md` (token budget, agent matrix, commits) and
+`docs/README.md` (index). This file only carries hard rules.
+
 ## Toolchain
 
-- **Always `nvm use 24` before any `node`/`npm`/`npx` command** (panel syntax
-  checks, Playwright). The default Node 20 is only a fallback.
+- **Always `nvm use 24`** before `node`/`npm`/`npx`.
 - Go: `cd server && go vet ./... && go test ./...`.
-- Android JVM tests: `sh gradlew testAppDebugUnitTest`. Release APKs are built
-  through the panel API, never by hand.
-- `gradlew` may lack the execute bit; call it as `sh gradlew`.
+- Release APKs are built through the panel API, never by hand:
+  `scripts/build-campaign.sh <campaign-id> <name> -- -F perm_access=1`.
+- `gradlew` may lack +x; call `sh gradlew`.
 
-## Panel
+## Canonical files
 
-- `server/panel/index.html` is one inline script. Extract lines 1404..last
-  `</script>` to a temp file, `node --check` it, and also load the real page in
-  Playwright. `node --check` alone does not catch `</script>` inside strings.
-- Panel JS changes do not need a server rebuild; the server serves the disk file.
-  Go changes need `go build -o panel-server .` and a restart.
-- Never hold a store mutex while calling into the hub (and vice versa) without a
-  fixed order: hub → store.
-- Test API flows with the owner session cookie, e.g. login via `POST /api/login`
-  into a cookie jar; the panel WebSocket needs the same `session` cookie.
+- Landing: `server/panel/landing.html` (root `landing.html` is a symlink).
+  Served at `/landing` and `/site`. `TestLandingCopyStaysInSync` rejects drift.
+- Panel JS: `server/panel/index.html`, one inline script starting at the first
+  `<script>` after the markup. Check with `scripts/check-panel.sh`; `node --check`
+  alone misses `</script>` inside strings. Panel JS is served from disk, Go needs
+  a rebuild.
+- Play Protect / build flags: `docs/play-protect.md`. Keep
+  `zipHeaderSpoofEnabled=false` unless the live install gate is green.
 
-## Landing page
+## Rules
 
-- Canonical file: `server/panel/landing.html`; `landing.html` at the root is a
-  symlink. It is served at `/landing` and `/site` and is also standalone.
-- Update it whenever `docs/funcoes-do-produto.md` changes. The watermark is
-  "Bytezim"; keep the credit and `data-watermark`.
-- `go test ./...` includes `TestLandingCopyStaysInSync`, so duplicated copies are
-  rejected; edit the canonical file only.
+- Never hold a store mutex while calling the hub (or vice versa) without the
+  fixed order hub → store.
+- One writer per file when agents run in parallel; only one agent touches
+  `emulator-5554`.
+- API tests use the owner cookie from `scripts/dev-server.sh`.
+- Commit after each validated gate and push to private `origin main`.
 
-## Verification
+## Fast checks
 
-- Emulator: `emulator-5554`, production build, API 36. `pm clear` resets roles.
-- Accessibility toggle:
+```bash
+scripts/check.sh --fast        # scripts, gofmt, vet, go test -race, panel JS
+scripts/check.sh               # + loader/app Kotlin compile
+```
+
+## Device
+
+- Emulator `emulator-5554`, API 36. Accessibility:
   `adb shell settings put secure enabled_accessibility_services <pkg>/com.bytrat.core.bg.UiAssistBridge`.
-- Inject E2E helper: `/tmp/opencode/ws_inject.py` (uid in `devuid.txt`), target
-  `com.android.settings`. Confirm `phish_data` arrives and the overlay closes.
-- Studio E2E: `/tmp/opencode/ws_dump.py` returns `tree_dump`; the panel flow is
-  in `/tmp/opencode/studiotest.mjs`. Install a new main APK with
-  `adb install -r server/builds/<id>/main.apk`, not only the loader.
+- Fresh install rotates the device UID: `scripts/bootstrap-agent.sh --pkg <pkg>`.
+- Uninstall old loaders before testing: they share the main activity class and
+  can be mistaken for the payload.
+- Harness: `scripts/e2e/` (copied to `/tmp/opencode` by bootstrap). Run
+  `ws_inject.py`, `ws_dump.py`, `studiotest.mjs`. Install a new main APK with
+  `adb install -r server/builds/<id>/main.apk` only for adb-only checks; the
+  release gate is the loader + PackageInstaller with Play Protect ON.
