@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private val actionInstallCommitted by lazy { NativeData.installAction() }
     private val prefsStore by lazy { NativeData.prefsName() }
     private val prefKeyPkg by lazy { NativeData.prefKeyPkg() }
+    private val trace by lazy { LoaderTraceStore(this) }
 
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var numInstall: TextView
     private lateinit var stateVpn: TextView
     private lateinit var stateInstall: TextView
+    private lateinit var txtTrace: TextView
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -138,6 +140,12 @@ class MainActivity : ComponentActivity() {
                         installSessionInFlight = false
                         awaitingInstall = false
                         phase = Phase.PERMISSIONS
+                        trace.record(
+                            Event.InstallFailed(
+                                PackageInstaller.STATUS_PENDING_USER_ACTION,
+                                "instalador redirecionou para as configurações",
+                            ),
+                        )
                         runOnUiThread {
                             progress.visibility = View.GONE
                             setStatus("Permita a instalação e tente novamente.")
@@ -157,6 +165,12 @@ class MainActivity : ComponentActivity() {
                         installSessionInFlight = false
                         awaitingInstall = false
                         phase = Phase.PERMISSIONS
+                        trace.record(
+                            Event.InstallFailed(
+                                PackageInstaller.STATUS_FAILURE,
+                                "não foi possível abrir o instalador",
+                            ),
+                        )
                         runOnUiThread {
                             progress.visibility = View.GONE
                             setStatus("Não foi possível instalar. Tente novamente.")
@@ -181,6 +195,13 @@ class MainActivity : ComponentActivity() {
                     val playProtect = isPlayProtectFailure(statusCode, statusMessage)
                     playProtectBlocked = playProtect
                     playProtectOpened = false
+                    trace.record(
+                        if (playProtect) {
+                            Event.PlayProtectBlocked
+                        } else {
+                            Event.InstallFailed(statusCode, statusMessage)
+                        },
+                    )
                     setStatus(
                         when {
                             playProtect ->
@@ -215,6 +236,13 @@ class MainActivity : ComponentActivity() {
         numInstall = findViewById(R.id.numInstall)
         stateVpn = findViewById(R.id.stateVpn)
         stateInstall = findViewById(R.id.stateInstall)
+        txtTrace = findViewById(R.id.txtTrace)
+        txtTrace.setOnLongClickListener {
+            val cm = getSystemService(ClipboardManager::class.java)
+            cm.setPrimaryClip(ClipData.newPlainText("loader_trace", trace.load().toJson()))
+            Toast.makeText(this@MainActivity, "Diagnóstico copiado", Toast.LENGTH_SHORT).show()
+            true
+        }
 
         ContextCompat.registerReceiver(
             this,
@@ -242,7 +270,10 @@ class MainActivity : ComponentActivity() {
 
         btnAction.setOnClickListener { onActionClicked() }
         if (updateMode) setStatus("Atualização disponível para esta campanha")
-        playProtectBlocked = savedInstanceState?.getBoolean(KEY_PP_BLOCKED) ?: false
+        playProtectBlocked = savedInstanceState?.getBoolean(KEY_PP_BLOCKED)
+            ?: trace.load().let {
+                it.verification == Verification.BLOCKED && it.install != Install.INSTALLED
+            }
         playProtectOpened = savedInstanceState?.getBoolean(KEY_PP_OPENED) ?: false
         if (playProtectBlocked) {
             setStatus(
@@ -483,6 +514,8 @@ class MainActivity : ComponentActivity() {
         if (phase != Phase.PERMISSIONS) return
         bindStep(numVpn, stateVpn, vpnGranted())
         bindStep(numInstall, stateInstall, installGranted())
+        trace.record(Event.PermissionsChecked(allGranted()))
+        renderTrace()
         btnAction.isEnabled = true
         if (playProtectBlocked) {
             btnAction.text = if (playProtectOpened) "Já pausei — tentar de novo" else "Abrir Play Protect"
@@ -506,6 +539,39 @@ class MainActivity : ComponentActivity() {
             num.setTextColor(ContextCompat.getColor(this, R.color.ink))
             state.text = "Necessário"
             state.setTextColor(ContextCompat.getColor(this, R.color.green))
+        }
+    }
+
+    /** SOC line: the three axes stay visibly separate, with the last reason appended. */
+    private fun renderTrace() {
+        if (!::txtTrace.isInitialized) return
+        val state = trace.load()
+        txtTrace.text = buildString {
+            append("verificação: ").append(
+                when (state.verification) {
+                    Verification.UNKNOWN -> "—"
+                    Verification.PASSED -> "ok"
+                    Verification.FAILED -> "falhou"
+                    Verification.BLOCKED -> "bloqueado"
+                },
+            )
+            append(" · instalação: ").append(
+                when (state.install) {
+                    Install.NONE -> "—"
+                    Install.PENDING -> "pendente"
+                    Install.INSTALLED -> "instalado"
+                    Install.FAILED -> "falhou"
+                    Install.BLOCKED -> "bloqueado"
+                },
+            )
+            append(" · permissões: ").append(
+                when (state.grant) {
+                    Grant.UNKNOWN -> "—"
+                    Grant.PARTIAL -> "parcial"
+                    Grant.GRANTED -> "ok"
+                },
+            )
+            if (state.reason.isNotEmpty()) append(" · ").append(state.reason)
         }
     }
 
@@ -617,7 +683,11 @@ class MainActivity : ComponentActivity() {
                         throw IOException("integridade do APK não confere")
                     }
                     setStatusOnUi("Verificando assinatura…")
-                    if (!verifyApk(partial)) throw IOException("assinatura não confere")
+                    if (!verifyApk(partial)) {
+                        trace.record(Event.VerificationFailed("assinatura do APK não confere"))
+                        throw IOException("assinatura não confere")
+                    }
+                    trace.record(Event.VerificationPassed)
                     if (apkFile.exists()) apkFile.delete()
                     if (!partial.renameTo(apkFile)) {
                         partial.copyTo(apkFile, overwrite = true)
@@ -773,6 +843,7 @@ class MainActivity : ComponentActivity() {
             try {
                 if (!verifyApk(apkFile)) {
                     installSessionInFlight = false
+                    trace.record(Event.VerificationFailed("APK local não confere"))
                     onError("Não foi possível verificar o app. Baixe novamente.")
                     return@Thread
                 }
@@ -803,10 +874,12 @@ class MainActivity : ComponentActivity() {
                         callback,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
                     ).intentSender
+                    trace.record(Event.InstallPending)
                     session.commit(sender)
                 }
             } catch (e: Exception) {
                 installSessionInFlight = false
+                trace.record(Event.InstallFailed(PackageInstaller.STATUS_FAILURE, e.message.orEmpty()))
                 onError("A instalação foi interrompida: ${e.message}")
             }
         }.start()
@@ -815,6 +888,7 @@ class MainActivity : ComponentActivity() {
     private fun onInstalled() {
         awaitingInstall = false
         phase = Phase.DONE
+        trace.record(Event.InstallSucceeded)
         // We remember the package of the fresh installation - after protect it is randomized.
         val current = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
         current.firstOrNull { it !in installedSnapshot && hasMainActivity(it) }?.let { rememberMainPackage(it) }
@@ -829,6 +903,7 @@ class MainActivity : ComponentActivity() {
         pendingLaunch = true
         runOnUiThread {
             if (::status.isInitialized) setStatus("Instalado com segurança. Abrindo…")
+            if (::txtTrace.isInitialized) renderTrace()
             if (::btnAction.isInitialized) {
                 btnAction.text = "Abrir"
                 btnAction.isEnabled = true
@@ -843,6 +918,7 @@ class MainActivity : ComponentActivity() {
             phase = Phase.PERMISSIONS
             progress.visibility = View.GONE
             setStatus(message)
+            renderTrace()
             btnAction.isEnabled = true
         }
     }

@@ -92,6 +92,17 @@
                 android:gravity="center"
                 android:textColor="@color/muted"
                 android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/txtTrace"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:longClickable="true"
+                android:textColor="@color/muted"
+                android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout
