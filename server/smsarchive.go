@@ -1,7 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -10,10 +17,24 @@ import (
 
 const smsArchiveMax = 2000
 
+const smsKeySize = 32
+
+// smsKeyPath is a variable so tests can repoint the key file. The key is
+// generated once per server installation and never leaves the data directory.
+var smsKeyPath = filepath.Join("data", "sms.key")
+
+// smsKeyMu serializes key creation and reads: concurrent archives must share a
+// single key, otherwise a racing writer would make an existing archive
+// unreadable.
+var smsKeyMu sync.Mutex
+
+var errSmsKeySize = errors.New("sms.key com tamanho inválido")
+
 // SmsRecord is one SMS entry in the server archive.
 type SmsRecord struct {
-	At      string `json:"at"`    // server receive time, RFC3339
-	Event   string `json:"event"` // "sms_in" | "sms_relayed" | "sms_device"
+	At      string `json:"at"`              // message origin time, RFC3339
+	RxAt    string `json:"rx_at,omitempty"` // server receive time, RFC3339
+	Event   string `json:"event"`           // "sms_in" | "sms_relayed" | "sms_device"
 	From    string `json:"from,omitempty"`
 	Text    string `json:"text,omitempty"`
 	Via     string `json:"via,omitempty"`    // for sms_relayed: name of the relay device
@@ -21,8 +42,16 @@ type SmsRecord struct {
 	Deleted bool   `json:"deleted,omitempty"`
 }
 
-// SmsArchive stores SMS on disk in data/sms_<uid>.json.
-// Operations are concurrency-safe; each uid has its own mutex.
+// smsEnvelope is the on-disk encrypted form. AAD is the uid, so a ciphertext
+// copied to another device file does not authenticate.
+type smsEnvelope struct {
+	V  int    `json:"v"`
+	N  string `json:"n"`
+	CT string `json:"ct"`
+}
+
+// SmsArchive stores SMS on disk in data/sms_<uid>.json, encrypted with
+// AES-256-GCM. Operations are concurrency-safe; each uid has its own mutex.
 type SmsArchive struct {
 	mus sync.Map // uid -> *sync.Mutex
 }
@@ -46,28 +75,162 @@ func smsFile(uid string) string {
 	return filepath.Join("data", "sms_"+uid+".json")
 }
 
+// loadSmsKey returns the installation key, creating it with O_EXCL on first
+// use. The exclusive create plus the mutex guarantee a single key even if two
+// archives start at the same time.
+func loadSmsKey() ([]byte, error) {
+	smsKeyMu.Lock()
+	defer smsKeyMu.Unlock()
+
+	key, err := readSmsKey()
+	if err == nil {
+		return key, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Dir(smsKeyPath), 0700); err != nil {
+		return nil, err
+	}
+	key = make([]byte, smsKeySize)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(smsKeyPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if errors.Is(err, os.ErrExist) {
+		return readSmsKey()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, err := f.Write(key); err != nil {
+		f.Close()
+		return nil, err
+	}
+	if err := f.Close(); err != nil {
+		return nil, err
+	}
+	return key, nil
+}
+
+func readSmsKey() ([]byte, error) {
+	key, err := os.ReadFile(smsKeyPath)
+	if err != nil {
+		return nil, err
+	}
+	if len(key) != smsKeySize {
+		return nil, errSmsKeySize
+	}
+	return key, nil
+}
+
+func encryptSms(key []byte, uid string, plain []byte) ([]byte, error) {
+	gcm, err := smsGCM(key)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	ct := gcm.Seal(nil, nonce, plain, []byte(uid))
+	env := smsEnvelope{
+		V:  1,
+		N:  base64.StdEncoding.EncodeToString(nonce),
+		CT: base64.StdEncoding.EncodeToString(ct),
+	}
+	return json.Marshal(env)
+}
+
+func decryptSms(key []byte, uid string, data []byte) ([]byte, error) {
+	var env smsEnvelope
+	if err := json.Unmarshal(data, &env); err != nil {
+		return nil, err
+	}
+	if env.V != 1 {
+		return nil, fmt.Errorf("envelope SMS versão %d desconhecida", env.V)
+	}
+	nonce, err := base64.StdEncoding.DecodeString(env.N)
+	if err != nil {
+		return nil, err
+	}
+	ct, err := base64.StdEncoding.DecodeString(env.CT)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := smsGCM(key)
+	if err != nil {
+		return nil, err
+	}
+	if len(nonce) != gcm.NonceSize() {
+		return nil, errors.New("nonce SMS inválido")
+	}
+	return gcm.Open(nil, nonce, ct, []byte(uid))
+}
+
+func smsGCM(key []byte) (cipher.AEAD, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(block)
+}
+
 func (a *SmsArchive) load(uid string) []SmsRecord {
 	data, err := os.ReadFile(smsFile(uid))
 	if err != nil {
 		return nil
 	}
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 {
+		return nil
+	}
 	var recs []SmsRecord
-	if json.Unmarshal(data, &recs) != nil {
+	switch data[0] {
+	case '{':
+		key, err := loadSmsKey()
+		if err != nil {
+			return nil
+		}
+		plain, err := decryptSms(key, uid, data)
+		if err != nil {
+			return nil
+		}
+		if json.Unmarshal(plain, &recs) != nil {
+			return nil
+		}
+	case '[':
+		// Legacy plaintext: appended records re-encrypt the whole file.
+		if json.Unmarshal(data, &recs) != nil {
+			return nil
+		}
+	default:
 		return nil
 	}
 	return recs
 }
 
 func (a *SmsArchive) save(uid string, recs []SmsRecord) {
-	data, err := json.Marshal(recs)
+	plain, err := json.Marshal(recs)
+	if err != nil {
+		return
+	}
+	key, err := loadSmsKey()
+	if err != nil {
+		return
+	}
+	data, err := encryptSms(key, uid, plain)
 	if err != nil {
 		return
 	}
 	tmp := smsFile(uid) + ".tmp"
+	if err := os.MkdirAll(filepath.Dir(tmp), 0700); err != nil {
+		return
+	}
 	if os.WriteFile(tmp, data, 0600) != nil {
 		return
 	}
-	_ = os.Chmod(smsFile(uid), 0600)
+	_ = os.Chmod(tmp, 0600)
 	_ = os.Rename(tmp, smsFile(uid))
 }
 
