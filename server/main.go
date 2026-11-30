@@ -82,7 +82,16 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
-		h.Set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
+		// Inline scripts/handlers and Leaflet/fonts are part of the pages. Map
+		// tiles are the only remote images; the preview iframe is same-origin.
+		h.Set("Content-Security-Policy",
+			"default-src 'self'; "+
+				"script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "+
+				"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "+
+				"font-src 'self' data: https://fonts.gstatic.com; "+
+				"img-src 'self' data: blob: https://*.tile.openstreetmap.org; "+
+				"connect-src 'self' ws: wss:; frame-src 'self'; form-action 'self'; "+
+				"base-uri 'self'; object-src 'none'; frame-ancestors 'none'")
 		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
