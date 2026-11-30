@@ -5,12 +5,17 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-for f in scripts/*.sh scripts/e2e/*.py; do
+for f in scripts/*.sh scripts/tests/*.sh scripts/e2e/*.py; do
   case "$f" in
     *.sh) bash -n "$f" ;;
     *.py) python3 -m py_compile "$f" ;;
   esac
 done
+
+for t in scripts/tests/*.sh; do
+  bash "$t"
+done
+(cd ProtectAntiLeak && python3 -m unittest test_protect_policy -q)
 
 cd server
 test -z "$(gofmt -l .)"

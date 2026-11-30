@@ -46,6 +46,9 @@ campaign never collides with an old one.
   `classes*.dex` (fake ENCRYPTED flag + invalid method), while the central
   directory stays correct. Fake central records are written inside the EOCD
   comment and the comment length is fixed; the EOCD finder validates candidates.
+  **Implemented but currently disabled** (`zipHeaderSpoofEnabled = false`,
+  `--no-zip-header-spoof`): Play Protect's verifier reads the local headers and
+  blocks the install. See `docs/play-protect.md`.
 - Signing-block stuffing after signing; signature still verifies.
 - DEX rewrite/hardening pass with `d8 --release`.
 - Random debug certificate DN.

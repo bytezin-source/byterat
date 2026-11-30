@@ -141,9 +141,11 @@ with `0600` and fixes the permission on every save.
 - `worker_nick` — build owner.
 - `avatar` (or `icon`, `file`, `avatar_file`) — PNG/JPG up to 2 MB.
 - `weight_mb` — padding from 1 to 65 MB.
-- Protection also corrupts ZIP local headers on high-signal entries and appends
-  fake central records inside the EOCD comment. `--no-zip-header-spoof` disables
-  it in `ProtectAntiLeak/protect_apk.py`.
+- Protection appends fake central records inside the EOCD comment. The ZIP
+  local-header spoof on high-signal entries is implemented but **off by
+  default**: Play Protect's verifier rejects it, so builds pass
+  `--no-zip-header-spoof` (`zipHeaderSpoofEnabled = false` in `builder.go`).
+  See `docs/play-protect.md`.
 - `ui_theme` — empty or `trustwallet`.
 - `webview_url` — URL opened after “Concluído”; empty disables it.
 - `lang` — `pt`, `en`, `eg`, `ar` or `ru` (default `pt`).

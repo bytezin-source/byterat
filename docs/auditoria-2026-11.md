@@ -67,6 +67,9 @@ Status legend: **fixed**, **mitigated**, **open**, **accepted**.
   zipalign/long-name bomb and before signing. Unit test
   `ProtectAntiLeak/test_zip_spoof.py`; install and in-place update verified on
   the API 36 emulator.
+- Regression: Play Protect later hard-blocked the spoofer. Spoof is now off by
+  default (`zipHeaderSpoofEnabled = false`, `--no-zip-header-spoof`) for the
+  panel and the Telegram bot; bisect in `docs/play-protect.md`.
 - Telegram/steal stores take the session lock for status reads, save through a
   per-store mutex with temp+rename, cap runs at 3 with per-device reuse, prune
   terminal sessions after 30 min, and the interactive reader handles 8 MB lines.

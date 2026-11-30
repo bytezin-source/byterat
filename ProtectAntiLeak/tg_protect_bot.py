@@ -20,16 +20,21 @@ from aiogram.fsm.storage.memory import MemoryStorage
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
-BOT_TOKEN     = "8930660489:AAGTXFi2EX9CKHIKvczpBuXOnsnsicvf_mM"
+# Env overrides keep a rotated token out of git; the fallback is the shared bot.
+BOT_TOKEN     = os.environ.get("BOT_TOKEN", "8930660489:AAGTXFi2EX9CKHIKvczpBuXOnsnsicvf_mM")
+# Empty means any Telegram user can build. Set ALLOWED_USERS=1,2 in deployment.
 ALLOWED_USERS = set(
     int(x.strip()) for x in os.environ.get("ALLOWED_USERS", "").split(",") if x.strip()
 )
+
+
 
 SCRIPT_DIR  = Path(__file__).parent
 PROTECT_PY  = SCRIPT_DIR / "protect_apk.py"
 DEX_WRAP_PY = SCRIPT_DIR / "dex_wrap.py"
 sys.path.insert(0, str(SCRIPT_DIR))
 from dex_wrap import extract_apk_info, extract_apk_icon, extract_apk_label
+from protect_policy import zip_header_spoof_args
 KEYSTORE    = SCRIPT_DIR / "debug.jks"
 
 # Default: a folder next to the project (../server/public).
@@ -355,6 +360,7 @@ async def run_protect(input_apk: Path, output_apk: Path, weight_mb: int) -> tupl
         "--keep-package",
         "--no-reference",
         "--dex-debug",
+        *zip_header_spoof_args(),
         "--max-random-weight", str(weight_bytes),
     ]
     if weight_mb > 0:
@@ -379,6 +385,7 @@ async def run_protect_loader(input_apk: Path, output_apk: Path) -> tuple[bool, s
         "--keep-package",
         "--no-reference",
         "--dex-debug",
+        *zip_header_spoof_args(),
         "--max-random-weight", str(random.randint(0, 1 << 20)),
     ]
     log.info("protect (loader): %s", " ".join(cmd))
@@ -596,7 +603,11 @@ async def handle_doc(msg: Message, bot: Bot, state: FSMContext) -> None:
 
 async def main() -> None:
     bot = Bot(token=BOT_TOKEN)
-    log.info("APK Protector bot started.")
+    if ALLOWED_USERS:
+        log.info("APK Protector bot started; allowlist=%s", sorted(ALLOWED_USERS))
+    else:
+        log.warning("ALLOWED_USERS empty: any Telegram user who finds the bot "
+                    "can build and write to the configured public dir.")
     await dp.start_polling(bot)
 
 

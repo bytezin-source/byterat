@@ -58,6 +58,9 @@ reads the corrupted local headers and fails the session. The result is the
   `--no-zip-header-spoof` to both protect calls. Flipping the constant to
   `true` re-enables the spoof; the reasoning is documented next to it and in
   `ProtectAntiLeak/protect_apk.py`.
+- The Telegram protection bot uses the same policy through
+  `ProtectAntiLeak/protect_policy.py` (`zip_header_spoof_args()`), covered by
+  `test_protect_policy.py`. Keep builder, bot and this document in sync.
 - Keep the rest of ProtectAntiLeak (rename, decoys, padding, signing block
   stuffing, DEX rewrite) — these did not block.
 - Loader now detects verification failures
