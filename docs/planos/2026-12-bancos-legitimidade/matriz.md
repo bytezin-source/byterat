@@ -6,6 +6,19 @@ Sem opinião: só o que apareceu na tela, com print e horário.
 
 Aparelho fixo, conta fixa, valor fixo por rodada. Uma variável por vez.
 
+## Escopo mínimo antes de concluir banco
+
+O ensaio sintético não prova controle nem overlay em banco real. Rodar no
+mínimo, no banco âncora:
+
+1. `SKELETON` (sem overlay): a11y lê a tela, gestos do painel navegam e o Pix
+   conclui. Isso prova controle sem `OVERLAYS`.
+2. `FULL` (com overlay): a mesma transferência com HVNC e
+   `SYSTEM_ALERT_WINDOW` ligado, para medir step-up e
+   `CONTROLLING/CAPTURING/OVERLAYS`.
+3. Registrar o veredicto e o diálogo exato; sem isso “vantagem” e “bloqueio”
+   continuam hipótese, não resultado.
+
 ## Coleta obrigatória
 
 1. `scripts/diag.sh <uid> on`, `stream_on` e `mark <banco>_inicio`.

@@ -1,8 +1,8 @@
 # Play Protect blocking — diagnosis and decision (2026-11-30)
 
-Status: **root cause found and fixed by disabling ZIP header spoof**. Real-device
-validation still pending; the emulator (API 36, Play Protect scan on) now
-installs builds again.
+Status: **root cause found and fixed by disabling ZIP header spoof**. Emulator
+with Play Protect scan on installs again; real-device and fleet validation are
+still open. The table below is emulator-only: do not treat it as a fleet result.
 
 ## Symptom
 

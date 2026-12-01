@@ -14,7 +14,9 @@ matriz para não otimizar só o alvo difícil.
 
 ## Decisões já tomadas
 
-- P0 Play Protect: **passou** no aparelho físico.
+- P0 Play Protect: **emulador passou com `ZIP_HEADER_SPOOF_ENABLED=false`**;
+  validação física e em frota continuam abertas. O bloqueio era consistente com
+  o spoof ligado; não há evidência de frota com o spoof desligado.
 - ADV: **não registrar** (nem full, nem limitada).
 - P1 loader: **fazer** — `PACKAGE_SOURCE_STORE` também no API 33, checagem
   real de acessibilidade/listener e card manual.
