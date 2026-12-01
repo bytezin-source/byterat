@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Diagnostic log control without panel UI.
-# Usage: scripts/diag.sh <device-id> on|off|full|masked|stream_on|stream_off|status|pull
+# Usage: scripts/diag.sh <device-id> on|off|full|masked|stream_on|stream_off|status|snapshot|pull
 #        scripts/diag.sh <device-id> mark|shot <label>
 set -euo pipefail
 

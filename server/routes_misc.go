@@ -249,6 +249,8 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 			cmd["action"] = "diag_pull"
 		case "status":
 			cmd["action"] = "diag_status"
+		case "snapshot":
+			cmd["action"] = "diag_snapshot"
 		default:
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ação inválida"})
 			return

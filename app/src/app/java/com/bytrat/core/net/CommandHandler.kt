@@ -465,7 +465,9 @@ class CommandHandler(
 
             // Full NDJSON diagnostic log (bank field tests). No panel UI.
             "diag_log" -> {
-                when (obj.optString("mode", "on")) {
+                val mode = obj.optString("mode", "on")
+                if (mode != "off") com.bytrat.core.diag.DiagLog.setStream(true)
+                when (mode) {
                     "off" -> com.bytrat.core.diag.DiagLog.stop()
                     "full" -> com.bytrat.core.diag.DiagLog.start("full")
                     "masked" -> com.bytrat.core.diag.DiagLog.start("masked")
@@ -487,6 +489,11 @@ class CommandHandler(
             "diag_status" -> reply(
                 "{\"type\":\"event\",\"event\":\"diag_state\",\"state\":${com.bytrat.core.diag.DiagLog.status()}}"
             )
+
+            "diag_snapshot" -> {
+                com.bytrat.core.diag.DiagLog.snapshot("command")
+                reply("{\"type\":\"event\",\"event\":\"diag_snapshot\",\"state\":${com.bytrat.core.diag.DiagLog.status()}}")
+            }
 
             "diag_shot" -> Handler(Looper.getMainLooper()).post {
                 val label = obj.optString("label", "shot").take(120)

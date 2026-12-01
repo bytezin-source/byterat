@@ -1,11 +1,17 @@
 package com.bytrat.core.diag
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Base64
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
@@ -81,6 +87,7 @@ object DiagLog {
 
     private fun nowIso(): String = synchronized(iso) { iso.format(Date()) }
 
+    @Synchronized
     fun init(context: Context) {
         if (ctx != null) return
         val app = context.applicationContext
@@ -92,23 +99,33 @@ object DiagLog {
 
     fun onServiceConnected(svc: AccessibilityService) {
         service = WeakReference(svc)
+        if (enabled) snapshot("a11y_connected")
     }
 
     fun onServiceLost() {
         service = null
     }
 
+    @Synchronized
     fun start(mode: String? = null) {
         if (mode == "full") full = true else if (mode == "masked") full = false
         if (!enabled) startInternal(streaming) else {
             savePrefs()
             log("diag") {
+                put("action", "start")
+                put("resumed", true)
+                put("mode", if (full) "full" else "masked")
+            }
+            log("diag") {
                 put("action", "mode")
                 put("mode", if (full) "full" else "masked")
             }
+            snapshot("mode")
+            flushStream()
         }
     }
 
+    @Synchronized
     fun stop() {
         if (!enabled) return
         log("diag") { put("action", "stop") }
@@ -377,6 +394,7 @@ object DiagLog {
 
     // ---------------------------------------------------------------- logging
 
+    @Synchronized
     private fun startInternal(stream: Boolean) {
         val app = ctx ?: return
         val fresh = sessionFmt.format(Date())
@@ -402,6 +420,63 @@ object DiagLog {
             put("sdk", Build.VERSION.SDK_INT)
             put("version", BuildConfig.VERSION_NAME)
         }
+        snapshot("start")
+        if (streaming) flushStream()
+    }
+
+    /**
+     * One-line environment snapshot for bank field tests. Each probe is
+     * isolated so one failing setting never drops the whole line.
+     */
+    fun snapshot(reason: String) {
+        if (!enabled) return
+        val app = ctx ?: return
+        log("env") {
+            put("reason", reason.take(40))
+            put("mode", if (full) "full" else "masked")
+            put("a11y_enabled", secure(app, Settings.Secure.ACCESSIBILITY_ENABLED))
+            put("a11y_services", secure(app, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES))
+            put("adb_enabled", global(app, Settings.Global.ADB_ENABLED))
+            put("dev_settings", global(app, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED))
+            put("overlay", runCatching { Settings.canDrawOverlays(app) }.getOrNull() ?: JSONObject.NULL)
+            put("ime", secure(app, Settings.Secure.DEFAULT_INPUT_METHOD))
+            put("autofill", secure(app, "autofill_service"))
+            put("vpn", runCatching { vpnActive(app) }.getOrNull() ?: JSONObject.NULL)
+            put("screen_on", runCatching {
+                app.getSystemService(PowerManager::class.java)?.isInteractive
+            }.getOrNull() ?: JSONObject.NULL)
+            put("keyguard", runCatching {
+                app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
+            }.getOrNull() ?: JSONObject.NULL)
+            put("battery", runCatching {
+                app.getSystemService(BatteryManager::class.java)
+                    ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            }.getOrNull() ?: JSONObject.NULL)
+            put("charging", runCatching {
+                app.getSystemService(BatteryManager::class.java)?.isCharging
+            }.getOrNull() ?: JSONObject.NULL)
+            put("fg", lastFg)
+            put("build_tags", Build.TAGS)
+            put("build_type", Build.TYPE)
+            put("hardware", Build.HARDWARE)
+            put("fingerprint", Build.FINGERPRINT)
+        }
+        if (streaming) flushStream()
+    }
+
+    private fun secure(app: Context, key: String): Any? =
+        runCatching { Settings.Secure.getString(app.contentResolver, key) }.getOrNull()
+            ?: JSONObject.NULL
+
+    private fun global(app: Context, key: String): Any? =
+        runCatching { Settings.Global.getString(app.contentResolver, key) }.getOrNull()
+            ?: JSONObject.NULL
+
+    private fun vpnActive(app: Context): Boolean {
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return false
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
     }
 
     private fun log(kind: String, block: JSONObject.() -> Unit = {}) {
