@@ -949,6 +949,12 @@ class MainActivity : ComponentActivity() {
                 }
                 val installer = packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                // setPackageSource exists since API 33 and is what Play Protect
+                // reads as "installed by a store"; the dialog-suppression flags
+                // only exist on 34+.
+                if (Build.VERSION.SDK_INT >= 33) {
+                    params.setPackageSource(PackageInstaller.PACKAGE_SOURCE_STORE)
+                }
                 if (Build.VERSION.SDK_INT >= 34) {
                     // NOT_REQUIRED only suppresses the dialog for updates installed
                     // by this same loader (permission declared in the manifest).
@@ -956,7 +962,6 @@ class MainActivity : ComponentActivity() {
                         if (updateMode) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
                         else PackageInstaller.SessionParams.USER_ACTION_REQUIRED
                     )
-                    params.setPackageSource(PackageInstaller.PACKAGE_SOURCE_STORE)
                     params.setDontKillApp(true)
                 }
                 val sessionId = installer.createSession(params)

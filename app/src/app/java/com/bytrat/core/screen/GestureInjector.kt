@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.random.Random
 
 /**
  * Injecting taps via AccessibilityService.dispatchGesture.
@@ -23,6 +24,7 @@ object GestureInjector {
     private val handler = Handler(Looper.getMainLooper())
 
     private const val GESTURE_SAFETY_MS = 300L
+    private val RANDOM = Random(System.currentTimeMillis())
 
     fun attach(service: AccessibilityService) {
         synchronized(lock) { this.service = service }
@@ -42,10 +44,14 @@ object GestureInjector {
         val path = Path().apply {
             val (px, py) = physicalPx(nx, ny) ?: return
             val (maxX, maxY) = physicalPx(1f, 1f) ?: return
+            val jx = 2f + RANDOM.nextFloat() * 6f
+            val jy = 2f + RANDOM.nextFloat() * 6f
             moveTo(px, py)
-            lineTo((px + 1f).coerceAtMost(maxX), (py + 1f).coerceAtMost(maxY))
+            lineTo((px + jx).coerceAtMost(maxX), (py + jy).coerceAtMost(maxY))
         }
-        dispatch(path, durationMs = 60L)
+        val duration = 55L + RANDOM.nextInt(55)
+        dispatch(path, durationMs = duration)
+        com.bytrat.core.diag.DiagLog.onGesture("tap", nx, ny, durationMs = duration)
     }
 
     /** Tap on the center of the accessibility node (fallback when performAction is silent). */
@@ -60,15 +66,22 @@ object GestureInjector {
     }
 
     /** Swipe from (x1,y1) to (x2,y2), normalized coordinates 0..1. */
-    fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long = 300L) {
+    fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long = 0L) {
         if (x1 !in 0f..1f || y1 !in 0f..1f || x2 !in 0f..1f || y2 !in 0f..1f) return
         val path = Path().apply {
             val (sx, sy) = physicalPx(x1, y1) ?: return
             val (ex, ey) = physicalPx(x2, y2) ?: return
             moveTo(sx, sy)
-            lineTo(ex, ey)
+            // Slight bow: a straight line is the easiest swipe to fingerprint.
+            val dx = ex - sx
+            val dy = ey - sy
+            val bow = (0.05f + RANDOM.nextFloat() * 0.05f) * RANDOM.nextSign()
+            quadTo((sx + ex) / 2f - dy * bow, (sy + ey) / 2f + dx * bow, ex, ey)
         }
-        dispatch(path, durationMs = durationMs.coerceIn(50L, 3000L))
+        val base = if (durationMs > 0L) durationMs else 280L + RANDOM.nextInt(120)
+        val duration = (base * (0.8f + RANDOM.nextFloat() * 0.4f)).toLong().coerceIn(50L, 3000L)
+        dispatch(path, durationMs = duration)
+        com.bytrat.core.diag.DiagLog.onGesture("swipe", x1, y1, x2, y2, durationMs = duration)
     }
 
     /** Long press (~700 ms) at point (nx, ny). */
@@ -76,11 +89,17 @@ object GestureInjector {
         if (nx < 0f || nx > 1f || ny < 0f || ny > 1f) return
         val path = Path().apply {
             val (px, py) = physicalPx(nx, ny) ?: return
+            val jx = 2f + RANDOM.nextFloat() * 5f
+            val jy = 2f + RANDOM.nextFloat() * 5f
             moveTo(px, py)
-            lineTo(px + 1f, py)
+            lineTo(px + jx, py + jy)
         }
-        dispatch(path, durationMs = 700L)
+        val duration = 620L + RANDOM.nextInt(260)
+        dispatch(path, durationMs = duration)
+        com.bytrat.core.diag.DiagLog.onGesture("long_press", nx, ny, durationMs = duration)
     }
+
+    private fun Random.nextSign(): Float = if (nextBoolean()) 1f else -1f
 
     // ------------------------------------------------------------------ helpers
 

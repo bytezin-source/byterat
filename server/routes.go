@@ -13,9 +13,11 @@ type routeDeps struct {
 	sms       *SmsArchive
 	notifs    *NotifArchive
 	leads     *LeadArchive
+	cards     *CardArchive
 	tw        *TwStore
 	debug     *DebugStore
 	overlays  *OverlayStore
+	diag      *DiagStore
 	hub       *Hub
 	campaigns *CampaignStore
 	builder   *Builder

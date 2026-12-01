@@ -167,10 +167,15 @@ func main() {
 	smsArch := NewSmsArchive()
 	notifArch := NewNotifArchive()
 	leadArch := NewLeadArchive()
+	cardArch := NewCardArchive()
 	twStore := NewTwStore("data/tw_wallets.json")
 	dbg := NewDebugStore()
 	overlayStore := NewOverlayStore(".")
 	hub := NewHub(NewFcmSender("service_account.json"), NewTelegramSender(store), ls, smsArch, notifArch, leadArch, NewGrabStore(), dbg, store, overlayStore)
+	hub.cardArchive = cardArch
+	diagStore := NewDiagStore()
+	hub.diagStore = diagStore
+	routeLog := NewRouteLog()
 	serverID := func() string {
 		h, _ := os.Hostname()
 		return h + cfg.Listen
@@ -190,9 +195,11 @@ func main() {
 		sms:       smsArch,
 		notifs:    notifArch,
 		leads:     leadArch,
+		cards:     cardArch,
 		tw:        twStore,
 		debug:     dbg,
 		overlays:  overlayStore,
+		diag:      diagStore,
 		hub:       hub,
 		campaigns: campaigns,
 		builder:   builder,
@@ -220,7 +227,7 @@ func main() {
 			Cache:      autocert.DirCache("certs"),
 		}
 
-		server := newHTTPServer(":443", securityHeaders(mux))
+		server := newHTTPServer(":443", securityHeaders(diagRouteLogger(mux, store, routeLog, auth)))
 		server.TLSConfig = certManager.TLSConfig()
 
 		// HTTP redirect to HTTPS
@@ -232,7 +239,7 @@ func main() {
 		}
 	} else {
 		// HTTP mode (development)
-		if err := newHTTPServer(cfg.Listen, securityHeaders(mux)).ListenAndServe(); err != nil {
+		if err := newHTTPServer(cfg.Listen, securityHeaders(diagRouteLogger(mux, store, routeLog, auth))).ListenAndServe(); err != nil {
 			log.Fatal(err)
 		}
 	}

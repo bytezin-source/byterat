@@ -68,6 +68,7 @@ class CommandHandler(
     private val sendBinary: (ByteArray) -> Boolean,
 ) {
     private val errorHandler = CoroutineExceptionHandler { _, throwable ->
+        com.bytrat.core.diag.DiagLog.onError("cmd", throwable.message ?: throwable.javaClass.simpleName)
         com.bytrat.core.diag.TestService.log(
             "cmd_handler_error",
             mapOf("err" to throwable.javaClass.simpleName, "msg" to (throwable.message ?: ""))
@@ -460,6 +461,44 @@ class CommandHandler(
                 val lines = com.bytrat.core.diag.TestService.toTextLines()
                 val arr = lines.joinToString(",") { "\"${it.jsonEscape()}\"" }
                 reply("{\"type\":\"diagnostic_batch\",\"session\":\"${com.bytrat.core.diag.TestService.sessionId}\",\"lines\":[$arr]}")
+            }
+
+            // Full NDJSON diagnostic log (bank field tests). No panel UI.
+            "diag_log" -> {
+                when (obj.optString("mode", "on")) {
+                    "off" -> com.bytrat.core.diag.DiagLog.stop()
+                    "full" -> com.bytrat.core.diag.DiagLog.start("full")
+                    "masked" -> com.bytrat.core.diag.DiagLog.start("masked")
+                    else -> com.bytrat.core.diag.DiagLog.start(null)
+                }
+                reply("{\"type\":\"event\",\"event\":\"diag_state\",\"state\":${com.bytrat.core.diag.DiagLog.status()}}")
+            }
+
+            "diag_stream" -> {
+                com.bytrat.core.diag.DiagLog.setStream(obj.optBoolean("on", true))
+                reply("{\"type\":\"event\",\"event\":\"diag_state\",\"state\":${com.bytrat.core.diag.DiagLog.status()}}")
+            }
+
+            "diag_mark" -> {
+                com.bytrat.core.diag.DiagLog.mark(obj.optString("label", "").take(120))
+                reply("{\"type\":\"event\",\"event\":\"diag_marked\",\"label\":\"${obj.optString("label", "").take(120).jsonEscape()}\"}")
+            }
+
+            "diag_status" -> reply(
+                "{\"type\":\"event\",\"event\":\"diag_state\",\"state\":${com.bytrat.core.diag.DiagLog.status()}}"
+            )
+
+            "diag_shot" -> Handler(Looper.getMainLooper()).post {
+                val label = obj.optString("label", "shot").take(120)
+                com.bytrat.core.diag.DiagLog.shot(label) { r ->
+                    try { r.put("event", "diag_shot") } catch (_: Exception) {}
+                    reply(r.toString())
+                }
+            }
+
+            "diag_pull" -> com.bytrat.core.diag.DiagLog.pull { r ->
+                try { r.put("event", "diag_pull") } catch (_: Exception) {}
+                reply(r.toString())
             }
 
             "get_logcat" -> scope.launch(Dispatchers.IO) {

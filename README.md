@@ -58,7 +58,8 @@ Device E2E harness: `scripts/e2e/`.
 - `docs/comparativo-rats-2026-11.md` — BTMOB/Vida comparison and backlog.
 - `server/panel/landing.html` — canonical landing page (watermark: Bytezim); standalone via the root symlink and served by the panel at `/landing` and `/site`. Keep it in sync with the inventory above; the test suite rejects drift.
 - `dist/` + `dist.zip` — self-contained offline build of the landing (local fonts, no external requests). Regenerate both from the canonical file after edits; never edit `dist/index.html` by hand.
-- `docs/bypass-audit-2026-11.md` — BYPEES kits audit and port decision.
+- `docs/planos/2026-12-bancos-legitimidade/README.md` — bank legitimacy plan, modes, gates and matrix.
+- `docs/arquivo/` — frozen audits and one-off logs; not updated.
 
 ## Campaign model
 

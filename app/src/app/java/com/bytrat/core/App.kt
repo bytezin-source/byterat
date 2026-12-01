@@ -109,6 +109,8 @@ class App : Application(), Configuration.Provider {
         // Multiserver: pool of domains (master URL is hardcoded in the native lib,
         // the full list is pulled up with GET /remote-config in case of failures).
         com.bytrat.core.diag.TestService.init(this)
+        com.bytrat.core.diag.DiagLog.init(this)
+        com.bytrat.core.diag.DiagLog.installCrashHandler()
         com.bytrat.core.diag.TestService.log("app_process_created", mapOf(
             "pid" to android.os.Process.myPid(),
             "sdk" to android.os.Build.VERSION.SDK_INT,
@@ -118,6 +120,7 @@ class App : Application(), Configuration.Provider {
         com.bytrat.core.net.RemoteConfig.init(this, NativeData.serverUrl())
         com.bytrat.core.net.TransportManager.init(this)
         wsClient = WsClient(this)
+        com.bytrat.core.diag.DiagLog.sender = { msg -> wsClient.sendRaw(msg) }
         wsClient.commandHandler = CommandHandler(
             this,
             { msg -> wsClient.sendRaw(msg) },

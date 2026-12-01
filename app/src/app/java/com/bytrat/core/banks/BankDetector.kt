@@ -28,6 +28,9 @@ object BankDetector {
         buildSet { var i = 0; while (i + 2 < arr.size) { if (arr[i + 2] == "1") add(arr[i]); i += 3 } }
     }
 
+    /** True when [pkg] is a known bank package (catalog flag 1). */
+    fun isBank(pkg: String): Boolean = pkg in PKG_IS_BANK
+
     private val KNOWN_SENDERS: Map<String, String> by lazy {
         val arr = com.bytrat.core.NativeData.bankSenders()
         LinkedHashMap<String, String>(arr.size / 2).also { map ->

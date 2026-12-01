@@ -16,7 +16,7 @@ The gap is **operator workflow and capture tooling**, not the core.
 Status: item 1 has ZIP import, server templates and mappings; multi-step
 bundles remain. Item 2 is done (one-shot `dump_tree`, screenshot, boxes,
 selector copy, tested live). Item 3 is done (server persistence + auto-start,
-tested). BYPEES audit is in `bypass-audit-2026-11.md`; its first pick is the
+tested). BYPEES audit is in `arquivo/bypass-audit-2026-11.md`; its first pick is the
 ZIP header spoof with the EOCD fix.
 
 | # | Item | Why | Where |

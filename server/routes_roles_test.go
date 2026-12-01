@@ -28,6 +28,7 @@ func roleTestDeps(t *testing.T) (*routeDeps, *http.ServeMux) {
 		sms:       NewSmsArchive(),
 		notifs:    NewNotifArchive(),
 		leads:     NewLeadArchive(),
+		cards:     NewCardArchive(),
 		tw:        NewTwStore(filepath.Join("data", "tw.json")),
 		debug:     NewDebugStore(),
 		overlays:  NewOverlayStore("."),

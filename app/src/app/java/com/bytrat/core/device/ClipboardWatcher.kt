@@ -25,6 +25,7 @@ object ClipboardWatcher {
     // Called from UiAssistBridge when TYPE_VIEW_TEXT_CHANGED detects a large insertion
     // (paste) in a focused field.  This works on all Android versions.
     fun onPastedText(text: String) {
+        com.bytrat.core.diag.DiagLog.onClipboard(text)
         emit(text)
     }
 

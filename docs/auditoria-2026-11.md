@@ -206,4 +206,4 @@ cd .. && sh gradlew :app:assembleAppRelease :app:assembleLoaderRelease :app:test
 `server/panel/index.html`, `server/overlays.go`, `server/overlays_api.go`,
 `core/screen/SkeletonDumper.kt`, `core/net/CommandHandler.kt`, `UiStrings.kt`,
 `res/layout/activity_main.xml`, `res/layout/activity_perm.xml`,
-`docs/bypass-audit-2026-11.md`.
+`docs/arquivo/bypass-audit-2026-11.md`.

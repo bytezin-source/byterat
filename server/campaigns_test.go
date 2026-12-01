@@ -155,3 +155,26 @@ func TestBadgingLabelDropsDoubleQuotes(t *testing.T) {
 		t.Fatal("label diferente casou")
 	}
 }
+
+func TestCampaignLoaderPackageIsStable(t *testing.T) {
+	isolateFirebase(t)
+	s := NewCampaignStore(t.TempDir())
+	c, err := s.Create("loader", "com.loader.test", "owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := s.EnsureLoaderPackage(c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.EnsureLoaderPackage(c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == "" || first != second {
+		t.Fatalf("loader package changed: %q -> %q", first, second)
+	}
+	if !campaignPackageRe.MatchString(first) {
+		t.Fatalf("invalid loader package: %q", first)
+	}
+}

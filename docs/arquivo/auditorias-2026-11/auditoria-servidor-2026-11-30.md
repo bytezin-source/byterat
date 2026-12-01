@@ -8,8 +8,8 @@ Severity: **P0** exploit/data loss, **P1** likely bug/security, **P2**
 edge/robustness, **P3** cleanup. Static findings only; every item below is
 traceable to the cited code. Already-fixed items in
 `docs/auditoria-2026-11.md` were not re-reported unless the current code still
-differs from that document. Parallel audits `docs/auditoria-app-2026-11-30.md`
-and `docs/auditoria-painel-2026-11-30.md` cover the app and the panel; this
+differs from that document. Parallel audits `docs/arquivo/auditorias-2026-11/auditoria-app-2026-11-30.md`
+and `docs/arquivo/auditorias-2026-11/auditoria-painel-2026-11-30.md` cover the app and the panel; this
 document stays on the Go server and includes panel code only where a server
 data path enables an exploit (P0-1) or the server emits the unsafe value.
 

@@ -45,6 +45,9 @@ type Config struct {
 	// PeerSynced pins the first peer exchange: after it, /api/peer/sync only
 	// accepts the key already stored here.
 	PeerSynced bool `json:"peer_synced,omitempty"`
+	// DiagLog turns on full NDJSON capture (device events, routes) and asks
+	// devices to stream on connect. Off by default; no panel UI.
+	DiagLog bool `json:"diag_log,omitempty"`
 }
 
 // ConfigStore is a concurrency-safe config holder persisted to config.json.

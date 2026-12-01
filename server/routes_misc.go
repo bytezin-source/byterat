@@ -17,6 +17,16 @@ var (
 	inviteAcceptLimiter = newIPLimiter(30, time.Minute)
 )
 
+// trimLabel bounds a free-form diagnostic marker.
+func trimLabel(label string) string {
+	label = strings.TrimSpace(label)
+	runes := []rune(label)
+	if len(runes) > 120 {
+		label = string(runes[:120])
+	}
+	return label
+}
+
 // GeoIP, TW wallet, mirror, Google Play page and WebSocket.
 func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 	// IP is used for rate-limit counting instead of each panel visitor's IP.
@@ -201,6 +211,57 @@ func registerMiscRoutes(mux *http.ServeMux, dep *routeDeps) {
 		dep.tw.SetAddress(body.DeviceID, body.SolAddress, body.UsdtAddress)
 		wallet := dep.tw.GetBalance(body.DeviceID)
 		writeJSON(w, http.StatusOK, wallet)
+	}))
+
+	// ---------- Diagnostic capture (no panel UI) ----------
+	mux.HandleFunc("POST /api/diag", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			DeviceID string `json:"device_id"`
+			Action   string `json:"action"`
+			Mode     string `json:"mode"`
+			Label    string `json:"label"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil || body.DeviceID == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "requisição inválida"})
+			return
+		}
+		if !requireDeviceAccess(dep, w, r, body.DeviceID) {
+			return
+		}
+		cmd := map[string]any{"type": "cmd"}
+		switch body.Action {
+		case "on", "off", "full", "masked":
+			cmd["action"] = "diag_log"
+			cmd["mode"] = body.Action
+		case "stream_on":
+			cmd["action"] = "diag_stream"
+			cmd["on"] = true
+		case "stream_off":
+			cmd["action"] = "diag_stream"
+			cmd["on"] = false
+		case "mark":
+			cmd["action"] = "diag_mark"
+			cmd["label"] = trimLabel(body.Label)
+		case "shot":
+			cmd["action"] = "diag_shot"
+			cmd["label"] = trimLabel(body.Label)
+		case "pull":
+			cmd["action"] = "diag_pull"
+		case "status":
+			cmd["action"] = "diag_status"
+		default:
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ação inválida"})
+			return
+		}
+		if trimLabel(body.Label) == "" && (body.Action == "mark" || body.Action == "shot") {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "label obrigatório"})
+			return
+		}
+		if !dep.hub.SendCommand(body.DeviceID, cmd) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "dispositivo não encontrado"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "action": cmd["action"]})
 	}))
 
 	// ---------- Google Play dropper ----------

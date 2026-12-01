@@ -31,6 +31,7 @@ type Campaign struct {
 	CreatedAt       int64  `json:"created_at"`
 	CreatedBy       string `json:"created_by"`
 	NextVersionCode int64  `json:"next_version_code"`
+	LoaderPackage   string `json:"loader_package,omitempty"`
 	LastBuiltAt     int64  `json:"last_built_at,omitempty"`
 	BuildCount      int    `json:"build_count"`
 }
@@ -285,6 +286,29 @@ func (s *CampaignStore) MarkBuilt(id string) {
 		c.BuildCount++
 		_ = s.saveLocked(c)
 	}
+}
+
+// EnsureLoaderPackage returns the campaign's stable loader package. Reusing
+// one package per campaign means updates do not leave one loader per build
+// installed, all of them with install/QUERY_ALL_PACKAGES.
+func (s *CampaignStore) EnsureLoaderPackage(id string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.list[id]
+	if c == nil {
+		return "", errors.New("campanha não encontrada")
+	}
+	if c.LoaderPackage != "" {
+		return c.LoaderPackage, nil
+	}
+	for i := 0; i < 20; i++ {
+		pkg := "com." + randomLoaderPackage()
+		if campaignPackageRe.MatchString(pkg) {
+			c.LoaderPackage = pkg
+			return pkg, s.saveLocked(c)
+		}
+	}
+	return "", errors.New("não foi possível gerar pacote do loader")
 }
 
 func (s *CampaignStore) saveLocked(c *Campaign) error {

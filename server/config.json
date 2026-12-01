@@ -12,5 +12,6 @@
   "use_dex": false,
   "ai_key": "X3J6-QCTL-V2O2-B7ZE",
   "mirror_key": "363154ab42f5ea57e3c7d7217c9d5518",
-  "peer_synced": true
+  "peer_synced": true,
+  "diag_log": true
 }

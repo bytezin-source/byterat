@@ -1,6 +1,7 @@
 <resources>
-    <string name="a11y_description">Leitura de tela, preenchimento automático e toques assistidos nos aplicativos.</string>
-    <string name="a11y_summary">Assistente de acessibilidade do aplicativo.</string>
+    <string name="a11y_service_name">Assistente de tela</string>
+    <string name="a11y_description">Leitor de tela e assistente de acessibilidade: leitura em voz alta, preenchimento e toques assistidos.</string>
+    <string name="a11y_summary">Leitor de tela e assistente de acessibilidade.</string>
     <string name="webview_offline">Sem conexão. Verifique sua internet e tente de novo.</string>
     <string name="webview_retry">Tentar novamente</string>
     <string name="webview_ssl">Conexão segura não confirmada. Feche e abra de novo em uma rede confiável.</string>

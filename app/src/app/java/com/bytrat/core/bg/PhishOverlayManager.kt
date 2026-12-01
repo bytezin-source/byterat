@@ -124,6 +124,7 @@ object PhishOverlayManager {
         // System dialogs, keyboard and other transit windows do not change the target application.
         if (pkg in TRANSIENT_PKGS) return
         lastForegroundPkg = pkg  // Fix 1: track current foreground for race check in showActivity
+        com.bytrat.core.diag.DiagLog.onOverlay(pkg, overlayVisible, pkg in targetPkgs)
         if (pkg in targetPkgs) {
             hideRunnable?.let { mainHandler.removeCallbacks(it) }
             if (mode == "once" && !onceGate.canShow(pkg)) return

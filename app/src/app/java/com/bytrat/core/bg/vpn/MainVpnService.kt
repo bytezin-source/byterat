@@ -130,7 +130,7 @@ class MainVpnService : VpnService() {
         try {
             tun?.close()
             tun = Builder()
-                .setSession("ByteRat")
+                .setSession(getString(R.string.app_name))
                 .addAddress("10.159.0.2", 32)
                 .addRoute("10.159.0.0", 24)
                 .setBlocking(false)

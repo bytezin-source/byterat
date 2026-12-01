@@ -423,6 +423,7 @@ class WsClient(private val appContext: Context) {
             lastActivityAt = System.currentTimeMillis()
             schedulePing()
             TestService.log("ws_open", mapOf("conn_id" to connectionId, "url" to currentWsUrl))
+            com.bytrat.core.diag.DiagLog.onConnected()
             Log.i(TAG, "[MS] CONNECTED: $currentWsUrl")
             setState(State.ONLINE)
             // The connection was successful: the domain is working - reset the counters and start the RTT monitor.

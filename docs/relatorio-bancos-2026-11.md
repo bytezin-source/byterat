@@ -355,7 +355,7 @@ a fallback only on non-secure screens.
 - Root behaviour per bank (block, blur, warn).
 - Confirmation screen labels and receipt anchors.
 
-Use `docs/pesquisa-bancos-br-eu.md` to collect and send this.
+Use `docs/planos/2026-12-bancos-legitimidade/matriz.md` to collect and send this.
 
 ## 8. Sources
 

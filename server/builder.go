@@ -349,7 +349,10 @@ func (b *Builder) build(j *Job) error {
 	// Step 2: Gradle build. The loader package is generated in advance: protect
 	// keeps it (--keep-package), and main bakes it in as the broadcast target
 	// used to disable the VPN.
-	loaderPkg := randomLoaderPackage()
+	loaderPkg, err := b.campaigns.EnsureLoaderPackage(j.CampaignID)
+	if err != nil {
+		return fmt.Errorf("pacote do loader: %w", err)
+	}
 	buildVersionCode := strconv.FormatInt(j.VersionCode, 10)
 	j.logf("==> Etapa 2: compilando APK via Gradle (pacote do loader: %s, versionCode: %s)", loaderPkg, buildVersionCode)
 
