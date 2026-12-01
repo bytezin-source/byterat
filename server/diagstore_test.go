@@ -39,8 +39,22 @@ func TestDiagStoreAppendKeepsOrderAndDedupesSeq(t *testing.T) {
 		[]byte(`{"seq":3,"kind":"c"}`),
 	})
 	path := filepath.Join(diagDeviceDir("uid1"), "sess.ndjson")
-	got := waitDiagFile(t, path)
-	if want := "{\"seq\":1,\"kind\":\"a\"}\n{\"seq\":2,\"kind\":\"b\"}\n{\"seq\":3,\"kind\":\"c\"}\n"; got != want {
+	want := "{\"seq\":1,\"kind\":\"a\"}\n{\"seq\":2,\"kind\":\"b\"}\n{\"seq\":3,\"kind\":\"c\"}\n"
+	deadline := time.Now().Add(2 * time.Second)
+	var got string
+	for time.Now().Before(deadline) {
+		data, err := os.ReadFile(path)
+		if err == nil && string(data) == want {
+			got = string(data)
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got == "" {
+		data, _ := os.ReadFile(path)
+		got = string(data)
+	}
+	if got != want {
 		t.Fatalf("unexpected lines:\n%s", got)
 	}
 }

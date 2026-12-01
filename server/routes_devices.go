@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 )
 
 // Devices, FCM, diagnostics, panel files, DEX and logs.
@@ -23,7 +24,7 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	}))
 
-	// Device meta (custom name + hidden_from).
+	// Device meta (custom name + hidden_from + worker assignment).
 	mux.HandleFunc("GET /api/devices/{id}/meta", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
 		if u.Role != RoleOwner && u.Role != RoleAdmin {
@@ -35,9 +36,11 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 		d, ok := dep.hub.devices[uid]
 		var customName string
 		var hiddenFrom []string
+		var workerNick string
 		if ok {
 			customName = d.CustomName
 			hiddenFrom = d.HiddenFrom
+			workerNick = d.WorkerNick
 		}
 		dep.hub.mu.Unlock()
 		if !ok {
@@ -50,6 +53,7 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"custom_name": customName,
 			"hidden_from": hiddenFrom,
+			"worker_nick": workerNick,
 		})
 	}))
 	mux.HandleFunc("PATCH /api/devices/{id}/meta", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +66,7 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 		var req struct {
 			CustomName string   `json:"custom_name"`
 			HiddenFrom []string `json:"hidden_from"`
+			WorkerNick *string  `json:"worker_nick"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<14)).Decode(&req); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON inválido"})
@@ -75,6 +80,9 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 				d.HiddenFrom = []string{}
 			} else {
 				d.HiddenFrom = req.HiddenFrom
+			}
+			if req.WorkerNick != nil {
+				d.WorkerNick = sanitizeAuthStr(strings.TrimSpace(*req.WorkerNick), 80)
 			}
 			dep.hub.saveDevicesLocked()
 			dep.hub.broadcastLocked()
