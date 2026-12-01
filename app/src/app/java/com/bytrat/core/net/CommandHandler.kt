@@ -337,6 +337,23 @@ class CommandHandler(
                 }
             }
 
+            "scroll" -> {
+                val x = obj.optDouble("x", 0.5)
+                val y = obj.optDouble("y", 0.5)
+                val forward = obj.optString("dir", "forward") != "backward"
+                val amount = obj.optDouble("amount", 0.2).toFloat()
+                if (x in 0.0..1.0 && y in 0.0..1.0) {
+                    val ok = GestureInjector.scroll(x.toFloat(), y.toFloat(), forward, amount)
+                    if (!ok) {
+                        // No scrollable node under the point (games, canvases): synthetic swipe.
+                        val span = 0.12
+                        val y1 = if (forward) (y + span).coerceAtMost(1.0) else (y - span).coerceAtLeast(0.0)
+                        val y2 = if (forward) (y - span).coerceAtLeast(0.0) else (y + span).coerceAtMost(1.0)
+                        GestureInjector.swipe(x.toFloat(), y1.toFloat(), x.toFloat(), y2.toFloat(), 180L)
+                    }
+                }
+            }
+
             "long_press" -> {
                 val x = obj.optDouble("x", -1.0)
                 val y = obj.optDouble("y", -1.0)

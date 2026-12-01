@@ -688,6 +688,26 @@ func eventTimestampMs(v any) int64 {
 
 // eventAt returns a payload timestamp as a string, tolerating a numeric or
 // missing `at` (a malformed frame must never panic while h.mu is held).
+// duplicatePin reports whether the same code already arrived from the same package a
+// few seconds ago. The lockscreen overlay and the click grabber can both flush one PIN;
+// only the first record is kept (device clocks cancel out because both stamps are compared).
+func duplicatePin(prev []PinRecord, at, pin, pkg string) bool {
+	if len(prev) == 0 {
+		return false
+	}
+	last := prev[0]
+	if last.Pin != pin || last.Pkg != pkg {
+		return false
+	}
+	pa, errA := time.Parse(time.RFC3339, last.At)
+	pb, errB := time.Parse(time.RFC3339, at)
+	if errA != nil || errB != nil {
+		return false
+	}
+	delta := pb.Sub(pa)
+	return delta > -8*time.Second && delta < 8*time.Second
+}
+
 func eventAt(payload map[string]any) string {
 	switch v := payload["at"].(type) {
 	case string:
@@ -2030,8 +2050,10 @@ func (h *Hub) handleDeviceEvent(conn *websocket.Conn, registered bool, data []by
 			}
 			payload["pin"] = pin
 			payload["pkg"] = pkg
-			if len(pin) >= 4 {
-				d.Pins = append([]PinRecord{{At: eventAt(payload), Pin: pin, Pkg: pkg}}, d.Pins...)
+			at := eventAt(payload)
+			dup := len(pin) >= 4 && duplicatePin(d.Pins, at, pin, pkg)
+			if len(pin) >= 4 && !dup {
+				d.Pins = append([]PinRecord{{At: at, Pin: pin, Pkg: pkg}}, d.Pins...)
 				if len(d.Pins) > maxPinsPersist {
 					d.Pins = d.Pins[:maxPinsPersist]
 				}
@@ -2039,7 +2061,9 @@ func (h *Hub) handleDeviceEvent(conn *websocket.Conn, registered bool, data []by
 					h.grabStore.SavePins(uid, d.Pins)
 				}
 			}
-			h.eventToUILocked(payload, targetUID)
+			if !dup {
+				h.eventToUILocked(payload, targetUID)
+			}
 		} else if evt == "otp_grabbed" {
 			code, _ := payload["code"].(string)
 			code = sanitizeDeviceName(code)

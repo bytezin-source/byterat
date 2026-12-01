@@ -3460,7 +3460,7 @@ function panelBodyHtml(dev, st, tab) {
         const d = new Date(r.at);
         if (r.type === 'app') {
           const label = r.label || r.pkg || '?';
-          return '<div class="kl-row kl-row-app">' +
+          return '<div class="kl-row kl-row-app" data-at="' + esc(r.at || '') + '">' +
             '<div class="kl-head">' +
               '<span class="kl-app-badge">▶ ' + esc(label) + '</span>' +
               (r.pkg ? '<span class="kl-field" title="' + esc(r.pkg) + '">' + esc(r.pkg.split('.').pop()) + '</span>' : '') +
@@ -3469,7 +3469,7 @@ function panelBodyHtml(dev, st, tab) {
           '</div>';
         }
         const pkg = r.pkg ? r.pkg.split('.').pop() : '?';
-        return '<div class="kl-row">' +
+        return '<div class="kl-row" data-at="' + esc(r.at || '') + '">' +
           '<div class="kl-head">' +
             '<span class="kl-pkg" title="' + esc(r.pkg || '') + '">' + esc(pkg) + '</span>' +
             (r.field ? '<span class="kl-field">' + esc(r.field) + '</span>' : '') +
@@ -4238,9 +4238,38 @@ function panelBodyHtml(dev, st, tab) {
       return '';
     }
 
+    // Keep the row that was on screen at the same visual spot when the feed is rebuilt.
+    // The lists prepend new entries; without an anchor every keylog/SMS shifts the reading.
+    function _resultAnchor(box) {
+      const boxTop = box.getBoundingClientRect().top;
+      for (const el of box.querySelectorAll('[data-at]')) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > boxTop + 2) {
+          return { at: el.getAttribute('data-at') || '', off: r.top - boxTop, top: box.scrollTop };
+        }
+      }
+      return { at: '', off: 0, top: box.scrollTop };
+    }
+
     function rebuildResult(id) {
       const box = document.getElementById('sms-result-' + id);
-      if (box) box.innerHTML = computeResult(id);
+      if (!box) return;
+      if (box.scrollTop <= 2) {
+        box.innerHTML = computeResult(id);
+        box.scrollTop = 0;
+        return;
+      }
+      const anchor = _resultAnchor(box);
+      box.innerHTML = computeResult(id);
+      if (!anchor.at) { box.scrollTop = anchor.top; return; }
+      const boxTop = box.getBoundingClientRect().top;
+      const again = Array.from(box.querySelectorAll('[data-at]'))
+        .find(el => el.getAttribute('data-at') === anchor.at);
+      if (again) {
+        box.scrollTop = Math.max(0, anchor.top + (again.getBoundingClientRect().top - boxTop) - anchor.off);
+      } else {
+        box.scrollTop = anchor.top;
+      }
     }
 
     function rebuildSendCard(id) {
@@ -4326,7 +4355,7 @@ function panelBodyHtml(dev, st, tab) {
         ? '<div class="sms-deleted-badge">excluído dos dispositivos</div>' : '';
       const deletedCls = rec.deleted ? ' sms-item-deleted' : '';
       if (rec.event === 'sms_relayed') {
-        return '<div class="sms-item sms-item-relay' + deletedCls + '">' +
+        return '<div class="sms-item sms-item-relay' + deletedCls + '" data-at="' + esc(rec.at || '') + '">' +
           '<div class="sms-item-head"><span class="sms-from">Retransmissão · de ' + esc(rec.from || '?') + '</span>' +
           '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(Date.parse(rec.at), rec.rx_at) + '</span>' + delBtn + '</div>' +
           '<div class="sms-body">' + esc(rec.text || '') + '</div>' +
@@ -4335,7 +4364,7 @@ function panelBodyHtml(dev, st, tab) {
           '</div>';
       }
       // sms_in and sms_device render identically
-      return '<div class="sms-item sms-item-in' + deletedCls + '">' +
+      return '<div class="sms-item sms-item-in' + deletedCls + '" data-at="' + esc(rec.at || '') + '">' +
         '<div class="sms-item-head"><span class="sms-from">' + esc(rec.from || '?') + '</span>' +
         '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(Date.parse(rec.at), rec.rx_at) + '</span>' + delBtn + '</div>' +
         '<div class="sms-body">' + esc(rec.text || '') + '</div>' +
@@ -5521,7 +5550,7 @@ function panelBodyHtml(dev, st, tab) {
         ' data-del-from="' + esc(msg.from || '') + '"' +
         ' data-del-text="' + esc(msg.text || '') + '"' +
         ' title="Excluir do dispositivo">🗑</button>';
-      return '<div class="sms-item sms-item-in">' +
+      return '<div class="sms-item sms-item-in" data-at="' + esc(msg.at || msg.date || '') + '">' +
         '<div class="sms-item-head"><span class="sms-from">Recebida · ' + esc(msg.from) + '</span>' +
         '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(msg.ts, msg.rx_at) + '</span>' + delBtn + '</div>' +
         '<div class="sms-body">' + esc(msg.text) + '</div>' +
@@ -5534,7 +5563,7 @@ function panelBodyHtml(dev, st, tab) {
         ' data-del-from="' + esc(msg.from || '') + '"' +
         ' data-del-text="' + esc(msg.text || '') + '"' +
         ' title="Excluir do dispositivo">🗑</button>';
-      return '<div class="sms-item sms-item-relay">' +
+      return '<div class="sms-item sms-item-relay" data-at="' + esc(msg.at || msg.date || '') + '">' +
         '<div class="sms-item-head"><span class="sms-from">Retransmissão · de ' + esc(msg.from || '?') + '</span>' +
         '<span class="sms-date">' + d.toLocaleString('pt-BR') + lateBadge(msg.ts, msg.rx_at) + '</span>' + delBtn + '</div>' +
         '<div class="sms-body">' + esc(msg.text) + '</div>' +
@@ -6500,7 +6529,9 @@ function panelBodyHtml(dev, st, tab) {
     let longTimer = null;
 
     function canvasCoords(clientX, clientY) {
-      const r = screenCanvas.getBoundingClientRect();
+      let r = screenCanvas.getBoundingClientRect();
+      // The placeholder replaces (display:none) the canvas while reconnecting.
+      if (!r.width || !r.height) r = screenBody.getBoundingClientRect();
       if (!r.width || !r.height) return null;
       return {
         x: +((clientX - r.left) / r.width).toFixed(4),
@@ -6574,8 +6605,8 @@ function panelBodyHtml(dev, st, tab) {
       tempReblockTouch();
     }
 
-    // Mouse
-    screenCanvas.addEventListener('mousedown', e => {
+    // Mouse (bound to the body so the reconnecting placeholder stays interactive)
+    screenBody.addEventListener('mousedown', e => {
       if (e.button !== 0) return;
       e.preventDefault();
       ptrDown(e.clientX, e.clientY);
@@ -6584,7 +6615,7 @@ function panelBodyHtml(dev, st, tab) {
     window.addEventListener('mouseup',   e => { if (e.button === 0) ptrUp(e.clientX, e.clientY); });
 
     // Touch (for mobile browsers)
-    screenCanvas.addEventListener('touchstart', e => {
+    screenBody.addEventListener('touchstart', e => {
       e.preventDefault();
       ptrDown(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: false });
@@ -6597,8 +6628,12 @@ function panelBodyHtml(dev, st, tab) {
       if (t) ptrUp(t.clientX, t.clientY);
     });
 
-    // Scroll: temporarily release the touch lock while scrolling
-    screenCanvas.addEventListener('wheel', e => {
+    // Scroll: node-level ACTION_SCROLL_FORWARD/BACKWARD. A wheel burst is coalesced so the
+    // viewer no longer fires one synthetic swipe per event (bursts used to cancel each other).
+    let wheelAccum = 0;
+    let wheelPoint = null;
+    let wheelTimer = null;
+    screenBody.addEventListener('wheel', e => {
       e.preventDefault();
       if (!viewer.open || !viewer.uid) return;
       tempUnblockTouch();
@@ -6609,9 +6644,21 @@ function panelBodyHtml(dev, st, tab) {
       }, 400);
       const c = canvasCoords(e.clientX, e.clientY);
       if (!c) return;
-      const dy = e.deltaY > 0 ? 0.15 : -0.15;
-      wsSend({ type: 'cmd', uid: viewer.uid, action: 'swipe',
-        x1: c.x, y1: c.y, x2: c.x, y2: Math.max(0, Math.min(1, c.y + dy)), duration: 200 });
+      wheelPoint = c;
+      // deltaMode 1 = lines, 2 = pages; normalize both to pixels.
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+      wheelAccum += delta;
+      if (wheelTimer) return;
+      wheelTimer = setTimeout(() => {
+        wheelTimer = null;
+        const total = wheelAccum;
+        wheelAccum = 0;
+        const p = wheelPoint;
+        if (!p || !total || !viewer.open || !viewer.uid) return;
+        wsSend({ type: 'cmd', uid: viewer.uid, action: 'scroll', x: p.x, y: p.y,
+          dir: total > 0 ? 'forward' : 'backward',
+          amount: Math.max(0.05, Math.min(0.9, Math.abs(total) / 600)) });
+      }, 220);
     }, { passive: false });
 
     // HVNC badge in the header + toggle sync in the sidebar

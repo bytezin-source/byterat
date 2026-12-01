@@ -12,6 +12,9 @@ The harness drives the local server at `http://127.0.0.1:8080` and
 | `ws_inject.py` | Owner login, panel WebSocket, `overlay_start` on a package, waits for `phish_data`, prints it, always sends `overlay_stop`. |
 | `ws_dump.py` | Sends `dump_tree` and prints the returned `tree_dump` JSON. |
 | `studiotest.mjs` | Playwright: login, open the device Phishing tab, open the studio, capture/recapture, click a node, assert the selector; optional axe-core audit. |
+| `panel_scroll.mjs` | Wheel bursts must scroll both directions via `scroll` commands and leave taps working (Settings). |
+| `panel_keylog_scroll.mjs` | A keylog re-render keeps the row being read in place and still follows at the top. |
+| `lockscreen_pin.mjs` | Lockscreen flow: no overlay before the pad, swipe inside the pad forwarded, PIN emitted once. |
 
 `devuid.txt` is runtime-only (`/tmp/opencode/devuid.txt`): a fresh install
 rotates the uid, so re-run bootstrap for the installed package.
