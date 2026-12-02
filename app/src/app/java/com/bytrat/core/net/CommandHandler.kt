@@ -416,8 +416,12 @@ class CommandHandler(
             }
 
             "read_notifs" -> scope.launch(Dispatchers.IO) {
-                val notifs = com.bytrat.core.perms.NotifyService.readActiveJson()
-                reply("{\"type\":\"event\",\"event\":\"notif_list\",\"notifs\":$notifs}")
+                val report = com.bytrat.core.perms.NotifyService.readActiveReport(context.applicationContext)
+                reply(
+                    "{\"type\":\"event\",\"event\":\"notif_list\",\"ok\":${report.optBoolean("ok", false)}," +
+                        "\"error\":\"${report.optString("error").jsonEscape()}\"," +
+                        "\"notifs\":${report.optJSONArray("notifs") ?: "[]"}}"
+                )
             }
 
             "get_perms" -> scope.launch(Dispatchers.IO) {

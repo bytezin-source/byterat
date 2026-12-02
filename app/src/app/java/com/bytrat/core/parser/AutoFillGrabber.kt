@@ -336,7 +336,7 @@ object AutoFillGrabber {
     private fun fire(pkg: String, session: Session, now: Long) {
         val em = emitter ?: return
         session.lastFireMs = now
-        val sb = StringBuilder("{\"type\":\"lead_grab\",\"pkg\":\"")
+        val sb = StringBuilder("{\"type\":\"lead_grab\",\"ts\":").append(now).append(",\"pkg\":\"")
         sb.append(pkg.jsonEscape()).append("\",\"fields\":{")
         var first = true
         for ((k, v) in session.fields) {

@@ -8,6 +8,7 @@ import (
 
 type LeadRecord struct {
 	At     string            `json:"at"`
+	RxAt   string            `json:"rx_at,omitempty"`
 	Pkg    string            `json:"pkg,omitempty"`
 	Fields map[string]string `json:"fields"`
 }

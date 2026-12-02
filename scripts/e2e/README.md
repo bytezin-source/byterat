@@ -15,6 +15,7 @@ The harness drives the local server at `http://127.0.0.1:8080` and
 | `panel_scroll.mjs` | Wheel bursts must scroll both directions via `scroll` commands and leave taps working (Settings). |
 | `panel_keylog_scroll.mjs` | A keylog re-render keeps the row being read in place and still follows at the top. |
 | `lockscreen_pin.mjs` | Lockscreen flow: no overlay before the pad, swipe inside the pad forwarded, PIN emitted once. |
+| `panel_notif_seed.mjs` | A failed curtain read, an empty one and an imported one are shown differently. |
 
 `devuid.txt` is runtime-only (`/tmp/opencode/devuid.txt`): a fresh install
 rotates the uid, so re-run bootstrap for the installed package.

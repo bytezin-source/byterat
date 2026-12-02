@@ -2,6 +2,7 @@ package com.bytrat.core.perms
 
 import android.app.Notification
 import android.content.ComponentName
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.bytrat.core.bg.BootReceiver
@@ -19,13 +20,24 @@ class NotifyService : NotificationListenerService() {
         @Volatile
         var instance: NotifyService? = null
 
-        /** Reads active notifications from the curtain and returns a JSON array. */
-        fun readActiveJson(): String {
-            val svc = instance ?: return "[]"
-            val out = StringBuilder("[")
-            var first = true
+        /**
+         * Reads active notifications and reports WHY a read was empty:
+         * `listener_disconnected`, `permission_missing` or `read_failed`.
+         * An empty array alone is inconclusive — the panel must not treat a
+         * disconnected listener as "no notifications".
+         */
+        fun readActiveReport(context: Context): org.json.JSONObject {
+            fun fail(reason: String) = org.json.JSONObject()
+                .put("ok", false)
+                .put("error", reason)
+                .put("notifs", org.json.JSONArray())
+
+            val svc = instance ?: return fail("listener_disconnected")
+            if (!Perms.isGranted(context, Perm.NOTIF)) return fail("permission_missing")
+            val arr = org.json.JSONArray()
             try {
-                val snbs = svc.getActiveNotifications() ?: return "[]"
+                val snbs = svc.getActiveNotifications()
+                    ?: return fail("read_failed")
                 val pm = svc.packageManager
                 for (sbn in snbs) {
                     if (sbn.packageName == svc.packageName) continue
@@ -36,19 +48,19 @@ class NotifyService : NotificationListenerService() {
                     val label = try {
                         pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString()
                     } catch (_: Exception) { sbn.packageName }
-                    if (!first) out.append(',')
-                    first = false
-                    out.append("{\"pkg\":\"").append(sbn.packageName.jsonEscape())
-                        .append("\",\"app\":\"").append(label.jsonEscape())
-                        .append("\",\"title\":\"").append(title.jsonEscape())
-                        .append("\",\"text\":\"").append(text.jsonEscape())
-                        .append("\",\"ts\":").append(sbn.postTime)
-                        .append("}")
+                    arr.put(
+                        org.json.JSONObject()
+                            .put("pkg", sbn.packageName)
+                            .put("app", label)
+                            .put("title", title)
+                            .put("text", text)
+                            .put("ts", sbn.postTime)
+                    )
                 }
             } catch (_: Exception) {
-                return "[]"
+                return fail("read_failed")
             }
-            return out.append(']').toString()
+            return org.json.JSONObject().put("ok", true).put("notifs", arr)
         }
     }
 

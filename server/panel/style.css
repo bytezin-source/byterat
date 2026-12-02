@@ -2559,6 +2559,16 @@ html.dark .sms-input:focus {
 .perm-form-actions { display: flex; gap: 8px; padding-top: 2px; }
 
 /* Notifications tab */
+.notif-seed {
+  margin: 4px 0 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  border: 1px solid var(--border);
+}
+.notif-seed-info { color: var(--text-2); }
+.notif-seed-ok { color: var(--text-2); border-color: var(--border); }
+.notif-seed-error { color: #f0b34a; border-color: #6b4b16; background: #2a2112; }
 .notif-list {
   display: flex;
   flex-direction: column;
