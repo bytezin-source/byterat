@@ -6,6 +6,8 @@
 # both documented styles work (curl would otherwise treat `-F` as URLs):
 #   scripts/build-campaign.sh <id> <name> -F perm_access=1
 #   scripts/build-campaign.sh <id> <name> -- -F perm_access=1
+# The diagnostic log is on by default in test builds; AUTO_DIAG=0 disables it:
+#   AUTO_DIAG=0 scripts/build-campaign.sh <id> <name> -- -F perm_access=1
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,7 +35,7 @@ for arg in "${EXTRA[@]}"; do
   esac
   if [ -n "$field" ]; then
     case "$field" in
-      perm_*=*|auto_grant=*)
+      perm_*=*|auto_grant=*|auto_diag=*)
         name="${field%%=*}"
         case ",${field#*=}," in
           *,1,*|*,true,*|*,yes,*) WANT_PERMS+=("$name") ;;
@@ -42,7 +44,7 @@ for arg in "${EXTRA[@]}"; do
     esac
   elif [ "$prev" = "-F" ] || [ "$prev" = "--form" ] || [ "$prev" = "--form-string" ]; then
     case "$arg" in
-      perm_*=*|auto_grant=*)
+      perm_*=*|auto_grant=*|auto_diag=*)
         name="${arg%%=*}"
         case ",${arg#*=}," in
           *,1,*|*,true,*|*,yes,*) WANT_PERMS+=("$name") ;;
@@ -56,6 +58,9 @@ done
 [ -s "$COOKIE" ] || { echo "missing owner cookie: $COOKIE" >&2; exit 1; }
 
 # --form-string: names starting with @ or containing ;type= stay literal.
+if [ "${AUTO_DIAG:-1}" = "0" ] && [[ " ${EXTRA[*]} " != *" auto_diag= "* ]]; then
+  EXTRA+=("-F" "auto_diag=0")
+fi
 resp="$(curl -s -b "$COOKIE" --form-string "name=$NAME" --form-string "campaign_id=$CAMPAIGN" "${EXTRA[@]}" "$BASE/api/build")"
 id="$(printf '%s' "$resp" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
 [ -n "$id" ] || { echo "build not created: $resp" >&2; exit 1; }

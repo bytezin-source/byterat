@@ -25,11 +25,6 @@ const PASSWORD = process.env.OWNER_PASSWORD || 'ODiqabGRKIk9Q*GTD2E6OHkC';
 const UID = process.env.DEVUID || readFileSync('/tmp/opencode/devuid.txt', 'utf8').trim();
 const ADB = ['-s', process.env.ADB_SERIAL || 'emulator-5554'];
 const PIN = process.env.EMU_PIN || '123456';
-const KEYS = {
-  1: [266, 1146], 2: [540, 1146], 3: [814, 1146],
-  4: [266, 1399], 5: [540, 1399], 6: [814, 1399],
-};
-const ENTER = [814, 1905];
 
 function adb(...args) {
   return execFileSync('adb', [...ADB, 'shell', ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -45,6 +40,31 @@ function padWindowCount() {
 }
 function keyguardShowing() {
   return /showing=true/.test(adb('dumpsys', 'window', 'policy'));
+}
+function padRect() {
+  for (const line of adb('dumpsys', 'window', 'windows').split('\n')) {
+    const m = line.match(/mAttrs=\{\((\d+),(\d+)\)\((\d+)x(\d+)\)/);
+    if (m && Number(m[3]) > 10) return { x: +m[1], y: +m[2], w: +m[3], h: +m[4] };
+  }
+  return null;
+}
+// Digits live in a 3x4 grid inside the pad window; deriving them from the live
+// rect survives keyguard layout shifts (clock/notification area changes height).
+function keyPoints() {
+  const r = padRect();
+  if (!r) throw new Error('pad overlay not found');
+  const px = (c) => Math.round(r.x + (c + 0.5) * r.w / 3);
+  const py = (row) => Math.round(r.y + (row + 0.5) * r.h / 4);
+  const keys = {};
+  for (let d = 1; d <= 9; d++) keys[d] = [px((d - 1) % 3), py(Math.floor((d - 1) / 3))];
+  keys[0] = [px(1), py(3)];
+  return { keys, enter: [px(2), py(3)] };
+}
+function dismissEmergency() {
+  const focus = adb('dumpsys', 'window').split('\n').find((l) => l.includes('mCurrentFocus')) || '';
+  if (!/safetyhub|com\.android\.phone|EmergencyDialer/i.test(focus)) return;
+  adb('input', 'keyevent', 'KEYCODE_BACK');
+  adb('am', 'force-stop', 'com.google.android.apps.safetyhub');
 }
 async function waitFor(fn, ms, label) {
   const end = Date.now() + ms;
@@ -100,13 +120,21 @@ try {
   if (keyguardShowing()) {
     adb('input', 'keyevent', 'KEYCODE_WAKEUP');
     await sleep(1000);
+    dismissEmergency();
+    await sleep(600);
     if (!(await treeHasPin())) {
       adb('input', 'swipe', '540', '2000', '540', '700', '250');
       await sleep(1500);
     }
-    for (const d of PIN) adb('input', 'tap', String(KEYS[d][0]), String(KEYS[d][1]));
-    adb('input', 'tap', String(ENTER[0]), String(ENTER[1]));
-    await waitFor(() => !keyguardShowing(), 8000, 'unlock before the test');
+    await waitFor(() => padWindowCount() > 0, 8000, 'pad overlay before unlock');
+    for (const d of PIN) {
+      const { keys } = keyPoints();
+      adb('input', 'tap', String(keys[d][0]), String(keys[d][1]));
+      await sleep(700);
+    }
+    await sleep(1000);
+    { const { enter } = keyPoints(); adb('input', 'tap', String(enter[0]), String(enter[1])); }
+    await waitFor(() => !keyguardShowing(), 10000, 'unlock before the test');
     await sleep(1200);
   }
 
@@ -146,17 +174,20 @@ try {
   }
   const focus = adb('dumpsys', 'window').split('\n').find((l) => l.includes('mCurrentFocus')) || '';
   if (/emergency/i.test(focus)) fail('lockscreen swipe landed on the emergency dialer');
+  if (/safetyhub|com\.android\.phone|EmergencyDialer/i.test(focus)) { dismissEmergency(); await sleep(900); }
 
   if (padWindowCount() === 0) fail('pad overlay disappeared after the swipe');
 
   pinEvents = []; // ignore the PIN used to unlock before the test
+  await waitFor(() => padWindowCount() > 0, 8000, 'pad overlay after the swipe');
   for (const d of PIN) {
-    adb('input', 'tap', String(KEYS[d][0]), String(KEYS[d][1]));
-    await sleep(420);
+    const { keys } = keyPoints();
+    adb('input', 'tap', String(keys[d][0]), String(keys[d][1]));
+    await sleep(700);
   }
-  await sleep(2200); // idle flush
-  adb('input', 'tap', String(ENTER[0]), String(ENTER[1]));
-  await waitFor(() => !keyguardShowing(), 8000, 'unlock with the typed PIN');
+  await sleep(1500); // idle flush
+  { const { enter } = keyPoints(); adb('input', 'tap', String(enter[0]), String(enter[1])); }
+  await waitFor(() => !keyguardShowing(), 10000, 'unlock with the typed PIN');
 
   await sleep(1200);
   const codes = pinEvents.map((p) => p.pin);

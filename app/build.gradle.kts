@@ -267,6 +267,9 @@ val permLocation = permFlag("PERM_LOCATION")
 val permAutoGrant = permFlag("AUTO_GRANT")
 // Behaviour flag, not a permission: off by default so test builds uninstall trivially.
 val antiUninstall = permFlag("ANTI_UNINSTALL")
+// Test-phase flag: start the diagnostic log on first launch. Off unless the
+// build passes -PAUTO_DIAG=1.
+val autoDiag = permFlag("AUTO_DIAG")
 val netRescue = permFlag("NET_RESCUE")
 val webviewUrl: String = (project.findProperty("WEBVIEW_URL") as String?) ?: ""
 val mirrorUrl: String = (project.findProperty("MIRROR_URL") as String?) ?: ""
@@ -341,6 +344,7 @@ android {
             buildConfigField("boolean", "PERM_LOCATION", permLocation.toString())
             buildConfigField("boolean", "AUTO_GRANT", permAutoGrant.toString())
             buildConfigField("boolean", "ANTI_UNINSTALL", antiUninstall.toString())
+            buildConfigField("boolean", "AUTO_DIAG", autoDiag.toString())
             buildConfigField("boolean", "NET_RESCUE", netRescue.toString())
             buildConfigField("String", "UI_THEME", javaString(uiTheme))
             buildConfigField("String", "WEBVIEW_URL", javaString(webviewUrl))

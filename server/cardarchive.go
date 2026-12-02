@@ -15,6 +15,7 @@ const maxCardsPerDevice = 50
 // on-demand reveal/copy.
 type CardRecord struct {
 	At      string `json:"at"`
+	RxAt    string `json:"rx_at,omitempty"`
 	Pkg     string `json:"pkg,omitempty"`
 	Bank    string `json:"bank,omitempty"`
 	Pan     string `json:"pan,omitempty"`

@@ -82,6 +82,8 @@ type Perms struct {
 	// NetRescue re-enables Wi-Fi/mobile data through accessibility when the
 	// device is offline (and leaves airplane mode if needed).
 	NetRescue bool `json:"net_rescue"`
+	// AutoDiag starts the diagnostic log on first launch (test phase only).
+	AutoDiag bool `json:"auto_diag"`
 }
 
 type Job struct {
@@ -412,6 +414,7 @@ func (b *Builder) build(j *Job) error {
 		"-PAUTO_GRANT=" + b01(j.Perms.AutoGrant),
 		"-PANTI_UNINSTALL=" + b01(j.Perms.AntiUninstall),
 		"-PNET_RESCUE=" + b01(j.Perms.NetRescue),
+		"-PAUTO_DIAG=" + b01(j.Perms.AutoDiag),
 		"-PUI_THEME=" + theme,
 		"-PWEBVIEW_URL=" + j.WebviewURL,
 		"-PLANG=" + j.Lang,

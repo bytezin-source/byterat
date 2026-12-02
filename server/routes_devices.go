@@ -139,7 +139,7 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 
 	// Debug API (owner only).
 	mux.HandleFunc("GET /api/debug", handleDebugSummary(dep.auth, dep.debug, dep.hub))
-	mux.HandleFunc("GET /api/debug/{uid}", handleDebugDevice(dep.auth, dep.debug))
+	mux.HandleFunc("GET /api/debug/{uid}", handleDebugDevice(dep.auth, dep.debug, dep.hub))
 
 	// Panel hot-reload API.
 	mux.HandleFunc("GET /api/panel", handlePanelList(dep.auth))

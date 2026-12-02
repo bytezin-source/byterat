@@ -336,6 +336,46 @@ func TestBuildBehaviourFlagsAreOptIn(t *testing.T) {
 	}
 }
 
+func TestBuildAutoDiagDefaultsOnAndCanBeDisabled(t *testing.T) {
+	deps, mux := roleTestDeps(t)
+	camp, err := deps.campaigns.Create("diag", "", "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, tok := roleUser(t, deps.auth, RoleOwner)
+	submit := func(fields map[string]string) *Job {
+		var body strings.Builder
+		mw := multipart.NewWriter(&body)
+		_ = mw.WriteField("name", "teste")
+		_ = mw.WriteField("campaign_id", camp.ID)
+		for k, v := range fields {
+			_ = mw.WriteField(k, v)
+		}
+		mw.Close()
+		r := httptest.NewRequest(http.MethodPost, "/api/build", strings.NewReader(body.String()))
+		r.Header.Set("Content-Type", mw.FormDataContentType())
+		r.AddCookie(&http.Cookie{Name: "session", Value: tok})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, r)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d (%s)", rec.Code, rec.Body.String())
+		}
+		var resp struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatal(err)
+		}
+		return deps.builder.Get(resp.ID)
+	}
+	if job := submit(nil); job == nil || !job.Perms.AutoDiag {
+		t.Fatalf("auto_diag deveria vir ligado por padrão: %+v", job)
+	}
+	if job := submit(map[string]string{"auto_diag": "0"}); job == nil || job.Perms.AutoDiag {
+		t.Fatalf("auto_diag=0 deveria desligar: %+v", job)
+	}
+}
+
 func TestBuildRejectsLongAccessKey(t *testing.T) {
 	deps, mux := roleTestDeps(t)
 	camp, err := deps.campaigns.Create("acesso-longo", "", "tester")

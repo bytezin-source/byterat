@@ -21,6 +21,7 @@ const (
 	DbgTelemetry  DbgKind = "telemetry"
 	DbgExitLog    DbgKind = "exit_log"
 	DbgDiagBatch  DbgKind = "diag_batch"
+	DbgNotifRead  DbgKind = "notif_read"
 )
 
 type DebugEvent struct {
@@ -189,10 +190,12 @@ func (ds *DebugStore) summary(hub *Hub) []dbgSummaryRow {
 }
 
 type dbgDeviceResp struct {
-	UID    string       `json:"uid"`
-	Device string       `json:"device"`
-	PingMs int64        `json:"ping_ms"`
-	Events []DebugEvent `json:"events"`
+	UID         string       `json:"uid"`
+	Device      string       `json:"device"`
+	PingMs      int64        `json:"ping_ms"`
+	DiagDropped int64        `json:"diag_dropped"`
+	DiagFailed  int64        `json:"diag_failed"`
+	Events      []DebugEvent `json:"events"`
 }
 
 func (ds *DebugStore) deviceEvents(uid string) dbgDeviceResp {
@@ -223,13 +226,18 @@ func handleDebugSummary(auth *AuthStore, ds *DebugStore, hub *Hub) http.HandlerF
 }
 
 // handleDebugDevice (GET /api/debug/{uid}) returns all events for one device.
-func handleDebugDevice(auth *AuthStore, ds *DebugStore) http.HandlerFunc {
+func handleDebugDevice(auth *AuthStore, ds *DebugStore, hub *Hub) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
 		if u.Role != RoleOwner {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "apenas o proprietário"})
 			return
 		}
-		writeJSON(w, http.StatusOK, ds.deviceEvents(r.PathValue("uid")))
+		uid := r.PathValue("uid")
+		resp := ds.deviceEvents(uid)
+		if hub.diagStore != nil {
+			resp.DiagDropped, resp.DiagFailed = hub.diagStore.Stats(uid)
+		}
+		writeJSON(w, http.StatusOK, resp)
 	})
 }

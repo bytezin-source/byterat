@@ -62,11 +62,11 @@ func TestDiagStoreAppendKeepsOrderAndDedupesSeq(t *testing.T) {
 func TestDiagStoreSaveChunkReassembles(t *testing.T) {
 	t.Chdir(t.TempDir())
 	store := NewDiagStore()
-	if _, ok := store.SaveChunk("uid1", "pull.zip", 0, 2, []byte("abc")); ok {
+	if _, done, err := store.SaveChunk("uid1", "pull.zip", 0, 2, []byte("abc")); done || err != nil {
 		t.Fatal("single chunk must not complete")
 	}
-	path, ok := store.SaveChunk("uid1", "pull.zip", 1, 2, []byte("def"))
-	if !ok {
+	path, done, err := store.SaveChunk("uid1", "pull.zip", 1, 2, []byte("def"))
+	if !done || err != nil {
 		t.Fatal("second chunk must complete the file")
 	}
 	data, err := os.ReadFile(path)
@@ -91,8 +91,8 @@ func TestDiagSanitizeQueryHidesSecrets(t *testing.T) {
 func TestDiagSaveChunkStaysInsideTheDeviceDir(t *testing.T) {
 	t.Chdir(t.TempDir())
 	store := NewDiagStore()
-	path, ok := store.SaveChunk("uid1", "../escape.zip", 0, 1, []byte("x"))
-	if !ok {
+	path, done, err := store.SaveChunk("uid1", "../escape.zip", 0, 1, []byte("x"))
+	if !done || err != nil {
 		t.Fatal("chunk was not saved")
 	}
 	if !strings.HasPrefix(path, diagDeviceDir("uid1")+string(os.PathSeparator)) {
@@ -171,5 +171,79 @@ func TestTrimLabelIsRuneSafe(t *testing.T) {
 	}
 	if trimLabel("   ") != "" {
 		t.Fatal("blank label survived")
+	}
+}
+
+func TestWriteDiagLineAppendsAndReportsFailure(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "session.ndjson")
+	if err := writeDiagLine(path, []byte(`{"seq":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := waitDiagFile(t, path); got != "{\"seq\":1}\n" {
+		t.Fatalf("written = %q", got)
+	}
+
+	blocker := filepath.Join(dir, "blocker")
+	if err := os.WriteFile(blocker, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeDiagLine(filepath.Join(blocker, "x.ndjson"), []byte(`{}`)); err == nil {
+		t.Fatal("mkdir below a regular file must fail")
+	}
+}
+
+func TestDiagStatsCountQueueDrops(t *testing.T) {
+	d := NewDiagStore()
+	d.queues["uid"] = &diagQueue{ch: make(chan diagLine, 1)}
+	d.Append("uid", "s", [][]byte{[]byte(`{"seq":1}`), []byte(`{"seq":2}`)})
+	dropped, failed := d.Stats("uid")
+	if dropped != 1 || failed != 0 {
+		t.Fatalf("dropped=%d failed=%d", dropped, failed)
+	}
+	if a, b := d.Stats("missing"); a != 0 || b != 0 {
+		t.Fatalf("missing stats = %d/%d", a, b)
+	}
+}
+
+func TestSnapshotCarriesDiagLosses(t *testing.T) {
+	h := minimalHub("uid-1")
+	h.devices["uid-1"].Uid = "uid-1"
+	h.diagStore = NewDiagStore()
+	q := &diagQueue{ch: make(chan diagLine, 1)}
+	q.dropped.Add(2)
+	q.failed.Add(3)
+	h.diagStore.queues["uid-1"] = q
+
+	msg := h.snapshotForUserLocked(&User{ID: "u", Role: RoleOwner})
+	if len(msg.List) != 1 {
+		t.Fatalf("rows = %d", len(msg.List))
+	}
+	if msg.List[0].DiagDropped != 2 || msg.List[0].DiagFailed != 3 {
+		t.Fatalf("dropped=%d failed=%d", msg.List[0].DiagDropped, msg.List[0].DiagFailed)
+	}
+}
+
+func TestDiagSafeCapsLongSessionNames(t *testing.T) {
+	got := diagSafe(strings.Repeat("s", 300), "session")
+	if len(got) > 96 {
+		t.Fatalf("len = %d", len(got))
+	}
+	got = diagSafe(strings.Repeat("á", 60), "session")
+	if !utf8.ValidString(got) || len(got) > 96 {
+		t.Fatalf("invalid cut: %q", got)
+	}
+}
+
+func TestSaveChunkReportsWriteFailure(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Join("data", "diag", "uid1"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("data", "diag", "uid1", "sub"), []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, done, err := NewDiagStore().SaveChunk("uid1", "sub/pull.zip", 0, 1, []byte("x")); !done || err == nil {
+		t.Fatalf("done=%v err=%v", done, err)
 	}
 }

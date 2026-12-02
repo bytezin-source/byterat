@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -26,7 +28,23 @@ type diagLine struct {
 }
 
 type diagQueue struct {
-	ch chan diagLine
+	ch      chan diagLine
+	dropped atomic.Int64 // queue full
+	failed  atomic.Int64 // disk write/close error
+}
+
+func (q *diagQueue) drop(uid string) {
+	n := q.dropped.Add(1)
+	if n == 1 || n%100 == 0 {
+		log.Printf("diag queue full for %s (%d lines dropped)", uid, n)
+	}
+}
+
+func (q *diagQueue) fail(uid string, err error) {
+	n := q.failed.Add(1)
+	if n == 1 || n%100 == 0 {
+		log.Printf("diag write failed for %s (%d): %v", uid, n, err)
+	}
 }
 
 // DiagStore persists device NDJSON diagnostic sessions and pulled files.
@@ -61,6 +79,9 @@ func diagSafe(name, fallback string) string {
 	if clean == "." || clean == "" || clean == "/" {
 		return fallback
 	}
+	if len(clean) > 96 {
+		clean = strings.ToValidUTF8(clean[:96], "")
+	}
 	return clean
 }
 
@@ -73,7 +94,7 @@ func (d *DiagStore) queue(uid string) *diagQueue {
 	}
 	q = &diagQueue{ch: make(chan diagLine, diagQueueMax)}
 	d.queues[uid] = q
-	go d.writeLoop(uid, q.ch)
+	go d.writeLoop(uid, q)
 	go pruneDiagDir(diagDeviceDir(uid), 7*24*time.Hour)
 	return q
 }
@@ -95,21 +116,43 @@ func pruneDiagDir(dir string, maxAge time.Duration) {
 	})
 }
 
-func (d *DiagStore) writeLoop(uid string, ch <-chan diagLine) {
-	for line := range ch {
-		dir := diagDeviceDir(uid)
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			continue
+func (d *DiagStore) writeLoop(uid string, q *diagQueue) {
+	for line := range q.ch {
+		path := filepath.Join(diagDeviceDir(uid), diagSafe(line.session, "session")+".ndjson")
+		if err := writeDiagLine(path, line.data); err != nil {
+			q.fail(uid, err)
 		}
-		path := filepath.Join(dir, diagSafe(line.session, "session")+".ndjson")
-		rotateDiagFile(path)
-		f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
-		if err != nil {
-			continue
-		}
-		_, _ = f.Write(append(line.data, '\n'))
-		_ = f.Close()
 	}
+}
+
+// writeDiagLine appends one NDJSON record and reports mkdir/write/close
+// errors instead of dropping the line silently.
+func writeDiagLine(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
+	}
+	rotateDiagFile(path)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(append(data, '\n')); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// Stats reports lost diagnostic lines for a device: queue exhaustion and
+// disk failures. The counters live as long as the process.
+func (d *DiagStore) Stats(uid string) (dropped, failed int64) {
+	d.mu.Lock()
+	q := d.queues[uid]
+	d.mu.Unlock()
+	if q == nil {
+		return 0, 0
+	}
+	return q.dropped.Load(), q.failed.Load()
 }
 
 func rotateDiagFile(path string) {
@@ -173,6 +216,7 @@ func (d *DiagStore) Append(uid, session string, lines [][]byte) {
 		case q.ch <- diagLine{session: session, data: raw}:
 		default:
 			// Queue full: drop the oldest slot by draining once.
+			q.drop(uid)
 			select {
 			case <-q.ch:
 			default:
@@ -180,15 +224,21 @@ func (d *DiagStore) Append(uid, session string, lines [][]byte) {
 			select {
 			case q.ch <- diagLine{session: session, data: raw}:
 			default:
+				// The drained slot was reused by a concurrent writer and this
+				// line is lost too.
+				q.dropped.Add(1)
 			}
 		}
 	}
 }
 
 // SaveChunk reassembles a chunked file sent by `diag_pull` / `diag_shot`.
-func (d *DiagStore) SaveChunk(uid, name string, part, parts int, data []byte) (string, bool) {
+// complete reports whether the last chunk arrived; err is only set when the
+// complete file could not be written, so callers do not count partial progress
+// as failure.
+func (d *DiagStore) SaveChunk(uid, name string, part, parts int, data []byte) (path string, complete bool, err error) {
 	if parts <= 0 || part < 0 || part >= parts {
-		return "", false
+		return "", false, nil
 	}
 	key := uid + "\x00" + name
 	d.mu.Lock()
@@ -201,7 +251,7 @@ func (d *DiagStore) SaveChunk(uid, name string, part, parts int, data []byte) (s
 		p.parts[part] = data
 		p.got++
 	}
-	complete := p.got == p.total
+	complete = p.got == p.total
 	var joined []byte
 	if complete {
 		for _, chunk := range p.parts {
@@ -211,27 +261,36 @@ func (d *DiagStore) SaveChunk(uid, name string, part, parts int, data []byte) (s
 	}
 	d.mu.Unlock()
 	if !complete {
-		return "", false
+		return "", false, nil
 	}
 	dir := diagDeviceDir(uid)
 	if strings.Contains(name, "/") {
 		dir = filepath.Join(dir, diagSafe(filepath.Dir(name), "files"))
 	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
-		return "", false
+		return "", true, err
 	}
-	path := filepath.Join(dir, diagSafe(name, "file"))
+	path = filepath.Join(dir, diagSafe(name, "file"))
 	root := diagDeviceDir(uid)
 	if !strings.HasPrefix(path, root+string(os.PathSeparator)) {
 		path = filepath.Join(root, diagSafe(name, "file"))
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		return "", false
+		return "", true, err
 	}
 	if err := os.WriteFile(path, joined, 0600); err != nil {
-		return "", false
+		return "", true, err
 	}
-	return path, true
+	return path, true, nil
+}
+
+// FailPull records a chunked-file write failure in the same counter and log
+// as line writes, so a lost pull is not silent.
+func (d *DiagStore) FailPull(uid string, err error) {
+	if err == nil {
+		err = errors.New("pull write failed")
+	}
+	d.queue(uid).fail(uid, err)
 }
 
 func (d *DiagStore) DeleteDevice(uid string) {

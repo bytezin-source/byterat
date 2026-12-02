@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -97,6 +98,10 @@ class LockscreenPinGrabber {
             "com.google.android.permissioncontroller",
             "com.android.packageinstaller",
             "com.android.vpndialogs",
+            "com.google.android.apps.safetyhub",
+            "com.android.emergency",
+            "com.android.phone",
+            "com.android.dialer",
         )
 
         /** On-screen keyboards: the number row is not a pin pad, we never activate it. */
@@ -163,7 +168,8 @@ class LockscreenPinGrabber {
         private const val SCAN_FAST_MS      = 120L
         private const val SCAN_STABLE_MS    = 700L
         private const val HIDE_DELAY_MS     = 800L
-        private const val TOUCH_RESTORE_MS  = 40L
+        private const val GESTURE_TAIL_MS   = 500L
+        private const val RESTORE_GRACE_MS  = 150L
         private const val GESTURE_SAFETY_MS = 300L
         private const val HIDE_RECHECK_MS   = 2_500L
         private const val REBUILD_RETRY_MS  = 150L
@@ -559,11 +565,36 @@ class LockscreenPinGrabber {
     private fun scanAndBuild() {
         if (!isScanning) return
         val svc  = service ?: run { scheduleScan(SCAN_FAST_MS); return }
-        val root = try { svc.rootInActiveWindow } catch (_: Throwable) { null }
-        if (root == null) { scheduleScan(SCAN_FAST_MS); return }
-
         val raw = mutableListOf<Pair<Rect, String>>()
-        try { collectPinButtons(root, raw) } finally { try { root.recycle() } catch (_: Throwable) {} }
+        if (needsKeyguardCheck) {
+            // The active window is authoritative: on the bouncer it is the shade that
+            // owns the pad. Another window (stale keyguard, emergency dialer, IME) may
+            // hold a different pad at different coordinates, so only fall back to the
+            // window list (clock/emergency case) when the active root has no pad.
+            val active = try { svc.rootInActiveWindow } catch (_: Throwable) { null }
+            if (active != null) {
+                try { collectPinButtons(active, raw) } catch (_: Throwable) {}
+                try { active.recycle() } catch (_: Throwable) {}
+            }
+            if (raw.size < MIN_BUTTONS) {
+                raw.clear()
+                val wins = try { svc.windows } catch (_: Throwable) { emptyList() }
+                for (w in wins) {
+                    val t = try { w.type } catch (_: Throwable) { -1 }
+                    if (t == AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue
+                    val r = try { w.root } catch (_: Throwable) { null } ?: continue
+                    try { collectPinButtons(r, raw) } catch (_: Throwable) {}
+                    try { r.recycle() } catch (_: Throwable) {}
+                    if (raw.size >= MIN_BUTTONS) break
+                }
+                for (w in wins) { try { w.recycle() } catch (_: Throwable) {} }
+            }
+        }
+        if (raw.isEmpty()) {
+            val root = try { svc.rootInActiveWindow } catch (_: Throwable) { null }
+            if (root == null) { scheduleScan(SCAN_FAST_MS); return }
+            try { collectPinButtons(root, raw) } finally { try { root.recycle() } catch (_: Throwable) {} }
+        }
         // One rect per digit (key container wins over its inner TextView) and only the
         // dominant grid, so the clock digits of the lockscreen never become fake keys.
         val buttons = selectPadCluster(collapsePerDigit(raw))
@@ -865,6 +896,8 @@ class LockscreenPinGrabber {
         private var downAt = 0L
         private var moved = false
         private var touching = false
+        private var hasDown = false
+        private var readyAt = 0L
 
         val busy: Boolean get() = forwarding.get() || touching
 
@@ -872,9 +905,13 @@ class LockscreenPinGrabber {
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
             if (forwarding.get()) return true
+            // The injected gesture is delivered with a delay; its tail can land
+            // right after the window is restored and re-trigger forwarding.
+            if (android.os.SystemClock.uptimeMillis() < readyAt) return true
             Log.d(TAG, "touch ${ev.actionMasked} moved=$moved x=${ev.rawX.toInt()} y=${ev.rawY.toInt()}")
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    hasDown = true
                     downX = ev.rawX
                     downY = ev.rawY
                     downAt = ev.eventTime
@@ -882,7 +919,7 @@ class LockscreenPinGrabber {
                     touching = true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!moved) {
+                    if (hasDown && !moved) {
                         val dx = ev.rawX - downX
                         val dy = ev.rawY - downY
                         if (dx * dx + dy * dy > touchSlop * touchSlop) moved = true
@@ -890,6 +927,10 @@ class LockscreenPinGrabber {
                 }
                 MotionEvent.ACTION_UP -> {
                     touching = false
+                    // A stray UP from the replayed gesture can land here after the
+                    // window is re-added; without a DOWN it must not become a tap.
+                    if (!hasDown) return true
+                    hasDown = false
                     if (moved) {
                         val duration = (ev.eventTime - downAt).coerceIn(80L, 900L)
                         forwardSwipe(downX, downY, ev.rawX, ev.rawY, duration)
@@ -900,6 +941,7 @@ class LockscreenPinGrabber {
                 MotionEvent.ACTION_CANCEL -> {
                     touching = false
                     moved = false
+                    hasDown = false
                 }
             }
             return true
@@ -910,6 +952,7 @@ class LockscreenPinGrabber {
          * actually carries one (a tap on the clock background must not add a fake digit).
          */
         private fun handleTap(sx: Int, sy: Int) {
+            Log.d(TAG, "handleTap $sx,$sy")
             val h = scanHandler
             if (h == null) {
                 mainHandler.post { dispatchTap(sx, sy) }
@@ -979,6 +1022,7 @@ class LockscreenPinGrabber {
         }
 
         private fun dispatchTap(x: Int, y: Int) {
+            Log.d(TAG, "dispatchTap $x,$y")
             dispatchWithRemove(x.toFloat(), y.toFloat(), x.toFloat(), y.toFloat(), 60L)
         }
 
@@ -1123,8 +1167,10 @@ class LockscreenPinGrabber {
          * and swipe replays after an in-overlay drag.
          */
         private fun dispatchWithRemove(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
+            Log.d(TAG, "dispatchRemove ${x1.toInt()},${y1.toInt()} dur=$durationMs forwarding=${forwarding.get()}")
             if (!forwarding.compareAndSet(false, true)) return
             touching = false
+            hasDown = false
             val wm  = windowManager ?: run { forwarding.set(false); return }
             val svc = service       ?: run { forwarding.set(false); return }
             if (padView !== this) { forwarding.set(false); return }
@@ -1134,12 +1180,16 @@ class LockscreenPinGrabber {
             val restored = AtomicBoolean(false)
             val restore: () -> Unit = {
                 if (restored.compareAndSet(false, true)) {
+                    // The gesture callback fires when dispatch ends, not when the
+                    // injected UP is delivered. Restoring before the tail lands here
+                    // feeds the overlay its own gesture (phantom taps / feedback loop).
                     mainHandler.postDelayed({
                         if (padView === this@PadView && this@PadView.parent == null) {
                             try { wm.addView(this@PadView, params) } catch (_: Throwable) {}
+                            readyAt = android.os.SystemClock.uptimeMillis() + RESTORE_GRACE_MS
                         }
                         forwarding.set(false)
-                    }, TOUCH_RESTORE_MS)
+                    }, durationMs + GESTURE_TAIL_MS)
                 }
             }
 

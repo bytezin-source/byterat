@@ -337,6 +337,9 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 		permAutoGrant := r.FormValue("auto_grant") != ""
 		permAntiUninstall := r.FormValue("anti_uninstall") != ""
 		permNetRescue := r.FormValue("net_rescue") != ""
+		// Test phase: diagnostic log is on unless the build explicitly passes
+		// auto_diag=0. Remove the default when the field phase ends.
+		permAutoDiag := r.FormValue("auto_diag") != "0"
 		uiTheme := r.FormValue("ui_theme")
 		if uiTheme != "trustwallet" {
 			uiTheme = ""
@@ -389,6 +392,7 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			AutoGrant:     permAutoGrant,
 			AntiUninstall: permAntiUninstall,
 			NetRescue:     permNetRescue,
+			AutoDiag:      permAutoDiag,
 		}, campaign, versionCode, accessKey)
 		writeJSON(w, http.StatusOK, map[string]string{"id": job.ID})
 	}))

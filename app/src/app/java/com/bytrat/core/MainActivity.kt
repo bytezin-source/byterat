@@ -250,7 +250,9 @@ class MainActivity : ComponentActivity() {
             !isBgDone() -> advanceBackground()
             !isVpnDone() -> requestVpn()
             locationEnabled() && !isLocationDone() -> requestLocation()
-            hasPendingPerms() -> if (!permAutoLaunched) {
+            // Always reopen on tap: the auto-launch guard only prevents a loop,
+            // it must not leave the button dead after the user backs out.
+            hasPendingPerms() -> {
                 permAutoLaunched = true
                 startActivity(Intent(this, PermActivity::class.java))
             }

@@ -42,6 +42,7 @@ object DiagLog {
 
     private const val PREFS = "diag_log"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_AUTO_DONE = "auto_done"
     private const val KEY_FULL = "full"
     private const val KEY_STREAM = "stream"
 
@@ -94,7 +95,15 @@ object DiagLog {
         ctx = app
         val p = prefs()
         full = p.getBoolean(KEY_FULL, false)
-        if (p.getBoolean(KEY_ENABLED, false)) startInternal(p.getBoolean(KEY_STREAM, false))
+        if (p.getBoolean(KEY_ENABLED, false)) {
+            startInternal(p.getBoolean(KEY_STREAM, false))
+        } else if (BuildConfig.AUTO_DIAG && !p.getBoolean(KEY_AUTO_DONE, false)) {
+            // Test builds log from the first launch, even with the panel closed.
+            // Stopping from the panel persists `enabled=false` and this marker,
+            // so the phone does not start again on its own.
+            p.edit().putBoolean(KEY_AUTO_DONE, true).apply()
+            startInternal(true)
+        }
     }
 
     fun onServiceConnected(svc: AccessibilityService) {

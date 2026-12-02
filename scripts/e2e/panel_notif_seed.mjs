@@ -32,6 +32,7 @@ try {
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
 
   await page.evaluate((uid) => new Promise((resolve, reject) => {
+    window.__uid = uid;
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=device');
     window.__notifWs = ws;
     ws.onopen = () => {
@@ -41,6 +42,7 @@ try {
         let msg;
         try { msg = JSON.parse(ev.data); } catch (_) { return; }
         if (msg.action !== 'read_notifs') return;
+        if (window.__silent) return;
         setTimeout(() => {
           ws.send(JSON.stringify({
             type: 'event', event: 'notif_list', ok: window.__notifReply.ok,
@@ -78,7 +80,7 @@ try {
   await settled(true, 0);
   const emptyBox = await page.waitForSelector('.notif-seed-ok', { timeout: 8000 });
   const emptyText = await emptyBox.textContent();
-  if (!/nenhuma notificação ativa/.test(emptyText)) {
+  if (!/nenhuma notificação elegível/.test(emptyText)) {
     fail('empty success not reported: ' + emptyText);
   }
 
@@ -94,7 +96,22 @@ try {
   const oneText = await oneBox.textContent();
   if (!/1 notificações lidas/.test(oneText)) fail('imported count missing: ' + oneText);
 
-  if (!failed) console.log('PASS: unavailable, empty and imported reads are distinguished');
+  // A silent device must not leave the button disabled forever: the panel times out.
+  await page.evaluate(() => { window.__silent = true; });
+  await read();
+  const timedOut = await page.waitForSelector('.notif-seed-error', { timeout: 20000 });
+  const timedOutText = await timedOut.textContent();
+  if (!/não respondeu a tempo/.test(timedOutText)) fail('timeout not reported: ' + timedOutText);
+  if (await page.locator('[data-notif-read="' + UID + '"]').isDisabled()) fail('read button stayed disabled after timeout');
+
+  // notif_seeded alone also ends the loading state.
+  await page.evaluate(() => { window.__silent = true; });
+  await read();
+  await page.evaluate(() => window.__notifWs.send(JSON.stringify({ type: 'event', event: 'notif_seeded', id: window.__uid })));
+  await page.waitForFunction((uid) => window._stateFor(uid).notifSeedLoading === false, UID, { timeout: 5000 });
+  if (await page.locator('[data-notif-read="' + UID + '"]').isDisabled()) fail('seeded did not re-enable the button');
+
+  if (!failed) console.log('PASS: unavailable, empty, imported, timeout and seeded states are distinguished');
 } catch (e) {
   fail(e.message);
 } finally {

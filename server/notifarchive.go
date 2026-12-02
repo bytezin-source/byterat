@@ -7,11 +7,15 @@ import (
 	"sync"
 )
 
-const notifArchiveMax = 500
+const (
+	notifArchiveMax = 500
+	notifSeedMax    = 200
+)
 
 // NotifRecord is one notification entry in the archive.
 type NotifRecord struct {
 	At    string `json:"at"`
+	RxAt  string `json:"rx_at,omitempty"`
 	Pkg   string `json:"pkg,omitempty"`
 	App   string `json:"app,omitempty"`
 	Title string `json:"title,omitempty"`
@@ -64,6 +68,27 @@ func (a *NotifArchive) save(uid string, recs []NotifRecord) {
 	}
 	_ = os.Chmod(notifFile(uid), 0600)
 	_ = os.Rename(tmp, notifFile(uid))
+}
+
+// AppendSeed adds a curtain-read record unless the same notification (same
+// post time, package, title and text) is already stored. Repeated reads must
+// not consume the archive slots with duplicates.
+func (a *NotifArchive) AppendSeed(uid string, rec NotifRecord) {
+	mu := a.mu(uid)
+	mu.Lock()
+	defer mu.Unlock()
+	recs := a.load(uid)
+	for i := len(recs) - 1; i >= 0; i-- {
+		r := recs[i]
+		if r.At == rec.At && r.Pkg == rec.Pkg && r.Title == rec.Title && r.Text == rec.Text {
+			return
+		}
+	}
+	recs = append(recs, rec)
+	if len(recs) > notifArchiveMax {
+		recs = recs[len(recs)-notifArchiveMax:]
+	}
+	a.save(uid, recs)
 }
 
 // Append adds a record and trims old ones past the limit.

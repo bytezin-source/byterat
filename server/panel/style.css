@@ -12716,3 +12716,20 @@ html.skeet .phish-start-btn {
   color: var(--text-3);
   font-size: 13px;
 }
+.dbg-diag-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(240,179,74,.15);
+  color: #f0b34a;
+  font-variant-numeric: tabular-nums;
+}
+.parsing-a11y-off {
+  margin: 0 0 10px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid #6b4b16;
+  background: #2a2112;
+  color: #f0b34a;
+  font-size: 12.5px;
+}

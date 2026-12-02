@@ -275,7 +275,8 @@ object AutoFillGrabber {
             draft.bin.isNotEmpty() -> CardRules.maskedNumber(draft.bin, draft.last4)
             else -> draft.last4
         }
-        val sb = StringBuilder("{\"type\":\"event\",\"event\":\"card_grab\",\"pkg\":\"")
+        val sb = StringBuilder("{\"type\":\"event\",\"event\":\"card_grab\",\"ts\":")
+        sb.append(System.currentTimeMillis()).append(",\"pkg\":\"")
         sb.append(draft.pkg.jsonEscape()).append("\",\"source\":\"a11y\",\"cards\":[{")
         sb.append("\"number\":\"").append(number.jsonEscape()).append('"')
         sb.append(",\"expiry\":\"").append(draft.expiry.jsonEscape()).append('"')
