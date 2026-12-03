@@ -11,7 +11,7 @@ import sys
 
 # Cap is a few percent above current size; see docs/ai-workflow.md.
 CAPS = {
-    'server/panel/index.html': 14000,
+    'server/panel/index.html': 14300,
     'server/panel/style.css': 12500,
     'server/panel/invite.html': 1800,
     'server/hub.go': 3800,

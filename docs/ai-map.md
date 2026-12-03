@@ -67,7 +67,7 @@ Three planes, three debugging styles:
 | `routes.go` | route groups + `requireDeviceAccess` |
 | `routes_auth.go` | login/logout, invites, teams, users, overlay templates |
 | `routes_data.go` | AI, traffic, archives, config, campaigns, build |
-| `routes_devices.go` | device delete/meta, FCM test, debug, panel overrides, DEX, profile, logs |
+| `routes_devices.go` | device delete/meta, FCM test, debug, panel overrides, DEX, profile/avatar/show, logs |
 | `routes_misc.go` | GeoIP, TW, diag ingest, peer sync, mirror upload, `/ws`, `/gplay` |
 | `routes_public.go` | login, invitation and panel pages, shared assets, `/remote-config`, `/api/domains` |
 | `routes_transfer.go` | downloads, `/main.apk`, `/loader.apk`, upload, blobs, account/TG steal |
@@ -85,6 +85,7 @@ Three planes, three debugging styles:
 | `overlays.go`, `overlays_api.go` | template store, render and API |
 | `blobs.go`, `ratelimit.go`, `debug.go`, `diagstore.go` | uploads, throttling, event ring, NDJSON diag |
 | `ai.go`, `tts.go` | Lina analysis/traffic and voice provider calls |
+| `show.go` | self-service profile fields, avatar files, Show card stats |
 | `fcm.go` | FCM wake |
 | `ProtectAntiLeak/` (sibling) | ZIP/header policy, protection, loader hash/cert |
 
@@ -98,6 +99,7 @@ Three planes, three debugging styles:
 | `ConfigStore` (`config.go`) | server, Telegram, DEX, AI, mirror | `config.json` |
 | `CampaignStore` (`campaigns.go`) | packages, versionCodes, campaign keys | `keys/<id>/` |
 | `LogStore` (`logs.go`) | bivador action log | `data/vbiver_logs.json` |
+| avatar helpers (`show.go`) | profile pictures | `data/avatars/<id>.png`/`.jpg` |
 | `GrabStore` (`grabstore.go`) | keylog, bank scrape, OTP, PIN | `data/<kind>_<uid>.json` |
 | `SmsArchive` (`smsarchive.go`) | SMS captures | `data/sms_<uid>.json` |
 | `NotifArchive` (`notifarchive.go`) | notification captures | `data/notif_<uid>.json` |
@@ -223,20 +225,21 @@ preserved on their saves. Panel hiding is UX, not authorization.
 | Build + campaigns | yes | yes | build, create campaign | no | build |
 | Settings (`/api/config`) | full | server/DEX, no secrets | no | no | no |
 | Users / invites | create, delete, list | list/stats | no | no | no |
-| Logs | all | all | team¹ | team¹ | team¹ |
-| Debug / FCM test | yes | no | no | no | no |
+| Logs | all | all | no | no | no |
+| Debug / FCM test | yes | yes | no | no | no |
 | Panel override | yes | yes | no | no | no |
 | DEX deploy | yes | yes | no | no | no |
 | Overlays | yes | yes | no | no | no |
 | AI analysis | unlimited | 1/12 h | 1/12 h | 1/12 h | 1/12 h |
 | TW / steal | all | all | own devices | visible devices | none |
+| Team page | all | all | no | no | no |
+| Show card | yes | yes | yes | yes | no |
 
 Notes: device visibility also honors `hidden_from` and worker ownership
-(`WorkerNick`). Trafegadores get the build page only. Team management is gated
-by `can_team` (granted by the owner), not by role; members join by invite.
-¹ Logs require `can_team` plus a team for every non-owner/admin role; owner and
-admin see everything unless they themselves carry `can_team` and a team. The
-server checks every route; `applyRoles` in the panel mirrors it for UX.
+(`WorkerNick`). Trafegadores get the build page only. Since 0.1.8 the team,
+users, logs and debug pages are staff-only, and owner/admin can use the team
+page without a `can_team` grant. The server checks every route; `applyRoles`
+and the hash router mirror it for UX.
 
 ## 7. Docs and verification
 

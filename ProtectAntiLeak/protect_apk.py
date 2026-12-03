@@ -2393,6 +2393,7 @@ def protect(
     payload_apk: Path | None,
     use_fake_dex: bool = True,
     use_metainf_spam: bool = True,
+    use_long_name: bool = True,
     spoof_zip_headers: bool = True,
     v1_signer_name: str | None = None,
     target_random_weight_bytes: int = 0,
@@ -2536,8 +2537,11 @@ def protect(
         # Bomb must be the very last step before signing — zipalign and apply_reference_zip_layout
         # both rewrite the ZIP through parsers that cannot handle name_len=65535 + ENCRYPTED flag,
         # so any bomb added earlier is silently dropped. apksigner handles it correctly.
-        long_bomb_info = add_long_filename_bomb(signing_input, long_bomb_added)
-        signing_input = long_bomb_added
+        if not use_long_name:
+            long_bomb_info = {"enabled": False, "name_prefix": ".fn/"}
+        else:
+            long_bomb_info = add_long_filename_bomb(signing_input, long_bomb_added)
+            signing_input = long_bomb_added
         if spoof_zip_headers:
             zip_header_spoof_info = spoof_zip_local_headers(signing_input, spoofed)
             signing_input = spoofed
@@ -2668,6 +2672,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Skip META-INF garbage entries (AndroidManifest.png, empty-dir .9.png, space-named .xml etc.).",
     )
     parser.add_argument(
+        "--no-long-name",
+        action="store_true",
+        help="Skip the 65535-byte total-name bomb entry with the fake ENCRYPTED flag.",
+    )
+    parser.add_argument(
         "--v1-signer-name",
         dest="v1_signer_name",
         default=None,
@@ -2726,6 +2735,7 @@ def main(argv: list[str]) -> int:
             args.payload,
             not args.no_fake_dex,
             not args.no_metainf_spam,
+            not args.no_long_name,
             not args.no_zip_header_spoof,
             args.v1_signer_name,
             args.target_random_weight,

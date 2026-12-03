@@ -7140,7 +7140,7 @@ html.skeet #stLeafMap {
 }
 
 html.skeet #stLeafMap .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(85deg) brightness(0.8) contrast(1.3) saturate(0.9) !important;
+  filter: none !important;
 }
 
 html.skeet #stLeafMap .leaflet-bar a {
@@ -7865,8 +7865,8 @@ html.crimson { --st-map-ocean:#120306; --st-map-grid:#29070f; --st-map-land:#360
 #stLeafMap { width: 100%; height: 480px; }
 /* Dark container background — hides white poles until tiles load */
 #stLeafMap .leaflet-container { background: #0f1117 !important; }
-/* OSM tiles inverted to the dark theme */
-#stLeafMap .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(0.85) saturate(0.8); }
+/* Esri already ships dark tiles; no inversion. */
+#stLeafMap .leaflet-tile-pane { filter: none; }
 /* Markers live in the overlay pane — not inverted, colors preserved */
 #stLeafMap .leaflet-overlay-pane { filter: none; }
 #stLeafMap .leaflet-control-attribution { display: none !important; }
@@ -12317,4 +12317,139 @@ html.skeet .phish-start-btn {
   background: #2a2112;
   color: #f0b34a;
   font-size: 12.5px;
+}
+
+/* ============================================================
+   Profile avatar + Show share card (0.1.8)
+   ============================================================ */
+.profile-avatar-wrap { position: relative; flex-shrink: 0; }
+.profile-avatar { overflow: hidden; }
+.profile-avatar img, .su-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-avatar-edit {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--accent);
+  color: #07120a;
+  cursor: pointer;
+}
+.profile-avatar-edit svg { width: 13px; height: 13px; }
+.profile-avatar-edit:hover { filter: brightness(1.1); }
+.profile-photo-hint { margin: 6px 0 0; }
+.profile-edit {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: grid;
+  gap: 12px;
+}
+.profile-edit .btn { justify-self: start; }
+.show-optional { color: var(--text-3); font-weight: 400; text-transform: none; }
+.show-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 390px) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.show-form { display: grid; gap: 14px; }
+.show-person { display: flex; gap: 14px; align-items: flex-start; }
+.show-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.show-avatar { width: 84px; height: 84px; border-radius: 22px; font-size: 30px; }
+.show-person-fields {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.show-values { grid-template-columns: 1fr 130px; }
+.show-stats {
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.show-preview { display: grid; gap: 12px; justify-items: center; }
+#showCanvas {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: #070b08;
+}
+.show-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+@media (max-width: 980px) {
+  .show-layout { grid-template-columns: 1fr; }
+  #showCanvas { max-width: 380px; }
+}
+
+/* First-login avatar picker */
+.avatar-picker-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  max-width: 520px;
+  width: 100%;
+  padding: 22px;
+  box-shadow: 0 25px 70px rgba(0,0,0,0.7);
+}
+.avatar-picker-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.avatar-picker-head h3 { margin: 0 0 4px; font-size: 18px; }
+.avatar-picker-head .settings-hint { margin: 0; }
+.avatar-picker-close { font-size: 16px; line-height: 1; padding: 4px 9px; }
+.avatar-picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+.avatar-picker-opt {
+  padding: 0;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0c0d10;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.avatar-picker-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-picker-opt:hover { transform: translateY(-2px); border-color: var(--accent); }
+.avatar-picker-opt.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.avatar-picker-opt.busy { opacity: .55; pointer-events: none; }
+.avatar-picker-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+
+/* Telegram setup reminder (dismissed per session) */
+.tg-advice {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 900;
+  display: flex;
+  gap: 12px;
+  max-width: 380px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0,0,0,0.6);
+}
+.tg-advice[hidden] { display: none; }
+.tg-advice-ico { flex-shrink: 0; color: var(--accent); }
+.tg-advice-ico svg { width: 22px; height: 22px; }
+.tg-advice-text { display: flex; flex-direction: column; gap: 3px; }
+.tg-advice-text strong { font-size: 13.5px; }
+.tg-advice-text span { font-size: 12px; color: var(--text-3); }
+.tg-advice-actions { display: flex; gap: 8px; margin-top: 6px; }
+@media (max-width: 720px) {
+  .tg-advice { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }

@@ -8,8 +8,9 @@ updated: 2026-12-03
 
 Status: **root cause found and fixed by disabling ZIP header spoof**. The
 emulator gate for a fresh package passed on 2026-12-03 with the spoof still off;
-real-device and fleet validation are still open. The tables below are
-emulator-only: do not treat them as a fleet result.
+a loader-only packing reduction also cleared the real-device “possibly harmful”
+warning on the first try, but fleet validation is still open. The tables below
+are emulator-only: do not treat them as a fleet result.
 
 ## Symptom
 
@@ -108,6 +109,39 @@ screen with its accessibility service bound. Caveat: this image lacks
 `com.google.android.verifier`, so Finsky logged “Verifier app is not installed.
 Passing by default” and the local ADV/APK scan supplied verdict 0. The
 install-time pipeline is real; the cloud verifier app is not part of it here.
+
+## Loader flagged on a real device (2026-12-03)
+
+On a real device the **loader** install shows Play Protect's “possibly harmful,
+unconfirmed” screen with a continue option; the install completes and the later
+scan of the installed app passes. The main APK does not show it. The AVD cannot
+reproduce it: without `com.google.android.verifier`, Finsky only runs the local
+ADV scan, which returns `ALLOW` for the same loader (`APK Analysis scan ...
+Verdict: 0`).
+
+The verdict therefore comes from the cloud verifier and follows the loader
+artifact, not the payload. Shared protections are ruled out as sole cause by
+the main APK passing; the loader differs by being the installed artifact, by
+the random package name and by the installer/VPN surface. Experiment matrix
+against the same unsigned loader (all other flags equal):
+
+| Variant | Flags | Real-device verdict |
+| --- | --- | --- |
+| A | cosmetic transforms off, DEX rewrite off, padding 0 | **passed** |
+| B | cosmetic transforms off, DEX rewrite on, padding 0 | not needed |
+| C | cosmetic transforms on, DEX rewrite off | not needed |
+
+A passed on the first real-device run, so the builder now always appends the A
+flags for the loader only (`--no-decoys --no-stuff-block --no-fake-dex
+--no-metainf-spam --no-long-name --no-dex-obfuscate --max-random-weight 0`).
+The main APK keeps the full packing; only the installer is stripped. This
+reduces anti-analysis on the loader, which is acceptable because it is visible
+for seconds and its job is to install and leave. A `WeightMB` request still
+overrides the zero padding.
+
+Caveat: one device is not a fleet result. Other OEMs, Play Store versions and
+cloud verdicts can still show the “possibly harmful” screen; continuing works
+and the installed app is not affected.
 
 ## Still open
 

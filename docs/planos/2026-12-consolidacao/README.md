@@ -105,8 +105,10 @@ source change.
 Result: passed with spoof off and a package never used before
 (`autoclicker.clicker.autoclickerapp.autoclickerforgames`, build
 `20261203-143627-f918e617`). Finsky enforced `VERIFICATION_ALLOW`, no block
-dialog, app opened. Verifier settings, log lines and the missing
-`com.google.android.verifier` caveat are in `docs/operations/play-protect.md`.
+dialog, app opened. The real-device loader warning was reduced by stripping
+cosmetic packing from the loader only; first run passed, other devices can
+still warn. Verifier settings, log lines and caveats are in
+`docs/operations/play-protect.md`.
 
 ## Order and risks
 

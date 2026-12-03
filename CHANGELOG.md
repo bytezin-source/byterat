@@ -2,8 +2,50 @@
 
 ## 2026-12-03
 
-### Added
+### 0.1.8 — Profile identity, staff-only pages and Show card
 
+#### Added
+
+- Panel **Show** tab for workers, vbivers and staff: aggregates the visible
+  device count and most common bank (never SMS/OTP/PII), takes an earned amount
+  in BRL/USD/EUR plus an optional catchphrase, and renders a downloadable
+  1080x1350 ByteRat card with the profile photo in both themes.
+- Self-service profile photo (PNG/JPEG magic sniff, 2 MB cap, decode check) and
+  display-name/catchphrase editing; `data/avatars/<userID>.<ext>`.
+- Six built-in rat avatars offered on the first login and from the profile
+  camera button; a custom upload replaces them. Images are AnimeAPI-generated
+  under `server/static/assets/rat-1.png`…`rat-6.png`.
+- A session reminder points unbound accounts to the Telegram binding card.
+- `PATCH /api/profile`, `POST /api/profile/avatar`,
+  `POST /api/profile/avatar/preset`, `GET /api/avatars/{id}` and `GET /api/show`;
+  avatar files are removed with the user.
+- `server/show.go`, `server/show_test.go` and `scripts/tests/test_panel_show.py`.
+
+#### Changed
+
+- Team, Users, Logs and Debug are staff-only in the sidebar, the hash router and
+  the API; a `can_team` worker no longer reaches logs. Owner/admin can manage a
+  team without a `can_team` grant, and Debug now admits admins.
+- Device map switched from the blocked `tile.openstreetmap.org` to the keyless
+  Esri Dark Gray basemap with attribution (OSM hosts block the panel origin and CARTO now watermarks keyless requests).
+
+#### Fixed
+
+- OpenStreetMap "Access blocked / tile usage policy" made the map stay blank
+  even though the device location arrived.
+
+### 0.1.7 — Audio tab
+
+#### Added
+
+- Panel **Áudio** tab: upload an audio file, play once or loop until **Parar**;
+  loop playback holds a partial wake lock so it survives the screen going off.
+  TTS moved into the same tab; audio format list covers mp3/m4a/mp4/ogg/wav.
+- Loader Play Protect warning fix under test on a real device: the loader now
+  drops cosmetic packing (decoys, fake DEX names, META-INF spam, name bomb, DEX
+  rewrite, padding) while the main APK keeps the full protection. The first
+  real-device run passed; other devices can still show the "possibly harmful"
+  screen, where continuing works.
 - Lina assistant on Venice (`VENICE_API_KEY`, fixed uncensored model) for device
   analysis and traffic drafts, with a strict Lina-only identity, one call/hour
   per user and an `ai_no_limit` test switch.
@@ -24,7 +66,7 @@
 - Consolidation plan `docs/planos/2026-12-consolidacao/` for landing removal,
   Telegram access, account reset, “Lina” AI, BytePass removal and Play Protect.
 
-### Changed
+#### Changed
 
 - Docs reorganized into `apk/` and `operations/`; `funcoes-do-produto.md` is
   superseded by `apk/capacidades.md`.
@@ -32,8 +74,14 @@
 - AI workflow: no Codex and no new subagents; work and review directly with
   the matching skill.
 
-### Fixed
+#### Fixed
 
+- A superseded sound download no longer clears the playing state of the track
+  that replaced it; the current-file check now runs under the player lock.
+- The sound button no longer stays stuck on "Carregando…" when the device never
+  answers; a 60 s timeout restores the button with an error.
+- "Vazio arquivo" typo in the panel sound error and "não resposta" in the TTS
+  timeout.
 - Wallpaper change decodes a bounded bitmap, sets system and lock wallpaper and
   reports unsupported/permission failures.
 - Screen viewer drops stale frames and uses a lighter 480px/50 JPEG so it does
@@ -42,7 +90,7 @@
   server-side offline queue, outbox pong semantics, shared permissions and
   package-removal behavior.
 
-### Removed
+#### Removed
 
 - Removed the public landing page, its `/landing` and `/site` routes, and the
   standalone distribution.

@@ -217,8 +217,8 @@ func (ds *DebugStore) deviceEvents(uid string) dbgDeviceResp {
 func handleDebugSummary(auth *AuthStore, ds *DebugStore, hub *Hub) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if u.Role != RoleOwner {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "apenas o proprietário"})
+		if u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
 		writeJSON(w, http.StatusOK, ds.summary(hub))
@@ -229,8 +229,8 @@ func handleDebugSummary(auth *AuthStore, ds *DebugStore, hub *Hub) http.HandlerF
 func handleDebugDevice(auth *AuthStore, ds *DebugStore, hub *Hub) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if u.Role != RoleOwner {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "apenas o proprietário"})
+		if u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
 		uid := r.PathValue("uid")

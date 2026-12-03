@@ -1336,7 +1336,7 @@ func (h *Hub) eventVisibleLocked(u *User, uid string) bool {
 	if containsStr(d.HiddenFrom, u.ID) {
 		return false
 	}
-	if u.Role == RoleWorker && d.WorkerNick != u.Nick {
+	if u.Role == RoleWorker && !workerOwnsDevice(u, d) {
 		return false
 	}
 	return true
@@ -2768,6 +2768,37 @@ func (h *Hub) RelayLoop() {
 // deviceVisibleLocked is the single visibility policy. Snapshots, archives,
 // steal artifacts, commands and screen watch all use it, so a hidden or
 // foreign device cannot be reached through a side door.
+// workerOwnsDevice matches the current nick and names used before a rename.
+func workerOwnsDevice(u *User, d *Device) bool {
+	return d.WorkerNick == u.Nick || containsStr(u.PrevNicks, d.WorkerNick)
+}
+
+// RenameWorker rewrites devices currently carrying oldNick; fresh hellos from
+// old APKs are covered by prev_nicks instead.
+func (h *Hub) RenameWorker(oldNick, newNick string) {
+	if oldNick == "" || newNick == "" || oldNick == newNick {
+		return
+	}
+	h.mu.Lock()
+	changed := false
+	for _, d := range h.devices {
+		if d.WorkerNick == oldNick {
+			d.WorkerNick = newNick
+			changed = true
+		}
+	}
+	for _, d := range h.remoteDevices {
+		if d.WorkerNick == oldNick {
+			d.WorkerNick = newNick
+			changed = true
+		}
+	}
+	if changed {
+		h.saveDevicesLocked()
+	}
+	h.mu.Unlock()
+}
+
 func (h *Hub) deviceVisibleLocked(u *User, uid string) bool {
 	if u == nil {
 		return true
@@ -2786,7 +2817,7 @@ func (h *Hub) deviceVisibleLocked(u *User, uid string) bool {
 	if containsStr(d.HiddenFrom, u.ID) {
 		return false
 	}
-	if u.Role == RoleWorker && d.WorkerNick != u.Nick {
+	if u.Role == RoleWorker && !workerOwnsDevice(u, d) {
 		return false
 	}
 	return true

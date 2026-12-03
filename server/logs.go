@@ -96,25 +96,15 @@ func handleGetLogs(auth *AuthStore, ls *LogStore, ts *TeamStore) http.HandlerFun
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
 
-		// Trafegadores only see logs from their own team.
-		// Without a team (can_team=false or empty team_id) there is no access.
-		if u.Role == RoleTrafer {
-			if !u.CanTeam || u.TeamID == "" {
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
-				return
-			}
-			writeJSON(w, http.StatusOK, teamFilteredLogs(ls, ts, u.TeamID))
-			return
-		}
-
-		// A team admin (can_team) only sees logs from their own team.
-		if u.CanTeam && u.TeamID != "" {
-			writeJSON(w, http.StatusOK, teamFilteredLogs(ls, ts, u.TeamID))
-			return
-		}
-
+		// Since 0.1.8 the logs page is staff-only; can_team no longer grants it
+		// to workers. A staff member carrying can_team is narrowed to the team.
 		if u.Role != RoleOwner && u.Role != RoleAdmin {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
+			return
+		}
+
+		if u.CanTeam && u.TeamID != "" {
+			writeJSON(w, http.StatusOK, teamFilteredLogs(ls, ts, u.TeamID))
 			return
 		}
 		logs := ls.List(500)

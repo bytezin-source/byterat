@@ -6,8 +6,8 @@ updated: 2026-12-03
 
 # Voice (TTS)
 
-The **Voz** tab turns short text into an MP3 through Venice. The provider model
-is `tts-kokoro` but the UI only offers **Feminina** and **Masculina**.
+The **Áudio** tab turns short text into an MP3 through Venice. The provider
+model is `tts-kokoro` but the UI only offers **Feminina** and **Masculina**.
 
 English by project rule; UI copy is pt-BR.
 
@@ -50,3 +50,16 @@ counter through a fake provider.
 - **400 key**: set `VENICE_API_KEY`.
 - **429**: daily limit; resets at local midnight or on restart.
 - **502**: provider error; the message is shown in the tab.
+
+## Audio file playback (device)
+
+Same tab, independent from TTS. The operator picks a local audio file, the panel
+uploads it to `/api/upload` and sends `play_sound` with the returned URL and a
+`loop` flag. Without `loop` the device plays once and releases itself; with
+`loop` it repeats, holds a partial wake lock and keeps playing with the screen
+off until `stop_sound`. Common containers (mp3, m4a, mp4, ogg, wav, aac, flac)
+are accepted; codec support is the device's.
+
+`stop_sound` is idempotent and also ends an active one-shot. Playback is one
+track at a time: a new `play_sound` cancels and deletes the previous download
+and temp file.

@@ -18,6 +18,7 @@ type userPublic struct {
 	CreatedBy string `json:"created_by,omitempty"`
 	CanTeam   bool   `json:"can_team,omitempty"`
 	TeamID    string `json:"team_id,omitempty"`
+	Avatar    string `json:"avatar,omitempty"`
 }
 
 func toPublic(u *User) userPublic {
@@ -30,6 +31,7 @@ func toPublic(u *User) userPublic {
 		CreatedBy: u.CreatedBy,
 		CanTeam:   u.CanTeam,
 		TeamID:    u.TeamID,
+		Avatar:    u.Avatar,
 	}
 }
 
@@ -43,6 +45,7 @@ func handleGetMe(auth *AuthStore) http.HandlerFunc {
 			"nick":     u.Nick,
 			"can_team": u.CanTeam,
 			"team_id":  u.TeamID,
+			"avatar":   avatarURLFor(u.ID),
 		})
 	})
 }
@@ -196,6 +199,7 @@ func handleDeleteUser(auth *AuthStore, teams *TeamStore, hub *Hub, links *Telegr
 		if links != nil {
 			_, _ = links.UnbindUser(id)
 		}
+		removeAvatar(id)
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
 }
@@ -316,7 +320,7 @@ func handleProfile(auth *AuthStore, hub *Hub) http.HandlerFunc {
 		total, online, weekNew := 0, 0, 0
 		weekAgo := time.Now().AddDate(0, 0, -7)
 		for _, d := range hub.devices {
-			if u.Role == RoleWorker && d.WorkerNick != u.Nick {
+			if u.Role == RoleWorker && !workerOwnsDevice(u, d) {
 				continue
 			}
 			total++
@@ -337,6 +341,10 @@ func handleProfile(auth *AuthStore, hub *Hub) http.HandlerFunc {
 			"devices_total":  total,
 			"devices_online": online,
 			"devices_week":   weekNew,
+			"avatar":         avatarURLFor(u.ID),
+			"phrase":         u.Phrase,
+			"amount_cents":   u.Amount,
+			"currency":       u.Currency,
 		})
 	})
 }

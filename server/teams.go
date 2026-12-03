@@ -208,10 +208,15 @@ func (ts *TeamStore) MemberNicks(teamID string, auth *AuthStore) map[string]bool
 // ─────────────────────────── HTTP handlers ───────────────────────────────
 
 // POST /api/teams creates or renames a team.
+// canManageTeam lets owner/admin use the team UI without a can_team grant.
+func canManageTeam(u *User) bool {
+	return u.CanTeam || u.Role == RoleOwner || u.Role == RoleAdmin
+}
+
 func handleCreateTeam(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if !u.CanTeam {
+		if !canManageTeam(u) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem permissão na equipe"})
 			return
 		}
@@ -238,7 +243,7 @@ func handleGetMyTeam(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 		var team *Team
 		isMember := false
 
-		if u.CanTeam {
+		if canManageTeam(u) {
 			// Team owner: look up by ownerID
 			team = ts.GetByOwner(u.ID)
 		} else if u.TeamID != "" {
@@ -281,7 +286,7 @@ func handleGetMyTeam(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 func handleCreateTeamMember(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if !u.CanTeam {
+		if !canManageTeam(u) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem permissão na equipe"})
 			return
 		}
@@ -321,7 +326,7 @@ func handleCreateTeamMember(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 func handleDeleteTeamMember(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if !u.CanTeam {
+		if !canManageTeam(u) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem permissão na equipe"})
 			return
 		}
@@ -348,7 +353,7 @@ func handleDeleteTeamMember(ts *TeamStore, auth *AuthStore) http.HandlerFunc {
 func handleCreateTeamInvite(ts *TeamStore, auth *AuthStore, invStore *InviteStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if !u.CanTeam {
+		if !canManageTeam(u) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem permissão na equipe"})
 			return
 		}

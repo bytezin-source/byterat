@@ -37,7 +37,10 @@ ahead of the highest entry.
 
 ## Current
 
-`v0.1.6` (2026-12-03) removes the extra build service: the form no longer has
-the prestige bypass, and the normal installer/APK stay. `v0.1.5` carried Lina,
-the voice tab and the lighter screen view; `v0.1` covered direct login,
+`v0.1.8` (2026-12-03) brings the Show share card, profile photo/display name,
+six avatars to choose on the first login plus a Telegram reminder, staff-only
+Users/Team/Logs/Debug pages and the Esri map fix. `v0.1.7` added
+the audio tab and the loader Play Protect fix; `v0.1.6` removed the extra build
+service, so the form lost the prestige bypass while the normal installer/APK
+stay. `v0.1.5` carried Lina and the voice tab; `v0.1` covered direct login,
 self-service Telegram binding and clean accounts.

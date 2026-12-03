@@ -414,10 +414,45 @@
    "guard": "RequireJSON,auth.Require,u.Role"
   },
   {
+   "method": "PATCH",
+   "path": "/api/profile",
+   "file": "server/routes_devices.go",
+   "line": 172,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/profile/avatar",
+   "file": "server/routes_devices.go",
+   "line": 173,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/profile/avatar/preset",
+   "file": "server/routes_devices.go",
+   "line": 174,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/avatars/{id}",
+   "file": "server/routes_devices.go",
+   "line": 175,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/show",
+   "file": "server/routes_devices.go",
+   "line": 176,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
    "method": "GET",
    "path": "/api/logs",
    "file": "server/routes_devices.go",
-   "line": 172,
+   "line": 177,
    "guard": "RequireJSON,auth.Require,u.Role"
   },
   {
@@ -832,211 +867,223 @@
    "kind": "type",
    "name": "authSession",
    "file": "server/auth.go",
-   "line": 43
+   "line": 48
   },
   {
    "kind": "type",
    "name": "loginAttempt",
    "file": "server/auth.go",
-   "line": 49
+   "line": 54
   },
   {
    "kind": "type",
    "name": "AuthStore",
    "file": "server/auth.go",
-   "line": 54
+   "line": 59
   },
   {
    "kind": "type",
    "name": "ctxUserKey",
    "file": "server/auth.go",
-   "line": 67
+   "line": 72
   },
   {
    "kind": "func",
    "name": "NewAuthStore",
    "file": "server/auth.go",
-   "line": 69
+   "line": 74
   },
   {
    "kind": "func",
    "name": "load",
    "file": "server/auth.go",
-   "line": 84
+   "line": 89
   },
   {
    "kind": "func",
    "name": "saveLocked",
    "file": "server/auth.go",
-   "line": 100
+   "line": 105
   },
   {
    "kind": "func",
    "name": "ensureOwner",
    "file": "server/auth.go",
-   "line": 111
+   "line": 116
   },
   {
    "kind": "func",
    "name": "authRandHex",
    "file": "server/auth.go",
-   "line": 151
+   "line": 156
   },
   {
    "kind": "func",
    "name": "Authenticate",
    "file": "server/auth.go",
-   "line": 158
+   "line": 163
   },
   {
    "kind": "const",
    "name": "dummyPassHash",
    "file": "server/auth.go",
-   "line": 190
+   "line": 195
   },
   {
    "kind": "func",
    "name": "Throttled",
    "file": "server/auth.go",
-   "line": 194
+   "line": 199
   },
   {
    "kind": "func",
    "name": "RecordFailure",
    "file": "server/auth.go",
-   "line": 213
+   "line": 218
   },
   {
    "kind": "func",
    "name": "ClearFailures",
    "file": "server/auth.go",
-   "line": 239
+   "line": 244
   },
   {
    "kind": "func",
    "name": "GetByToken",
    "file": "server/auth.go",
-   "line": 246
+   "line": 251
   },
   {
    "kind": "func",
    "name": "Logout",
    "file": "server/auth.go",
-   "line": 268
+   "line": 273
   },
   {
    "kind": "func",
    "name": "clone",
    "file": "server/auth.go",
-   "line": 275
+   "line": 280
   },
   {
    "kind": "func",
    "name": "GetByID",
    "file": "server/auth.go",
-   "line": 280
+   "line": 285
   },
   {
    "kind": "func",
    "name": "ListUsers",
    "file": "server/auth.go",
-   "line": 290
+   "line": 295
   },
   {
    "kind": "func",
    "name": "CreateUser",
    "file": "server/auth.go",
-   "line": 301
+   "line": 306
   },
   {
    "kind": "func",
    "name": "DeleteUser",
    "file": "server/auth.go",
-   "line": 346
+   "line": 351
+  },
+  {
+   "kind": "func",
+   "name": "UpdateProfile",
+   "file": "server/auth.go",
+   "line": 375
+  },
+  {
+   "kind": "func",
+   "name": "SetAvatar",
+   "file": "server/auth.go",
+   "line": 415
   },
   {
    "kind": "func",
    "name": "SetCanTeam",
    "file": "server/auth.go",
-   "line": 368
+   "line": 424
   },
   {
    "kind": "func",
    "name": "SetTeamID",
    "file": "server/auth.go",
-   "line": 379
+   "line": 435
   },
   {
    "kind": "func",
    "name": "ClearTeamID",
    "file": "server/auth.go",
-   "line": 390
+   "line": 446
   },
   {
    "kind": "func",
    "name": "sanitizeAuthStr",
    "file": "server/auth.go",
-   "line": 401
+   "line": 457
   },
   {
    "kind": "func",
    "name": "tokenFromRequest",
    "file": "server/auth.go",
-   "line": 410
+   "line": 466
   },
   {
    "kind": "func",
    "name": "devAutoLoginEnabled",
    "file": "server/auth.go",
-   "line": 420
+   "line": 476
   },
   {
    "kind": "func",
    "name": "DevOwner",
    "file": "server/auth.go",
-   "line": 432
+   "line": 488
   },
   {
    "kind": "func",
    "name": "resolveUser",
    "file": "server/auth.go",
-   "line": 444
+   "line": 500
   },
   {
    "kind": "func",
    "name": "Require",
    "file": "server/auth.go",
-   "line": 455
+   "line": 511
   },
   {
    "kind": "func",
    "name": "originAllowed",
    "file": "server/auth.go",
-   "line": 471
+   "line": 527
   },
   {
    "kind": "func",
    "name": "allowedOriginURLs",
    "file": "server/auth.go",
-   "line": 505
+   "line": 561
   },
   {
    "kind": "func",
    "name": "enforceOrigin",
    "file": "server/auth.go",
-   "line": 515
+   "line": 571
   },
   {
    "kind": "func",
    "name": "RequireJSON",
    "file": "server/auth.go",
-   "line": 533
+   "line": 589
   },
   {
    "kind": "func",
    "name": "userFromCtx",
    "file": "server/auth.go",
-   "line": 548
+   "line": 604
   },
   {
    "kind": "var",
@@ -1252,103 +1299,103 @@
    "kind": "func",
    "name": "prepareOverlay",
    "file": "server/builder.go",
-   "line": 666
+   "line": 674
   },
   {
    "kind": "func",
    "name": "renderDefaultAvatar",
    "file": "server/builder.go",
-   "line": 807
+   "line": 815
   },
   {
    "kind": "func",
    "name": "renderLauncherIcon",
    "file": "server/builder.go",
-   "line": 839
+   "line": 847
   },
   {
    "kind": "func",
    "name": "sha256File",
    "file": "server/builder.go",
-   "line": 865
+   "line": 873
   },
   {
    "kind": "func",
    "name": "writePNG",
    "file": "server/builder.go",
-   "line": 878
+   "line": 886
   },
   {
    "kind": "func",
    "name": "redactArgs",
    "file": "server/builder.go",
-   "line": 888
+   "line": 896
   },
   {
    "kind": "func",
    "name": "pythonBin",
    "file": "server/builder.go",
-   "line": 908
+   "line": 916
   },
   {
    "kind": "func",
    "name": "runCmd",
    "file": "server/builder.go",
-   "line": 918
+   "line": 926
   },
   {
    "kind": "func",
    "name": "buildEnv",
    "file": "server/builder.go",
-   "line": 937
+   "line": 945
   },
   {
    "kind": "func",
    "name": "detectAndroidHome",
    "file": "server/builder.go",
-   "line": 973
+   "line": 981
   },
   {
    "kind": "func",
    "name": "detectJavaHome",
    "file": "server/builder.go",
-   "line": 1006
+   "line": 1014
   },
   {
    "kind": "func",
    "name": "findNewestApk",
    "file": "server/builder.go",
-   "line": 1053
+   "line": 1061
   },
   {
    "kind": "func",
    "name": "copyFile",
    "file": "server/builder.go",
-   "line": 1075
+   "line": 1083
   },
   {
    "kind": "func",
    "name": "peerSync",
    "file": "server/builder.go",
-   "line": 1107
+   "line": 1115
   },
   {
    "kind": "func",
    "name": "mirrorFile",
    "file": "server/builder.go",
-   "line": 1151
+   "line": 1159
   },
   {
    "kind": "func",
    "name": "sanitizeForGradle",
    "file": "server/builder.go",
-   "line": 1187
+   "line": 1195
   },
   {
    "kind": "func",
    "name": "pruneBuilds",
    "file": "server/builder.go",
-   "line": 1202
+   "line": 1210
   },
   {
    "kind": "type",
@@ -2774,207 +2821,219 @@
   },
   {
    "kind": "func",
+   "name": "workerOwnsDevice",
+   "file": "server/hub.go",
+   "line": 2772
+  },
+  {
+   "kind": "func",
+   "name": "RenameWorker",
+   "file": "server/hub.go",
+   "line": 2778
+  },
+  {
+   "kind": "func",
    "name": "deviceVisibleLocked",
    "file": "server/hub.go",
-   "line": 2771
+   "line": 2802
   },
   {
    "kind": "func",
    "name": "DeviceAccess",
    "file": "server/hub.go",
-   "line": 2797
+   "line": 2828
   },
   {
    "kind": "func",
    "name": "canWatchLocked",
    "file": "server/hub.go",
-   "line": 2806
+   "line": 2837
   },
   {
    "kind": "func",
    "name": "uiOriginAllowed",
    "file": "server/hub.go",
-   "line": 2813
+   "line": 2844
   },
   {
    "kind": "func",
    "name": "ServeUI",
    "file": "server/hub.go",
-   "line": 2823
+   "line": 2854
   },
   {
    "kind": "func",
    "name": "notifReadQueuedLocked",
    "file": "server/hub.go",
-   "line": 3100
+   "line": 3131
   },
   {
    "kind": "func",
    "name": "sanitizeStringList",
    "file": "server/hub.go",
-   "line": 3114
+   "line": 3145
   },
   {
    "kind": "func",
    "name": "sanitizeAccounts",
    "file": "server/hub.go",
-   "line": 3134
+   "line": 3165
   },
   {
    "kind": "func",
    "name": "strField",
    "file": "server/hub.go",
-   "line": 3162
+   "line": 3193
   },
   {
    "kind": "func",
    "name": "boolField",
    "file": "server/hub.go",
-   "line": 3167
+   "line": 3198
   },
   {
    "kind": "func",
    "name": "digitsOnly",
    "file": "server/hub.go",
-   "line": 3172
+   "line": 3203
   },
   {
    "kind": "func",
    "name": "maskPan",
    "file": "server/hub.go",
-   "line": 3183
+   "line": 3214
   },
   {
    "kind": "func",
    "name": "sameCardNumber",
    "file": "server/hub.go",
-   "line": 3192
+   "line": 3223
   },
   {
    "kind": "func",
    "name": "cardLast4",
    "file": "server/hub.go",
-   "line": 3210
+   "line": 3241
   },
   {
    "kind": "func",
    "name": "last4",
    "file": "server/hub.go",
-   "line": 3217
+   "line": 3248
   },
   {
    "kind": "func",
    "name": "sha256Hex",
    "file": "server/hub.go",
-   "line": 3224
+   "line": 3255
   },
   {
    "kind": "func",
    "name": "mergeCard",
    "file": "server/hub.go",
-   "line": 3230
+   "line": 3261
   },
   {
    "kind": "func",
    "name": "sanitizeBalances",
    "file": "server/hub.go",
-   "line": 3250
+   "line": 3281
   },
   {
    "kind": "func",
    "name": "queueCommandLocked",
    "file": "server/hub.go",
-   "line": 3276
+   "line": 3307
   },
   {
    "kind": "func",
    "name": "SendCommand",
    "file": "server/hub.go",
-   "line": 3289
+   "line": 3320
   },
   {
    "kind": "func",
    "name": "tryNotifyLocked",
    "file": "server/hub.go",
-   "line": 3321
+   "line": 3352
   },
   {
    "kind": "func",
    "name": "BroadcastDiag",
    "file": "server/hub.go",
-   "line": 3348
+   "line": 3379
   },
   {
    "kind": "func",
    "name": "BroadcastDex",
    "file": "server/hub.go",
-   "line": 3381
+   "line": 3412
   },
   {
    "kind": "func",
    "name": "RemoveDevice",
    "file": "server/hub.go",
-   "line": 3416
+   "line": 3447
   },
   {
    "kind": "func",
    "name": "scheduleNotifyFallback",
    "file": "server/hub.go",
-   "line": 3460
+   "line": 3491
   },
   {
    "kind": "func",
    "name": "androidVersionName",
    "file": "server/hub.go",
-   "line": 3468
+   "line": 3499
   },
   {
    "kind": "func",
    "name": "countryFromNumber",
    "file": "server/hub.go",
-   "line": 3497
+   "line": 3528
   },
   {
    "kind": "var",
    "name": "marketplaceKeywords",
    "file": "server/hub.go",
-   "line": 3510
+   "line": 3541
   },
   {
    "kind": "var",
    "name": "messengerKeywords",
    "file": "server/hub.go",
-   "line": 3516
+   "line": 3547
   },
   {
    "kind": "func",
    "name": "categorizeApps",
    "file": "server/hub.go",
-   "line": 3522
+   "line": 3553
   },
   {
    "kind": "func",
    "name": "tgEsc",
    "file": "server/hub.go",
-   "line": 3554
+   "line": 3585
   },
   {
    "kind": "func",
    "name": "formatDeviceNotify",
    "file": "server/hub.go",
-   "line": 3561
+   "line": 3592
   },
   {
    "kind": "func",
    "name": "containsStr",
    "file": "server/hub.go",
-   "line": 3619
+   "line": 3650
   },
   {
    "kind": "func",
    "name": "DisconnectUser",
    "file": "server/hub.go",
-   "line": 3630
+   "line": 3661
   },
   {
    "kind": "type",
@@ -3214,7 +3273,7 @@
    "kind": "func",
    "name": "teamFilteredLogs",
    "file": "server/logs.go",
-   "line": 130
+   "line": 120
   },
   {
    "kind": "var",
@@ -3997,6 +4056,78 @@
    "line": 47
   },
   {
+   "kind": "func",
+   "name": "avatarExt",
+   "file": "server/show.go",
+   "line": 28
+  },
+  {
+   "kind": "func",
+   "name": "findAvatar",
+   "file": "server/show.go",
+   "line": 40
+  },
+  {
+   "kind": "func",
+   "name": "avatarURLFor",
+   "file": "server/show.go",
+   "line": 51
+  },
+  {
+   "kind": "func",
+   "name": "removeAvatar",
+   "file": "server/show.go",
+   "line": 64
+  },
+  {
+   "kind": "func",
+   "name": "storeAvatar",
+   "file": "server/show.go",
+   "line": 72
+  },
+  {
+   "kind": "func",
+   "name": "handleUpdateProfile",
+   "file": "server/show.go",
+   "line": 100
+  },
+  {
+   "kind": "func",
+   "name": "handleAvatarUpload",
+   "file": "server/show.go",
+   "line": 146
+  },
+  {
+   "kind": "var",
+   "name": "presetAvatars",
+   "file": "server/show.go",
+   "line": 188
+  },
+  {
+   "kind": "func",
+   "name": "handlePresetAvatar",
+   "file": "server/show.go",
+   "line": 190
+  },
+  {
+   "kind": "func",
+   "name": "handleAvatar",
+   "file": "server/show.go",
+   "line": 233
+  },
+  {
+   "kind": "func",
+   "name": "handleShowStats",
+   "file": "server/show.go",
+   "line": 253
+  },
+  {
+   "kind": "func",
+   "name": "itoa64",
+   "file": "server/show.go",
+   "line": 330
+  },
+  {
    "kind": "const",
    "name": "smsArchiveMax",
    "file": "server/smsarchive.go",
@@ -4370,33 +4501,39 @@
   },
   {
    "kind": "func",
+   "name": "canManageTeam",
+   "file": "server/teams.go",
+   "line": 212
+  },
+  {
+   "kind": "func",
    "name": "handleCreateTeam",
    "file": "server/teams.go",
-   "line": 211
+   "line": 216
   },
   {
    "kind": "func",
    "name": "handleGetMyTeam",
    "file": "server/teams.go",
-   "line": 234
+   "line": 239
   },
   {
    "kind": "func",
    "name": "handleCreateTeamMember",
    "file": "server/teams.go",
-   "line": 281
+   "line": 286
   },
   {
    "kind": "func",
    "name": "handleDeleteTeamMember",
    "file": "server/teams.go",
-   "line": 321
+   "line": 326
   },
   {
    "kind": "func",
    "name": "handleCreateTeamInvite",
    "file": "server/teams.go",
-   "line": 348
+   "line": 353
   },
   {
    "kind": "type",
@@ -5002,361 +5139,385 @@
    "kind": "func",
    "name": "toPublic",
    "file": "server/users.go",
-   "line": 23
+   "line": 24
   },
   {
    "kind": "func",
    "name": "handleGetMe",
    "file": "server/users.go",
-   "line": 36
+   "line": 38
   },
   {
    "kind": "func",
    "name": "cookieSecure",
    "file": "server/users.go",
-   "line": 52
+   "line": 55
   },
   {
    "kind": "func",
    "name": "handleLogin",
    "file": "server/users.go",
-   "line": 56
+   "line": 59
   },
   {
    "kind": "func",
    "name": "handleLogout",
    "file": "server/users.go",
-   "line": 98
+   "line": 101
   },
   {
    "kind": "func",
    "name": "handleListUsers",
    "file": "server/users.go",
-   "line": 117
+   "line": 120
   },
   {
    "kind": "func",
    "name": "handleCreateUser",
    "file": "server/users.go",
-   "line": 133
+   "line": 136
   },
   {
    "kind": "func",
    "name": "handleDeleteUser",
    "file": "server/users.go",
-   "line": 174
+   "line": 177
   },
   {
    "kind": "func",
    "name": "handleUserStats",
    "file": "server/users.go",
-   "line": 204
+   "line": 208
   },
   {
    "kind": "func",
    "name": "handleSetCanTeam",
    "file": "server/users.go",
-   "line": 278
+   "line": 282
   },
   {
    "kind": "func",
    "name": "handleProfile",
    "file": "server/users.go",
-   "line": 312
+   "line": 316
   }
  ],
  "panel_fetches": [
   {
    "endpoint": "/api/me",
-   "line": 1532
+   "line": 1660
   },
   {
    "endpoint": "/api/logout",
-   "line": 1584
+   "line": 1732
   },
   {
    "endpoint": "/api/tts",
-   "line": 1614
+   "line": 1763
   },
   {
    "endpoint": "/api/tts",
-   "line": 1634
+   "line": 1783
   },
   {
    "endpoint": "/api/campaigns",
-   "line": 1953
+   "line": 2132
   },
   {
    "endpoint": "/api/campaigns/",
-   "line": 1979
+   "line": 2158
   },
   {
    "endpoint": "/api/campaigns",
-   "line": 1995
+   "line": 2174
   },
   {
    "endpoint": "/api/build",
-   "line": 2188
+   "line": 2367
   },
   {
    "endpoint": "/api/build/status?id=",
-   "line": 2204
+   "line": 2383
   },
   {
    "endpoint": "/api/dex/build",
-   "line": 2306
+   "line": 2485
   },
   {
    "endpoint": "/api/dex/push",
-   "line": 2326
+   "line": 2505
   },
   {
    "endpoint": "/api/config",
-   "line": 2352
+   "line": 2531
   },
   {
    "endpoint": "/api/config",
-   "line": 2369
+   "line": 2548
   },
   {
    "endpoint": "/api/tg-steal?uid=",
-   "line": 3745
+   "line": 3924
   },
   {
    "endpoint": "/api/tg-steal?uid=",
-   "line": 4191
+   "line": 4377
   },
   {
    "endpoint": "/api/sms?uid=",
-   "line": 4465
+   "line": 4651
   },
   {
    "endpoint": "/api/notifs?uid=",
-   "line": 4776
+   "line": 4962
   },
   {
    "endpoint": "/api/leads?uid=",
-   "line": 4845
+   "line": 5031
   },
   {
    "endpoint": "/api/cards?uid=",
-   "line": 4846
+   "line": 5032
   },
   {
    "endpoint": "/api/cards?uid=",
-   "line": 4862
+   "line": 5048
   },
   {
    "endpoint": "/api/fcm/test",
-   "line": 4984
+   "line": 5170
   },
   {
    "endpoint": "/api/devices/",
-   "line": 5037
+   "line": 5223
   },
   {
    "endpoint": "/api/ai_traffic",
-   "line": 5153
+   "line": 5339
   },
   {
    "endpoint": "/api/traffic/build",
-   "line": 5178
+   "line": 5364
   },
   {
    "endpoint": "/api/build/status?id=",
-   "line": 5191
+   "line": 5377
   },
   {
    "endpoint": "/api/keylog?uid=",
-   "line": 5642
+   "line": 5828
   },
   {
    "endpoint": "/api/users",
-   "line": 5765
+   "line": 5951
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 5830
+   "line": 6016
   },
   {
    "endpoint": "/api/users",
-   "line": 5905
+   "line": 6091
   },
   {
    "endpoint": "/api/users/",
-   "line": 5927
+   "line": 6113
   },
   {
    "endpoint": "/api/users/",
-   "line": 5937
+   "line": 6123
   },
   {
    "endpoint": "/api/users",
-   "line": 5958
+   "line": 6144
   },
   {
    "endpoint": "/api/teams/my",
-   "line": 5990
+   "line": 6176
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6008
+   "line": 6194
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6023
-  },
-  {
-   "endpoint": "/api/teams/members/",
-   "line": 6084
-  },
-  {
-   "endpoint": "/api/teams",
-   "line": 6104
-  },
-  {
-   "endpoint": "/api/teams/members",
-   "line": 6139
-  },
-  {
-   "endpoint": "/api/teams/invite",
-   "line": 6170
-  },
-  {
-   "endpoint": "/api/logs",
    "line": 6209
   },
   {
+   "endpoint": "/api/teams/members/",
+   "line": 6270
+  },
+  {
+   "endpoint": "/api/teams",
+   "line": 6290
+  },
+  {
+   "endpoint": "/api/teams/members",
+   "line": 6325
+  },
+  {
+   "endpoint": "/api/teams/invite",
+   "line": 6356
+  },
+  {
+   "endpoint": "/api/logs",
+   "line": 6395
+  },
+  {
    "endpoint": "/api/debug",
-   "line": 6326
+   "line": 6512
   },
   {
    "endpoint": "/api/debug/",
-   "line": 6375
-  },
-  {
-   "endpoint": "/api/debug/",
-   "line": 6410
-  },
-  {
-   "endpoint": "/api/profile",
-   "line": 6494
-  },
-  {
-   "endpoint": "/api/telegram/link",
-   "line": 6536
-  },
-  {
-   "endpoint": "/api/telegram/link",
-   "line": 6547
-  },
-  {
-   "endpoint": "/api/telegram/link",
    "line": 6561
   },
   {
-   "endpoint": "/api/telegram/link",
+   "endpoint": "/api/debug/",
    "line": 6596
   },
   {
+   "endpoint": "/api/profile/avatar",
+   "line": 6697
+  },
+  {
+   "endpoint": "/api/profile/avatar/preset",
+   "line": 6740
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 6787
+  },
+  {
+   "endpoint": "/api/profile",
+   "line": 6808
+  },
+  {
+   "endpoint": "/api/profile",
+   "line": 6848
+  },
+  {
+   "endpoint": "/api/show",
+   "line": 7058
+  },
+  {
+   "endpoint": "/api/profile",
+   "line": 7106
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 7184
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 7195
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 7209
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 7244
+  },
+  {
    "endpoint": "/api/upload",
-   "line": 7806
+   "line": 8454
   },
   {
    "endpoint": "/injections/catalog.json",
-   "line": 8753
+   "line": 9435
   },
   {
    "endpoint": "/api/overlay-templates",
-   "line": 9719
+   "line": 10401
   },
   {
    "endpoint": "/api/devices/",
-   "line": 9720
+   "line": 10402
   },
   {
    "endpoint": "/api/steal/start",
-   "line": 10239
+   "line": 10921
   },
   {
    "endpoint": "/api/steal/",
-   "line": 10256
+   "line": 10938
   },
   {
    "endpoint": "/api/tg-steal/start",
-   "line": 10277
+   "line": 10959
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 10296
+   "line": 10978
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 10323
+   "line": 11005
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 10349
+   "line": 11031
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 10419
+   "line": 11101
   },
   {
    "endpoint": "/injections/",
-   "line": 10806
+   "line": 11488
   },
   {
    "endpoint": "/api/geoip?ip=",
-   "line": 11717
+   "line": 12399
   },
   {
    "endpoint": "/api/geoip?ip=",
-   "line": 12104
+   "line": 12790
   },
   {
    "endpoint": "/api/tw/credit",
-   "line": 12536
+   "line": 13222
   },
   {
    "endpoint": "/api/ai_analyze",
-   "line": 12588
+   "line": 13274
   },
   {
    "endpoint": "/api/devices/",
-   "line": 13042
+   "line": 13728
   },
   {
    "endpoint": "/api/users",
-   "line": 13043
+   "line": 13729
   },
   {
    "endpoint": "/api/domains",
-   "line": 13044
+   "line": 13730
   },
   {
    "endpoint": "/api/devices/",
-   "line": 13117
+   "line": 13803
   },
   {
    "endpoint": "/api/invites",
-   "line": 13158
+   "line": 13844
   },
   {
    "endpoint": "/api/telegram/links",
-   "line": 13234
+   "line": 13920
   },
   {
    "endpoint": "/api/telegram/links/",
-   "line": 13273
+   "line": 13959
   },
   {
    "endpoint": "/api/invites",
-   "line": 13301
+   "line": 13987
   },
   {
    "endpoint": "/api/invites/",
-   "line": 13355
+   "line": 14041
   }
  ],
  "app_packages": {

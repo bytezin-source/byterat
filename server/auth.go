@@ -29,15 +29,20 @@ const (
 
 // User is a panel user record.
 type User struct {
-	ID        string `json:"id"`
-	Login     string `json:"login"`
-	PassHash  string `json:"pass_hash"`
-	Role      string `json:"role"`
-	Nick      string `json:"nick"`
-	CreatedAt int64  `json:"created_at"`
-	CreatedBy string `json:"created_by,omitempty"`
-	CanTeam   bool   `json:"can_team,omitempty"`
-	TeamID    string `json:"team_id,omitempty"`
+	ID        string   `json:"id"`
+	Login     string   `json:"login"`
+	PassHash  string   `json:"pass_hash"`
+	Role      string   `json:"role"`
+	Nick      string   `json:"nick"`
+	CreatedAt int64    `json:"created_at"`
+	CreatedBy string   `json:"created_by,omitempty"`
+	CanTeam   bool     `json:"can_team,omitempty"`
+	TeamID    string   `json:"team_id,omitempty"`
+	Avatar    string   `json:"avatar,omitempty"`
+	PrevNicks []string `json:"prev_nicks,omitempty"`
+	Phrase    string   `json:"phrase,omitempty"`
+	Amount    int64    `json:"amount_cents,omitempty"`
+	Currency  string   `json:"currency,omitempty"`
 }
 
 type authSession struct {
@@ -363,6 +368,57 @@ func (as *AuthStore) DeleteUser(id string) error {
 	}
 	as.saveLocked()
 	return nil
+}
+
+// UpdateProfile changes the self-service profile fields. Empty nick keeps the
+// current one; amount is in cents to avoid float drift.
+func (as *AuthStore) UpdateProfile(id, nick, phrase, currency string, amount int64) error {
+	as.mu.Lock()
+	defer as.mu.Unlock()
+	u, ok := as.byID[id]
+	if !ok {
+		return fmt.Errorf("usuário não encontrado")
+	}
+	if nick != "" {
+		cleaned := sanitizeAuthStr(strings.TrimSpace(nick), 40)
+		if cleaned != u.Nick {
+			// Devices bake WorkerNick into the APK and keep reporting it after
+			// a rename; prev_nicks keeps those devices visible to the owner.
+			if u.Nick != "" {
+				u.PrevNicks = append(u.PrevNicks, u.Nick)
+			}
+			if len(u.PrevNicks) > 10 {
+				u.PrevNicks = u.PrevNicks[len(u.PrevNicks)-10:]
+			}
+			u.Nick = cleaned
+		}
+	}
+	u.Phrase = sanitizeAuthStr(strings.TrimSpace(phrase), 120)
+	if currency == "" {
+		currency = "BRL"
+	}
+	switch currency {
+	case "BRL", "USD", "EUR":
+		u.Currency = currency
+	default:
+		return fmt.Errorf("moeda inválida")
+	}
+	if amount < 0 || amount > 1_000_000_000_00 {
+		return fmt.Errorf("valor inválido")
+	}
+	u.Amount = amount
+	as.saveLocked()
+	return nil
+}
+
+// SetAvatar stores the avatar filename; an empty value removes it.
+func (as *AuthStore) SetAvatar(id, name string) {
+	as.mu.Lock()
+	defer as.mu.Unlock()
+	if u, ok := as.byID[id]; ok {
+		u.Avatar = name
+		as.saveLocked()
+	}
 }
 
 func (as *AuthStore) SetCanTeam(id string, v bool) {

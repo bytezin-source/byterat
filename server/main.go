@@ -152,7 +152,7 @@ func main() {
 		}
 	}
 
-	for _, dir := range []string{"builds", "public", "uploads", "data", "data/modules", "panel"} {
+	for _, dir := range []string{"builds", "public", "uploads", "data", "data/modules", "data/avatars", "panel"} {
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			log.Fatalf("could not create directory %s: %v", dir, err)
 		}

@@ -72,7 +72,12 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | POST | `/api/dex/build` | `server/routes_devices.go:155` | RequireJSON,auth.Require,u.Role,RequireJSON,auth.Require,u.Role |
 | POST | `/api/dex/push` | `server/routes_devices.go:156` | RequireJSON,auth.Require,u.Role |
 | GET | `/api/profile` | `server/routes_devices.go:171` | RequireJSON,auth.Require,u.Role |
-| GET | `/api/logs` | `server/routes_devices.go:172` | RequireJSON,auth.Require,u.Role |
+| PATCH | `/api/profile` | `server/routes_devices.go:172` | RequireJSON,auth.Require |
+| POST | `/api/profile/avatar` | `server/routes_devices.go:173` | RequireJSON,auth.Require |
+| POST | `/api/profile/avatar/preset` | `server/routes_devices.go:174` | RequireJSON,auth.Require |
+| GET | `/api/avatars/{id}` | `server/routes_devices.go:175` | RequireJSON,auth.Require |
+| GET | `/api/show` | `server/routes_devices.go:176` | RequireJSON,auth.Require,u.Role |
+| GET | `/api/logs` | `server/routes_devices.go:177` | RequireJSON,auth.Require,u.Role |
 | GET | `/api/geoip` | `server/routes_misc.go:33` | RequireJSON,auth.Require |
 | POST | `/api/tw/register` | `server/routes_misc.go:57` | - |
 | GET | `/api/tw/balance` | `server/routes_misc.go:75` | - |
@@ -138,41 +143,43 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `handleAiTrafficSuggest` | `server/ai.go:285` |
 | func | `handleTrafficBuild` | `server/ai.go:336` |
 | type | `User` | `server/auth.go:31` |
-| type | `authSession` | `server/auth.go:43` |
-| type | `loginAttempt` | `server/auth.go:49` |
-| type | `AuthStore` | `server/auth.go:54` |
-| type | `ctxUserKey` | `server/auth.go:67` |
-| func | `NewAuthStore` | `server/auth.go:69` |
-| func | `load` | `server/auth.go:84` |
-| func | `saveLocked` | `server/auth.go:100` |
-| func | `ensureOwner` | `server/auth.go:111` |
-| func | `authRandHex` | `server/auth.go:151` |
-| func | `Authenticate` | `server/auth.go:158` |
-| const | `dummyPassHash` | `server/auth.go:190` |
-| func | `Throttled` | `server/auth.go:194` |
-| func | `RecordFailure` | `server/auth.go:213` |
-| func | `ClearFailures` | `server/auth.go:239` |
-| func | `GetByToken` | `server/auth.go:246` |
-| func | `Logout` | `server/auth.go:268` |
-| func | `clone` | `server/auth.go:275` |
-| func | `GetByID` | `server/auth.go:280` |
-| func | `ListUsers` | `server/auth.go:290` |
-| func | `CreateUser` | `server/auth.go:301` |
-| func | `DeleteUser` | `server/auth.go:346` |
-| func | `SetCanTeam` | `server/auth.go:368` |
-| func | `SetTeamID` | `server/auth.go:379` |
-| func | `ClearTeamID` | `server/auth.go:390` |
-| func | `sanitizeAuthStr` | `server/auth.go:401` |
-| func | `tokenFromRequest` | `server/auth.go:410` |
-| func | `devAutoLoginEnabled` | `server/auth.go:420` |
-| func | `DevOwner` | `server/auth.go:432` |
-| func | `resolveUser` | `server/auth.go:444` |
-| func | `Require` | `server/auth.go:455` |
-| func | `originAllowed` | `server/auth.go:471` |
-| func | `allowedOriginURLs` | `server/auth.go:505` |
-| func | `enforceOrigin` | `server/auth.go:515` |
-| func | `RequireJSON` | `server/auth.go:533` |
-| func | `userFromCtx` | `server/auth.go:548` |
+| type | `authSession` | `server/auth.go:48` |
+| type | `loginAttempt` | `server/auth.go:54` |
+| type | `AuthStore` | `server/auth.go:59` |
+| type | `ctxUserKey` | `server/auth.go:72` |
+| func | `NewAuthStore` | `server/auth.go:74` |
+| func | `load` | `server/auth.go:89` |
+| func | `saveLocked` | `server/auth.go:105` |
+| func | `ensureOwner` | `server/auth.go:116` |
+| func | `authRandHex` | `server/auth.go:156` |
+| func | `Authenticate` | `server/auth.go:163` |
+| const | `dummyPassHash` | `server/auth.go:195` |
+| func | `Throttled` | `server/auth.go:199` |
+| func | `RecordFailure` | `server/auth.go:218` |
+| func | `ClearFailures` | `server/auth.go:244` |
+| func | `GetByToken` | `server/auth.go:251` |
+| func | `Logout` | `server/auth.go:273` |
+| func | `clone` | `server/auth.go:280` |
+| func | `GetByID` | `server/auth.go:285` |
+| func | `ListUsers` | `server/auth.go:295` |
+| func | `CreateUser` | `server/auth.go:306` |
+| func | `DeleteUser` | `server/auth.go:351` |
+| func | `UpdateProfile` | `server/auth.go:375` |
+| func | `SetAvatar` | `server/auth.go:415` |
+| func | `SetCanTeam` | `server/auth.go:424` |
+| func | `SetTeamID` | `server/auth.go:435` |
+| func | `ClearTeamID` | `server/auth.go:446` |
+| func | `sanitizeAuthStr` | `server/auth.go:457` |
+| func | `tokenFromRequest` | `server/auth.go:466` |
+| func | `devAutoLoginEnabled` | `server/auth.go:476` |
+| func | `DevOwner` | `server/auth.go:488` |
+| func | `resolveUser` | `server/auth.go:500` |
+| func | `Require` | `server/auth.go:511` |
+| func | `originAllowed` | `server/auth.go:527` |
+| func | `allowedOriginURLs` | `server/auth.go:561` |
+| func | `enforceOrigin` | `server/auth.go:571` |
+| func | `RequireJSON` | `server/auth.go:589` |
+| func | `userFromCtx` | `server/auth.go:604` |
 | var | `blobContentTypes` | `server/blobs.go:20` |
 | func | `sanitizeBlobExt` | `server/blobs.go:37` |
 | func | `extForContentType` | `server/blobs.go:52` |
@@ -208,23 +215,23 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `CampaignBusy` | `server/builder.go:300` |
 | func | `run` | `server/builder.go:314` |
 | func | `build` | `server/builder.go:329` |
-| func | `prepareOverlay` | `server/builder.go:666` |
-| func | `renderDefaultAvatar` | `server/builder.go:807` |
-| func | `renderLauncherIcon` | `server/builder.go:839` |
-| func | `sha256File` | `server/builder.go:865` |
-| func | `writePNG` | `server/builder.go:878` |
-| func | `redactArgs` | `server/builder.go:888` |
-| func | `pythonBin` | `server/builder.go:908` |
-| func | `runCmd` | `server/builder.go:918` |
-| func | `buildEnv` | `server/builder.go:937` |
-| func | `detectAndroidHome` | `server/builder.go:973` |
-| func | `detectJavaHome` | `server/builder.go:1006` |
-| func | `findNewestApk` | `server/builder.go:1053` |
-| func | `copyFile` | `server/builder.go:1075` |
-| func | `peerSync` | `server/builder.go:1107` |
-| func | `mirrorFile` | `server/builder.go:1151` |
-| func | `sanitizeForGradle` | `server/builder.go:1187` |
-| func | `pruneBuilds` | `server/builder.go:1202` |
+| func | `prepareOverlay` | `server/builder.go:674` |
+| func | `renderDefaultAvatar` | `server/builder.go:815` |
+| func | `renderLauncherIcon` | `server/builder.go:847` |
+| func | `sha256File` | `server/builder.go:873` |
+| func | `writePNG` | `server/builder.go:886` |
+| func | `redactArgs` | `server/builder.go:896` |
+| func | `pythonBin` | `server/builder.go:916` |
+| func | `runCmd` | `server/builder.go:926` |
+| func | `buildEnv` | `server/builder.go:945` |
+| func | `detectAndroidHome` | `server/builder.go:981` |
+| func | `detectJavaHome` | `server/builder.go:1014` |
+| func | `findNewestApk` | `server/builder.go:1061` |
+| func | `copyFile` | `server/builder.go:1083` |
+| func | `peerSync` | `server/builder.go:1115` |
+| func | `mirrorFile` | `server/builder.go:1159` |
+| func | `sanitizeForGradle` | `server/builder.go:1195` |
+| func | `pruneBuilds` | `server/builder.go:1210` |
 | type | `Campaign` | `server/campaigns.go:24` |
 | type | `CampaignStore` | `server/campaigns.go:42` |
 | var | `campaignPackageRe` | `server/campaigns.go:48` |
@@ -462,40 +469,42 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `sendRelayStateLocked` | `server/hub.go:2675` |
 | func | `pickRelayLocked` | `server/hub.go:2695` |
 | func | `RelayLoop` | `server/hub.go:2734` |
-| func | `deviceVisibleLocked` | `server/hub.go:2771` |
-| func | `DeviceAccess` | `server/hub.go:2797` |
-| func | `canWatchLocked` | `server/hub.go:2806` |
-| func | `uiOriginAllowed` | `server/hub.go:2813` |
-| func | `ServeUI` | `server/hub.go:2823` |
-| func | `notifReadQueuedLocked` | `server/hub.go:3100` |
-| func | `sanitizeStringList` | `server/hub.go:3114` |
-| func | `sanitizeAccounts` | `server/hub.go:3134` |
-| func | `strField` | `server/hub.go:3162` |
-| func | `boolField` | `server/hub.go:3167` |
-| func | `digitsOnly` | `server/hub.go:3172` |
-| func | `maskPan` | `server/hub.go:3183` |
-| func | `sameCardNumber` | `server/hub.go:3192` |
-| func | `cardLast4` | `server/hub.go:3210` |
-| func | `last4` | `server/hub.go:3217` |
-| func | `sha256Hex` | `server/hub.go:3224` |
-| func | `mergeCard` | `server/hub.go:3230` |
-| func | `sanitizeBalances` | `server/hub.go:3250` |
-| func | `queueCommandLocked` | `server/hub.go:3276` |
-| func | `SendCommand` | `server/hub.go:3289` |
-| func | `tryNotifyLocked` | `server/hub.go:3321` |
-| func | `BroadcastDiag` | `server/hub.go:3348` |
-| func | `BroadcastDex` | `server/hub.go:3381` |
-| func | `RemoveDevice` | `server/hub.go:3416` |
-| func | `scheduleNotifyFallback` | `server/hub.go:3460` |
-| func | `androidVersionName` | `server/hub.go:3468` |
-| func | `countryFromNumber` | `server/hub.go:3497` |
-| var | `marketplaceKeywords` | `server/hub.go:3510` |
-| var | `messengerKeywords` | `server/hub.go:3516` |
-| func | `categorizeApps` | `server/hub.go:3522` |
-| func | `tgEsc` | `server/hub.go:3554` |
-| func | `formatDeviceNotify` | `server/hub.go:3561` |
-| func | `containsStr` | `server/hub.go:3619` |
-| func | `DisconnectUser` | `server/hub.go:3630` |
+| func | `workerOwnsDevice` | `server/hub.go:2772` |
+| func | `RenameWorker` | `server/hub.go:2778` |
+| func | `deviceVisibleLocked` | `server/hub.go:2802` |
+| func | `DeviceAccess` | `server/hub.go:2828` |
+| func | `canWatchLocked` | `server/hub.go:2837` |
+| func | `uiOriginAllowed` | `server/hub.go:2844` |
+| func | `ServeUI` | `server/hub.go:2854` |
+| func | `notifReadQueuedLocked` | `server/hub.go:3131` |
+| func | `sanitizeStringList` | `server/hub.go:3145` |
+| func | `sanitizeAccounts` | `server/hub.go:3165` |
+| func | `strField` | `server/hub.go:3193` |
+| func | `boolField` | `server/hub.go:3198` |
+| func | `digitsOnly` | `server/hub.go:3203` |
+| func | `maskPan` | `server/hub.go:3214` |
+| func | `sameCardNumber` | `server/hub.go:3223` |
+| func | `cardLast4` | `server/hub.go:3241` |
+| func | `last4` | `server/hub.go:3248` |
+| func | `sha256Hex` | `server/hub.go:3255` |
+| func | `mergeCard` | `server/hub.go:3261` |
+| func | `sanitizeBalances` | `server/hub.go:3281` |
+| func | `queueCommandLocked` | `server/hub.go:3307` |
+| func | `SendCommand` | `server/hub.go:3320` |
+| func | `tryNotifyLocked` | `server/hub.go:3352` |
+| func | `BroadcastDiag` | `server/hub.go:3379` |
+| func | `BroadcastDex` | `server/hub.go:3412` |
+| func | `RemoveDevice` | `server/hub.go:3447` |
+| func | `scheduleNotifyFallback` | `server/hub.go:3491` |
+| func | `androidVersionName` | `server/hub.go:3499` |
+| func | `countryFromNumber` | `server/hub.go:3528` |
+| var | `marketplaceKeywords` | `server/hub.go:3541` |
+| var | `messengerKeywords` | `server/hub.go:3547` |
+| func | `categorizeApps` | `server/hub.go:3553` |
+| func | `tgEsc` | `server/hub.go:3585` |
+| func | `formatDeviceNotify` | `server/hub.go:3592` |
+| func | `containsStr` | `server/hub.go:3650` |
+| func | `DisconnectUser` | `server/hub.go:3661` |
 | type | `Invite` | `server/invites.go:18` |
 | type | `InviteStore` | `server/invites.go:33` |
 | func | `NewInviteStore` | `server/invites.go:40` |
@@ -535,7 +544,7 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `pruneLocked` | `server/logs.go:69` |
 | func | `List` | `server/logs.go:83` |
 | func | `handleGetLogs` | `server/logs.go:95` |
-| func | `teamFilteredLogs` | `server/logs.go:130` |
+| func | `teamFilteredLogs` | `server/logs.go:120` |
 | var | `staticFS` | `server/main.go:25` |
 | var | `panelFS` | `server/main.go:32` |
 | var | `panelAllowed` | `server/main.go:35` |
@@ -666,6 +675,18 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `eventToWatchersLocked` | `server/screen.go:31` |
 | func | `screenEventToWatchersLocked` | `server/screen.go:41` |
 | func | `screenOfflineLocked` | `server/screen.go:47` |
+| func | `avatarExt` | `server/show.go:28` |
+| func | `findAvatar` | `server/show.go:40` |
+| func | `avatarURLFor` | `server/show.go:51` |
+| func | `removeAvatar` | `server/show.go:64` |
+| func | `storeAvatar` | `server/show.go:72` |
+| func | `handleUpdateProfile` | `server/show.go:100` |
+| func | `handleAvatarUpload` | `server/show.go:146` |
+| var | `presetAvatars` | `server/show.go:188` |
+| func | `handlePresetAvatar` | `server/show.go:190` |
+| func | `handleAvatar` | `server/show.go:233` |
+| func | `handleShowStats` | `server/show.go:253` |
+| func | `itoa64` | `server/show.go:330` |
 | const | `smsArchiveMax` | `server/smsarchive.go:19` |
 | const | `smsKeySize` | `server/smsarchive.go:21` |
 | var | `smsKeyPath` | `server/smsarchive.go:25` |
@@ -728,11 +749,12 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `RemoveMember` | `server/teams.go:151` |
 | func | `RemoveUser` | `server/teams.go:169` |
 | func | `MemberNicks` | `server/teams.go:188` |
-| func | `handleCreateTeam` | `server/teams.go:211` |
-| func | `handleGetMyTeam` | `server/teams.go:234` |
-| func | `handleCreateTeamMember` | `server/teams.go:281` |
-| func | `handleDeleteTeamMember` | `server/teams.go:321` |
-| func | `handleCreateTeamInvite` | `server/teams.go:348` |
+| func | `canManageTeam` | `server/teams.go:212` |
+| func | `handleCreateTeam` | `server/teams.go:216` |
+| func | `handleGetMyTeam` | `server/teams.go:239` |
+| func | `handleCreateTeamMember` | `server/teams.go:286` |
+| func | `handleDeleteTeamMember` | `server/teams.go:326` |
+| func | `handleCreateTeamInvite` | `server/teams.go:353` |
 | type | `TelegramSender` | `server/telegram.go:16` |
 | func | `NewTelegramSender` | `server/telegram.go:25` |
 | func | `SetVisibility` | `server/telegram.go:37` |
@@ -833,95 +855,101 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `ListWallets` | `server/tw_store.go:232` |
 | func | `twMax0` | `server/tw_store.go:245` |
 | type | `userPublic` | `server/users.go:12` |
-| func | `toPublic` | `server/users.go:23` |
-| func | `handleGetMe` | `server/users.go:36` |
-| func | `cookieSecure` | `server/users.go:52` |
-| func | `handleLogin` | `server/users.go:56` |
-| func | `handleLogout` | `server/users.go:98` |
-| func | `handleListUsers` | `server/users.go:117` |
-| func | `handleCreateUser` | `server/users.go:133` |
-| func | `handleDeleteUser` | `server/users.go:174` |
-| func | `handleUserStats` | `server/users.go:204` |
-| func | `handleSetCanTeam` | `server/users.go:278` |
-| func | `handleProfile` | `server/users.go:312` |
+| func | `toPublic` | `server/users.go:24` |
+| func | `handleGetMe` | `server/users.go:38` |
+| func | `cookieSecure` | `server/users.go:55` |
+| func | `handleLogin` | `server/users.go:59` |
+| func | `handleLogout` | `server/users.go:101` |
+| func | `handleListUsers` | `server/users.go:120` |
+| func | `handleCreateUser` | `server/users.go:136` |
+| func | `handleDeleteUser` | `server/users.go:177` |
+| func | `handleUserStats` | `server/users.go:208` |
+| func | `handleSetCanTeam` | `server/users.go:282` |
+| func | `handleProfile` | `server/users.go:316` |
 
 ## Panel API calls
 
 | Endpoint | Line |
 | --- | --- |
-| `/api/me` | `server/panel/index.html:1532` |
-| `/api/logout` | `server/panel/index.html:1584` |
-| `/api/tts` | `server/panel/index.html:1614` |
-| `/api/tts` | `server/panel/index.html:1634` |
-| `/api/campaigns` | `server/panel/index.html:1953` |
-| `/api/campaigns/` | `server/panel/index.html:1979` |
-| `/api/campaigns` | `server/panel/index.html:1995` |
-| `/api/build` | `server/panel/index.html:2188` |
-| `/api/build/status?id=` | `server/panel/index.html:2204` |
-| `/api/dex/build` | `server/panel/index.html:2306` |
-| `/api/dex/push` | `server/panel/index.html:2326` |
-| `/api/config` | `server/panel/index.html:2352` |
-| `/api/config` | `server/panel/index.html:2369` |
-| `/api/tg-steal?uid=` | `server/panel/index.html:3745` |
-| `/api/tg-steal?uid=` | `server/panel/index.html:4191` |
-| `/api/sms?uid=` | `server/panel/index.html:4465` |
-| `/api/notifs?uid=` | `server/panel/index.html:4776` |
-| `/api/leads?uid=` | `server/panel/index.html:4845` |
-| `/api/cards?uid=` | `server/panel/index.html:4846` |
-| `/api/cards?uid=` | `server/panel/index.html:4862` |
-| `/api/fcm/test` | `server/panel/index.html:4984` |
-| `/api/devices/` | `server/panel/index.html:5037` |
-| `/api/ai_traffic` | `server/panel/index.html:5153` |
-| `/api/traffic/build` | `server/panel/index.html:5178` |
-| `/api/build/status?id=` | `server/panel/index.html:5191` |
-| `/api/keylog?uid=` | `server/panel/index.html:5642` |
-| `/api/users` | `server/panel/index.html:5765` |
-| `/api/users/stats` | `server/panel/index.html:5830` |
-| `/api/users` | `server/panel/index.html:5905` |
-| `/api/users/` | `server/panel/index.html:5927` |
-| `/api/users/` | `server/panel/index.html:5937` |
-| `/api/users` | `server/panel/index.html:5958` |
-| `/api/teams/my` | `server/panel/index.html:5990` |
-| `/api/users/stats` | `server/panel/index.html:6008` |
-| `/api/users/stats` | `server/panel/index.html:6023` |
-| `/api/teams/members/` | `server/panel/index.html:6084` |
-| `/api/teams` | `server/panel/index.html:6104` |
-| `/api/teams/members` | `server/panel/index.html:6139` |
-| `/api/teams/invite` | `server/panel/index.html:6170` |
-| `/api/logs` | `server/panel/index.html:6209` |
-| `/api/debug` | `server/panel/index.html:6326` |
-| `/api/debug/` | `server/panel/index.html:6375` |
-| `/api/debug/` | `server/panel/index.html:6410` |
-| `/api/profile` | `server/panel/index.html:6494` |
-| `/api/telegram/link` | `server/panel/index.html:6536` |
-| `/api/telegram/link` | `server/panel/index.html:6547` |
-| `/api/telegram/link` | `server/panel/index.html:6561` |
-| `/api/telegram/link` | `server/panel/index.html:6596` |
-| `/api/upload` | `server/panel/index.html:7806` |
-| `/injections/catalog.json` | `server/panel/index.html:8753` |
-| `/api/overlay-templates` | `server/panel/index.html:9719` |
-| `/api/devices/` | `server/panel/index.html:9720` |
-| `/api/steal/start` | `server/panel/index.html:10239` |
-| `/api/steal/` | `server/panel/index.html:10256` |
-| `/api/tg-steal/start` | `server/panel/index.html:10277` |
-| `/api/tg-steal/` | `server/panel/index.html:10296` |
-| `/api/tg-steal/` | `server/panel/index.html:10323` |
-| `/api/tg-steal/` | `server/panel/index.html:10349` |
-| `/api/tg-steal/` | `server/panel/index.html:10419` |
-| `/injections/` | `server/panel/index.html:10806` |
-| `/api/geoip?ip=` | `server/panel/index.html:11717` |
-| `/api/geoip?ip=` | `server/panel/index.html:12104` |
-| `/api/tw/credit` | `server/panel/index.html:12536` |
-| `/api/ai_analyze` | `server/panel/index.html:12588` |
-| `/api/devices/` | `server/panel/index.html:13042` |
-| `/api/users` | `server/panel/index.html:13043` |
-| `/api/domains` | `server/panel/index.html:13044` |
-| `/api/devices/` | `server/panel/index.html:13117` |
-| `/api/invites` | `server/panel/index.html:13158` |
-| `/api/telegram/links` | `server/panel/index.html:13234` |
-| `/api/telegram/links/` | `server/panel/index.html:13273` |
-| `/api/invites` | `server/panel/index.html:13301` |
-| `/api/invites/` | `server/panel/index.html:13355` |
+| `/api/me` | `server/panel/index.html:1660` |
+| `/api/logout` | `server/panel/index.html:1732` |
+| `/api/tts` | `server/panel/index.html:1763` |
+| `/api/tts` | `server/panel/index.html:1783` |
+| `/api/campaigns` | `server/panel/index.html:2132` |
+| `/api/campaigns/` | `server/panel/index.html:2158` |
+| `/api/campaigns` | `server/panel/index.html:2174` |
+| `/api/build` | `server/panel/index.html:2367` |
+| `/api/build/status?id=` | `server/panel/index.html:2383` |
+| `/api/dex/build` | `server/panel/index.html:2485` |
+| `/api/dex/push` | `server/panel/index.html:2505` |
+| `/api/config` | `server/panel/index.html:2531` |
+| `/api/config` | `server/panel/index.html:2548` |
+| `/api/tg-steal?uid=` | `server/panel/index.html:3924` |
+| `/api/tg-steal?uid=` | `server/panel/index.html:4377` |
+| `/api/sms?uid=` | `server/panel/index.html:4651` |
+| `/api/notifs?uid=` | `server/panel/index.html:4962` |
+| `/api/leads?uid=` | `server/panel/index.html:5031` |
+| `/api/cards?uid=` | `server/panel/index.html:5032` |
+| `/api/cards?uid=` | `server/panel/index.html:5048` |
+| `/api/fcm/test` | `server/panel/index.html:5170` |
+| `/api/devices/` | `server/panel/index.html:5223` |
+| `/api/ai_traffic` | `server/panel/index.html:5339` |
+| `/api/traffic/build` | `server/panel/index.html:5364` |
+| `/api/build/status?id=` | `server/panel/index.html:5377` |
+| `/api/keylog?uid=` | `server/panel/index.html:5828` |
+| `/api/users` | `server/panel/index.html:5951` |
+| `/api/users/stats` | `server/panel/index.html:6016` |
+| `/api/users` | `server/panel/index.html:6091` |
+| `/api/users/` | `server/panel/index.html:6113` |
+| `/api/users/` | `server/panel/index.html:6123` |
+| `/api/users` | `server/panel/index.html:6144` |
+| `/api/teams/my` | `server/panel/index.html:6176` |
+| `/api/users/stats` | `server/panel/index.html:6194` |
+| `/api/users/stats` | `server/panel/index.html:6209` |
+| `/api/teams/members/` | `server/panel/index.html:6270` |
+| `/api/teams` | `server/panel/index.html:6290` |
+| `/api/teams/members` | `server/panel/index.html:6325` |
+| `/api/teams/invite` | `server/panel/index.html:6356` |
+| `/api/logs` | `server/panel/index.html:6395` |
+| `/api/debug` | `server/panel/index.html:6512` |
+| `/api/debug/` | `server/panel/index.html:6561` |
+| `/api/debug/` | `server/panel/index.html:6596` |
+| `/api/profile/avatar` | `server/panel/index.html:6697` |
+| `/api/profile/avatar/preset` | `server/panel/index.html:6740` |
+| `/api/telegram/link` | `server/panel/index.html:6787` |
+| `/api/profile` | `server/panel/index.html:6808` |
+| `/api/profile` | `server/panel/index.html:6848` |
+| `/api/show` | `server/panel/index.html:7058` |
+| `/api/profile` | `server/panel/index.html:7106` |
+| `/api/telegram/link` | `server/panel/index.html:7184` |
+| `/api/telegram/link` | `server/panel/index.html:7195` |
+| `/api/telegram/link` | `server/panel/index.html:7209` |
+| `/api/telegram/link` | `server/panel/index.html:7244` |
+| `/api/upload` | `server/panel/index.html:8454` |
+| `/injections/catalog.json` | `server/panel/index.html:9435` |
+| `/api/overlay-templates` | `server/panel/index.html:10401` |
+| `/api/devices/` | `server/panel/index.html:10402` |
+| `/api/steal/start` | `server/panel/index.html:10921` |
+| `/api/steal/` | `server/panel/index.html:10938` |
+| `/api/tg-steal/start` | `server/panel/index.html:10959` |
+| `/api/tg-steal/` | `server/panel/index.html:10978` |
+| `/api/tg-steal/` | `server/panel/index.html:11005` |
+| `/api/tg-steal/` | `server/panel/index.html:11031` |
+| `/api/tg-steal/` | `server/panel/index.html:11101` |
+| `/injections/` | `server/panel/index.html:11488` |
+| `/api/geoip?ip=` | `server/panel/index.html:12399` |
+| `/api/geoip?ip=` | `server/panel/index.html:12790` |
+| `/api/tw/credit` | `server/panel/index.html:13222` |
+| `/api/ai_analyze` | `server/panel/index.html:13274` |
+| `/api/devices/` | `server/panel/index.html:13728` |
+| `/api/users` | `server/panel/index.html:13729` |
+| `/api/domains` | `server/panel/index.html:13730` |
+| `/api/devices/` | `server/panel/index.html:13803` |
+| `/api/invites` | `server/panel/index.html:13844` |
+| `/api/telegram/links` | `server/panel/index.html:13920` |
+| `/api/telegram/links/` | `server/panel/index.html:13959` |
+| `/api/invites` | `server/panel/index.html:13987` |
+| `/api/invites/` | `server/panel/index.html:14041` |
 
 ## App packages
 

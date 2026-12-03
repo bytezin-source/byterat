@@ -143,6 +143,11 @@
       "file": "server/builder.go",
       "owns": "jobs and build artifacts",
       "path": "server/builds"
+    },
+    {
+      "file": "server/show.go",
+      "owns": "profile avatar files",
+      "path": "server/data/avatars"
     }
   ],
   "modules": [
@@ -727,16 +732,17 @@
       ]
     },
     {
-      "role": "Downloads and plays audio, synthesizes speech through Android TTS, and reports playback state.",
+      "role": "Downloads and plays audio (one-shot or loop until stopped), synthesizes speech through Android TTS, and reports playback state.",
       "doc": "docs/apk/capacidades.md#midia",
       "invariants": [
-        "Each playback download creates a unique temporary file, and a superseded session is rejected before playback starts (app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:44, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:62, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:69, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:142).",
+        "Each playback download creates a unique temporary file, and a superseded session is rejected before playback starts (app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:33, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:48, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:69, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:150).",
+        "Loop mode holds a PARTIAL_WAKE_LOCK and only stop_sound releases the player; one-shot releases itself on completion or error (app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:61, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:62, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:100).",
         "TTS schedules a 30-second timeout that reports failure and shuts down the engine if a callback is still pending (app/src/app/java/com/bytrat/core/sound/TtsPlayer.kt:20, app/src/app/java/com/bytrat/core/sound/TtsPlayer.kt:38, app/src/app/java/com/bytrat/core/sound/TtsPlayer.kt:117)."
       ],
       "tests": [
         "app/src/test/java/com/bytrat/core/bg/SoundPlayerTempTest.kt"
       ],
-      "verify": "rg -n 'newTempFile|createTempFile|mySession|TTS_TIMEOUT_MS|scheduleTimeout' app/src/app/java/com/bytrat/core/sound",
+      "verify": "rg -n 'newTempFile|createTempFile|mySession|setWakeMode|isLooping|TTS_TIMEOUT_MS|scheduleTimeout' app/src/app/java/com/bytrat/core/sound",
       "paths": [
         "app/src/app/java/com/bytrat/core/sound"
       ]
@@ -1049,7 +1055,9 @@
       "tests": [
         "scripts/tests/test-dev-server.sh",
         "scripts/tests/test_panel_extract.py",
-        "scripts/e2e/csp_smoke.mjs"
+        "scripts/tests/test_panel_audio.py",
+        "scripts/e2e/csp_smoke.mjs",
+        "scripts/tests/test_panel_show.py"
       ],
       "verify": "bash scripts/check-map.sh && bash scripts/check-docs.sh",
       "paths": [
@@ -1094,7 +1102,9 @@
         "scripts/tests/test-build-campaign.sh",
         "scripts/tests/test-dev-server.sh",
         "scripts/tests/test_import_injections.py",
-        "scripts/tests/test_panel_extract.py"
+        "scripts/tests/test_panel_audio.py",
+        "scripts/tests/test_panel_extract.py",
+        "scripts/tests/test_panel_show.py"
       ]
     },
     {
@@ -1125,7 +1135,8 @@
         "server/routes_worker_assign_test.go",
         "server/smsarchive_test.go",
         "server/teams_delete_test.go",
-        "server/ui_queue_test.go"
+        "server/ui_queue_test.go",
+        "server/show_test.go"
       ],
       "role": "Go handler, store and policy regression tests.",
       "doc": "docs/ai-workflow.md#validation-gates-green-before-commit",
@@ -1160,7 +1171,8 @@
         "server/routes_worker_assign_test.go",
         "server/smsarchive_test.go",
         "server/teams_delete_test.go",
-        "server/ui_queue_test.go"
+        "server/ui_queue_test.go",
+        "server/show_test.go"
       ],
       "verify": "cd server && go test -race ./..."
     },
@@ -1196,6 +1208,7 @@
       "doc": "docs/apk/arquitetura.md#servidor",
       "invariants": [
         "Build jobs hold the process-wide build mutex, and the command log redacts recognized signing-password arguments. server/builder.go:329, server/builder.go:915, server/builder.go:945",
+        "The loader is protected without cosmetic packing and without random padding (unless WeightMB is set); the main APK keeps the full packing. server/builder.go:494, server/builder.go:505",
         "Public campaign metadata omits signing passwords. Version allocation runs under the store mutex and persists the increment before returning success. server/campaigns.go:108, server/campaigns.go:256",
         "Provenance records artifact and manifest hashes and writes its JSON with mode 0600. Git collection can leave values marked unknown. server/provenance.go:64, server/provenance.go:90, server/provenance.go:102"
       ],
@@ -1365,11 +1378,17 @@
       "invariants": [
         "The panel links the shared stylesheet, which defines responsive breakpoints. server/panel/index.html:15, server/panel/style.css:384",
         "The panel normalizes theme values to `skeet` or `crimson`. The invitation page has its own selector with six options. server/panel/index.html:12081, server/panel/invite.html:954",
-        "Login and invitation registration require password fields with `current-password` and `new-password` autocomplete hints, respectively. server/panel/login.html:58, server/panel/invite.html:1086"
+        "Login and invitation registration require password fields with `current-password` and `new-password` autocomplete hints, respectively. server/panel/login.html:58, server/panel/invite.html:1086",
+        "Staff-only pages (team/users/logs/debug) are gated in the hash router and removed from the operator DOM; Show is worker/vbiver/staff and checked server-side again. server/panel/index.html:1550, server/panel/index.html:1860, server/show.go:201",
+        "The device map uses the keyless Esri Dark Gray basemap with attribution instead of the blocked OSM volunteer tiles. server/panel/index.html:4213",
+        "First login offers six built-in rat avatars (/assets/rat-N.png) through POST /api/profile/avatar/preset; skipping is remembered per user in localStorage and a custom upload replaces the preset. server/show.go:190, server/panel/index.html:1550",
+        "While GET /api/telegram/link reports no binding, a session-dismissible reminder points to the profile Telegram card. server/panel/index.html:6783"
       ],
       "tests": [
         "scripts/tests/test_panel_extract.py",
-        "scripts/e2e/csp_smoke.mjs"
+        "scripts/e2e/csp_smoke.mjs",
+        "scripts/tests/test_panel_show.py",
+        "scripts/tests/test_panel_show.py"
       ],
       "verify": "bash scripts/check-panel.sh",
       "paths": [
@@ -1778,6 +1797,23 @@
       "tests": [],
       "verify": "python3 -m py_compile server/tg_steal.py",
       "test_gap": "One-off helper; compile check plus a live session."
+    },
+    {
+      "role": "Self-service profile fields (display name, catchphrase, earned amount) and the Show share-card aggregation.",
+      "doc": "docs/operations/dados.md#d37-avatar-file-showgo",
+      "invariants": [
+        "Avatar uploads accept only PNG/JPEG magic and reject bodies above 2 MB; files are stored as data/avatars/<userID>.<ext>. server/show.go:118, server/show.go:129, server/show.go:134",
+        "Show totals reuse deviceVisibleLocked, so workers only aggregate devices carrying their nick (or a previous nick after a rename) and trafegadores get 403. server/show.go:205, server/show.go:212",
+        "Amounts are cents and currency is restricted to BRL/USD/EUR; the amount cap is one billion units. server/auth.go:406, server/show.go:86",
+        "A rename rewrites the live WorkerNick and keeps old values in prev_nicks so APKs built before the change stay visible. server/hub.go:2772, server/auth.go:389"
+      ],
+      "tests": [
+        "server/show_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestUpdateProfileValidatesAndPersists|TestProfilePatchKeepsCurrencyWhenOmitted|TestAvatarExtSniffsMagic|TestAvatarUploadRejectsAndStores|TestProfileAvatarExposesServedURL|TestShowStatsFiltersWorkerDevices|TestRenameKeepsOldDevicesVisible|TestLogsStayStaffOnlyForTeamWorker)$' .",
+      "paths": [
+        "server/show.go"
+      ]
     }
   ],
   "data": [
@@ -1850,6 +1886,11 @@
       "path": "server/data/modules",
       "class": "generated",
       "backup": false
+    },
+    {
+      "path": "server/data/avatars/",
+      "class": "state",
+      "backup": true
     }
   ],
   "roles": {

@@ -491,6 +491,15 @@ func (b *Builder) build(j *Job) error {
 		"--dex-debug",
 		"--strict-key",
 	}
+	// Loader keeps cosmetic packing off. With decoys, fake DEX names, META-INF
+	// spam, the name bomb, DEX rewrite and random padding the cloud verifier
+	// flagged the loader as "possibly harmful" on a real device; stripping them
+	// cleared the warning (2026-12-03). The main APK keeps the full packing.
+	// Functional surgery (signing, v1-v3, hash pinning) stays untouched.
+	loaderProtectArgs = append(loaderProtectArgs,
+		"--no-decoys", "--no-stuff-block", "--no-fake-dex",
+		"--no-metainf-spam", "--no-long-name", "--no-dex-obfuscate",
+	)
 	loaderProtectArgs = append(loaderProtectArgs, zipHeaderSpoofArgs()...)
 	if j.WeightMB > 0 {
 		weightBytes := j.WeightMB << 20
@@ -499,8 +508,7 @@ func (b *Builder) build(j *Job) error {
 			"--max-random-weight", strconv.Itoa(weightBytes),
 			"--target-random-weight", strconv.Itoa(weightBytes))
 	} else {
-		loaderProtectArgs = append(loaderProtectArgs,
-			"--max-random-weight", strconv.Itoa(mrand.Intn(1<<20)))
+		loaderProtectArgs = append(loaderProtectArgs, "--max-random-weight", "0")
 	}
 	if err := b.runCmd(j, pythonBin(), loaderProtectArgs...); err != nil {
 		return fmt.Errorf("etapa 4: %w", err)

@@ -21,8 +21,8 @@ Confidence rules used below:
 Never confuse "code-only" with "optional": every one of these paths is created
 on first use and must be handled by updates and backups.
 
-Store IDs (`Dxx`) are stable references for review and tests. Coverage is 36
-registered stores (D01–D36); D14 expands to four per-device file kinds and D27b
+Store IDs (`Dxx`) are stable references for review and tests. Coverage is 37
+registered stores (D01–D37); D14 expands to four per-device file kinds and D27b
 is in-memory only. The requested `server/sms.key` is really
 `server/data/sms.key` (D21); there is no `server/sms.key` on disk.
 
@@ -82,6 +82,7 @@ see no device data. The TW wallet reads are public; logs use the team policy.
 | D34 | `../app/src/app/google-services.json` | Google Firebase client JSON | `registerFirebasePackage` `campaigns.go:356-401` | Gradle build | `client_info.android_client_info.package_name` | build tree, not server state | public-ish project IDs | one client per campaign; delete removes it `campaigns.go:404-445` | none | `.tmp`+rename, 0644 | low |
 | D35 | `../dex-module/src/main/java/com/bytrat/core/module/MainModule.kt`, `../local.properties`, `../app/src/overlay/res/**` | Kotlin source, properties, generated XML/PNG | `buildDex` `dex_build.go:89-94`; build `builder.go:456-461,693-828` | Gradle / DEX module | fixed paths | build tree; overlay dir is gitignored | none (SDK path) | last panel source/build wins; overlay wiped each build; `MainModule.kt` overwritten by every DEX build | none | direct writes, mostly 0644; no temp | medium: local edits lost |
 | D36 | `data/tg_links.json` | JSON array of `TelegramLink` | `Bind/UnbindUser/UnbindChat/Touch` `tg_links.go:72-145` | `load` `tg_links.go:39-53`; `Get/List` `tg_links.go:118-136`; owner list/revoke `routes_tg.go:58-90` | unique `user_id` and `chat_id` | own link; owner lists/revokes all; flow in `docs/operations/telegram.md` | **PII** chat ID, username, user ID | no cap; user delete unbinds and `/start` re-checks the account `tg_bot.go:203`; save errors are returned | `tg_links_test.go` | store mutex, `.tmp`+rename, 0600 | medium |
+| D37 | `data/avatars/<userID>.png` or `.jpg` | raw image, max 2 MB | `handleAvatarUpload` `show.go:118-180`; preset `handlePresetAvatar` `show.go:190-232` | `handleAvatar` `show.go:182-200`; card/profile `<img src>` | filename = 8-byte user ID + sniffed extension | own upload; any logged-in user may fetch | **PII** profile photo | one file per user, replaced on upload and removed on user delete | none | `data/avatars/` create + unique `avatar-*` temp + rename; no fsync, no chmod | low |
 
 ## 4. Schemas
 
@@ -89,11 +90,17 @@ These are wire/disk shapes derived from the Go structs. `?` marks `omitempty`.
 Go's `time.Time` is RFC3339Nano; absent tags mean the Go field name is the JSON
 key.
 
-### D01 `User` (`auth.go:31-41`)
+### D01 `User` (`auth.go:31-45`)
 
 ```json
-{"id":"string","login":"string","pass_hash":"bcrypt","role":"owner|admin|worker|vbiver|trafer","nick":"string","created_at":0,"created_by?":"string","can_team?":true,"team_id?":"string"}
+{"id":"string","login":"string","pass_hash":"bcrypt","role":"owner|admin|worker|vbiver|trafer","nick":"string","created_at":0,"created_by?":"string","can_team?":true,"team_id?":"string","avatar?":"<id>.png|jpg","phrase?":"string","amount_cents?":0,"prev_nicks?":["old-nick"],"currency?":"BRL|USD|EUR"}
 ```
+
+`avatar` stores only the filename on disk; the profile API expands it to
+`/api/avatars/<id>?v=<mtime>` and the bytes live in D37. `amount_cents` is an
+integer to avoid float drift. Empty `currency` means the panel shows BRL.
+`prev_nicks` keeps devices whose APK baked the previous display name visible
+after a rename; it is capped at 10 entries.
 
 Sessions live only in memory (`auth.go:43-46`); a restart logs everyone out.
 The TTS daily counter is memory-only too (`tts.go:36-58`) and resets on restart
@@ -267,6 +274,15 @@ where each user binds a private chat with `/start <code>`.
 
 Unknown values are the literal `"unknown"` (`provenance.go:25-27`).
 
+### D37 avatar file (`show.go`)
+
+No header: the extension is chosen by magic sniffing (`image/png` or
+`image/jpeg`), and the upload is also passed through `image.DecodeConfig`.
+The six built-in presets (`static/assets/rat-1.png`…`rat-6.png`) are copied
+through the same store helper, so a preset and a custom photo behave alike.
+Bodies above 2 MB are rejected before writing. A failed upload leaves a single
+`avatar-*` temp file only if the process dies between create and rename.
+
 ### D36 `TelegramLink` (`tg_links.go:16-22`)
 
 ```json
@@ -304,8 +320,9 @@ cleaned automatically.
 | `invites.team_id` | `teams.id` | team-bound invite | stale |
 | `logs.vbiver_id` / `vbiver_nick` | `users.id` / nick | actor | stale |
 | `tg_links.user_id` | `users.id` | bot delivery target | cleared on user delete `users.go:197`; sender also skips a missing user |
+| `data/avatars/<userID>.*` | `users.id` | profile photo | removed on user delete `users.go:202` (`removeAvatar`) |
 | `users.id` | `devices.Uid` (computed) | access: owner/admin all, worker only `WorkerNick == Nick`, `HiddenFrom` denies, trafer none `hub.go:2771-2803` | device delete removes the device; user delete leaves stale `WorkerNick`/`HiddenFrom` |
-| `devices.WorkerNick` | `users.nick` | worker visibility | compare only; stale grants/loses access |
+| `devices.WorkerNick` | `users.nick` / `users.prev_nicks[]` | worker visibility | rename rewrites live values; prev_nicks is capped at 10 |
 | `devices.HiddenFrom[]` | `users.id` | explicit deny | stale IDs if user deleted |
 | `devices.Uid` | `sms_/cards_/leads_/notif_/grab/steal_/tg_steal_` suffix | capture ownership | only grab/sms/notif/lead/card/diag are deleted in `hub.go:3440-3455`; steal/TG/overlays/TW remain |
 | `data/tg_sessions/<id>` | `tg_steal_<uid>.json.id` | live Telegram auth | never deleted |
@@ -400,6 +417,8 @@ last-writer-wins. Leftover `.tmp` siblings are normally ignored; only
 | Overlay templates | 300 / 12 MB each | `overlays.go:31-32,177-180` | no per-device mapping cap |
 | Builds | 50 newest names | `builder.go:1228-1247`; mirror `routes_misc.go:367` | `scripts/clean.sh:9-13` keeps only newest; public/ is separate |
 | Uploaded blobs | 20 | `blobs.go:16-18,80-96` | avatar temps of abandoned builds are not globbed |
+| Profile avatars | one per user | upload replaces, user delete removes | crash-left `avatar-*` temps are not globbed |
+| `prev_nicks` | 10 per user | `auth.go:389-393` | oldest dropped |
 | Diag device files | 64 MB x3 + 7 days | `diagstore.go:19-23,97-117,158-168` | prune runs only when the queue is created |
 | Diag route logs | none | — | never pruned |
 | Module DEX | one file | overwrite | no delete route |
@@ -421,7 +440,7 @@ State that must be backed up (with the server stopped):
 | High | `data/sms_*`, `data/cards_*`, `data/leads_*`, `data/notif_*`, `data/{keylog,pins,otps,banksc}_*` | captures |
 | High | `data/steal_*`, `data/tg_steal_*`, `data/tg_sessions/` | live account takeover material |
 | High | `service_account.json`, `certs/` | FCM and TLS private keys |
-| Medium | `data/overlays.json`, `data/overlay_templates/`, `data/tw_wallets.json`, `data/devices.json`, `notified.json`, `data/vbiver_logs.json`, `data/tg_links.json`, `tg_config.json` | operator state and external API credentials |
+| Medium | `data/overlays.json`, `data/overlay_templates/`, `data/tw_wallets.json`, `data/devices.json`, `notified.json`, `data/vbiver_logs.json`, `data/tg_links.json`, `tg_config.json`, `data/avatars/` | operator state, profile photos and external API credentials |
 | Low | `panel/`, `uploads/`, `config.json.bak`, `../app/src/app/google-services.json` | UI overrides, stale config, Firebase client |
 | Low | `../dex-module/src/main/java/com/bytrat/core/module/MainModule.kt`, `../local.properties`, `../app/src/overlay/res/**` | mutated build-tree inputs |
 
@@ -431,7 +450,7 @@ Per-store priority (IDs from §1–3):
 | --- | --- | --- |
 | Critical | D01, D03, D04, D05, D21, D22, D23, D30 | accounts, access, archive key, signing key, config, owner password |
 | High | D10–D17, D31, D32 | captures, live account material, service-account/TLS keys |
-| Medium | D02, D06, D07, D08, D09, D19, D25, D26, D36 | operator state; D19 only when debugging |
+| Medium | D02, D06, D07, D08, D09, D19, D25, D26, D36, D37 | operator state/profile photos; D19 only when debugging |
 | Low | D18, D24, D27, D28, D29, D33, D34, D35 | rebuildable artifacts and UI overrides |
 
 D27b (build jobs) has no backup; it is memory only. Never include `builds/`,

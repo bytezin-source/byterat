@@ -243,7 +243,8 @@ can receive cached analysis for a hidden device.
 
 ## midia
 
-- Sound player supports URL streams with state callbacks; TTS uses the system
-  engine with status stages.
+- Sound player plays an uploaded file once or in a loop until stopped; loop
+  mode holds a partial wake lock so audio keeps playing with the screen off.
+  TTS uses the system engine with status stages.
 - Gallery returns thumbnails or 1024 px JPEG; camera sends JPEG frames and the
   microphone sends PCM16 `0x02` frames over the same binary channel.

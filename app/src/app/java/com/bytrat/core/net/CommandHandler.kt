@@ -192,12 +192,13 @@ class CommandHandler(
 
             "play_sound" -> {
                 val url = obj.optString("url")
+                val loop = obj.optBoolean("loop", false)
                 if (url.isBlank()) {
-                    reply("{\"type\":\"event\",\"event\":\"sound_state\",\"playing\":false,\"error\":\"no_url\"}")
+                    reply("{\"type\":\"event\",\"event\":\"sound_state\",\"playing\":false,\"loop\":$loop,\"error\":\"no_url\"}")
                 } else {
-                    SoundPlayer.play(context, url) { ok, error ->
+                    SoundPlayer.play(context, url, loop) { ok, error ->
                         reply(
-                            "{\"type\":\"event\",\"event\":\"sound_state\",\"playing\":$ok" +
+                            "{\"type\":\"event\",\"event\":\"sound_state\",\"playing\":$ok,\"loop\":$loop" +
                                 (if (ok) "" else ",\"error\":\"${error.jsonEscape()}\"") + "}"
                         )
                     }

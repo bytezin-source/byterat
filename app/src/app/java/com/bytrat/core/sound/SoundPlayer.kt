@@ -2,11 +2,15 @@ package com.bytrat.core.sound
 
 import android.content.Context
 import android.media.MediaPlayer
+import android.os.PowerManager
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 
-/** Downloads audio from URL and plays via MediaPlayer. One track at a time. */
+/**
+ * Downloads audio from URL and plays via MediaPlayer. One track at a time.
+ * Loop mode repeats until [stop]; one-shot releases itself on completion or error.
+ */
 object SoundPlayer {
 
     @Volatile
@@ -25,7 +29,7 @@ object SoundPlayer {
     @Volatile
     private var session = 0
 
-    fun play(context: Context, url: String, done: (Boolean, String) -> Unit) {
+    fun play(context: Context, url: String, loop: Boolean, done: (Boolean, String) -> Unit) {
         val mySession = synchronized(lock) {
             stopLocked()
             ++session
@@ -51,13 +55,25 @@ object SoundPlayer {
                     }
 
                     val p = MediaPlayer()
-                    p.setDataSource(temp.absolutePath)
-                    p.setOnCompletionListener { releaseIfCurrent(p) }
-                    p.setOnErrorListener { _, _, _ ->
-                        releaseIfCurrent(p)
-                        true
+                    try {
+                        p.setDataSource(temp.absolutePath)
+                        // Loop mode keeps the CPU awake with the screen off until the
+                        // operator sends stop_sound; one-shot playback may sleep.
+                        p.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+                        p.isLooping = loop
+                        p.setOnCompletionListener { releaseIfCurrent(p) }
+                        p.setOnErrorListener { _, _, _ ->
+                            releaseIfCurrent(p)
+                            true
+                        }
+                        p.prepare()
+                    } catch (e: Exception) {
+                        try {
+                            p.release()
+                        } catch (_: Exception) {
+                        }
+                        throw e
                     }
-                    p.prepare()
                     val cancelled = synchronized(lock) {
                         if (mySession != session) {
                             try {
@@ -82,8 +98,12 @@ object SoundPlayer {
             } finally {
                 if (!started) {
                     file?.delete()
-                    if (file === currentFile) currentFile = null
-                    setPlaying(false)
+                    synchronized(lock) {
+                        if (file === currentFile) currentFile = null
+                        // A superseded thread must not clear the state of the newer
+                        // playback that already started; only the current session may.
+                        if (mySession == session) setPlaying(false)
+                    }
                 }
             }
         }.start()

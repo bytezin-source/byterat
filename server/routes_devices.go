@@ -169,6 +169,11 @@ func registerDeviceRoutes(mux *http.ServeMux, dep *routeDeps) {
 
 	// Profile + Logs.
 	mux.HandleFunc("GET /api/profile", handleProfile(dep.auth, dep.hub))
+	mux.HandleFunc("PATCH /api/profile", handleUpdateProfile(dep.auth, dep.hub))
+	mux.HandleFunc("POST /api/profile/avatar", handleAvatarUpload(dep.auth))
+	mux.HandleFunc("POST /api/profile/avatar/preset", handlePresetAvatar(dep.auth))
+	mux.HandleFunc("GET /api/avatars/{id}", handleAvatar(dep.auth))
+	mux.HandleFunc("GET /api/show", handleShowStats(dep.auth, dep.hub))
 	mux.HandleFunc("GET /api/logs", handleGetLogs(dep.auth, dep.logs, dep.teams))
 
 }
