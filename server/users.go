@@ -278,12 +278,74 @@ func handleUserStats(auth *AuthStore, hub *Hub) http.HandlerFunc {
 	})
 }
 
-// handleSetCanTeam — PATCH /api/users/{id}/can-team (owner only).
+// editableRoles are the roles the owner/admin may assign; owner stays unique.
+var editableRoles = map[string]bool{
+	RoleWorker: true, RoleVbiver: true, RoleTrafer: true, RoleAdmin: true,
+}
+
+// handleUpdateUser changes role and team permission. Admins may edit common
+// users, but only the owner edits another admin.
+func handleUpdateUser(auth *AuthStore) http.HandlerFunc {
+	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
+		u := userFromCtx(r)
+		if u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
+			return
+		}
+		id := r.PathValue("id")
+		if id == u.ID {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "não é possível alterar você mesmo"})
+			return
+		}
+		target, ok := auth.GetByID(id)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "usuário não encontrado"})
+			return
+		}
+		if target.Role == RoleOwner {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "o proprietário não muda"})
+			return
+		}
+		if target.Role == RoleAdmin && u.Role != RoleOwner {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "apenas o proprietário altera um administrador"})
+			return
+		}
+		var req struct {
+			Role    *string `json:"role"`
+			CanTeam *bool   `json:"can_team"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON inválido"})
+			return
+		}
+		if req.Role != nil {
+			role := *req.Role
+			if !editableRoles[role] {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "função inválida"})
+				return
+			}
+			if role != target.Role {
+				auth.SetRole(id, role)
+			}
+		}
+		if req.CanTeam != nil {
+			auth.SetCanTeam(id, *req.CanTeam)
+		}
+		if updated, ok := auth.GetByID(id); ok {
+			writeJSON(w, http.StatusOK, toPublic(updated))
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+}
+
+// handleSetCanTeam — PATCH /api/users/{id}/can-team (staff). Kept for callers
+// that only toggle the team grant; the matrix matches handleUpdateUser.
 func handleSetCanTeam(auth *AuthStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		if u.Role != RoleOwner {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "apenas o proprietário"})
+		if u.Role != RoleOwner && u.Role != RoleAdmin {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
 		id := r.PathValue("id")
@@ -301,6 +363,10 @@ func handleSetCanTeam(auth *AuthStore) http.HandlerFunc {
 		target, ok := auth.GetByID(id)
 		if !ok {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "usuário não encontrado"})
+			return
+		}
+		if target.Role == RoleAdmin && u.Role != RoleOwner {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "apenas o proprietário altera um administrador"})
 			return
 		}
 		auth.SetCanTeam(target.ID, req.CanTeam)

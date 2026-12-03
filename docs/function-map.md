@@ -28,17 +28,18 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | POST | `/api/teams/invite` | `server/routes_auth.go:26` | RequireJSON,auth.Require |
 | GET | `/api/users` | `server/routes_auth.go:29` | RequireJSON,auth.Require,u.Role |
 | POST | `/api/users` | `server/routes_auth.go:30` | RequireJSON,auth.Require,u.Role |
-| DELETE | `/api/users/{id}` | `server/routes_auth.go:31` | RequireJSON,auth.Require |
-| PATCH | `/api/users/{id}/can-team` | `server/routes_auth.go:38` | RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role |
-| GET | `/api/users/stats` | `server/routes_auth.go:39` | RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role |
-| GET | `/api/overlay-templates` | `server/routes_auth.go:42` | RequireJSON,auth.Require |
-| POST | `/api/overlay-templates` | `server/routes_auth.go:43` | RequireJSON,auth.Require |
-| GET | `/api/overlay-templates/{id}` | `server/routes_auth.go:44` | RequireJSON,auth.Require |
-| DELETE | `/api/overlay-templates/{id}` | `server/routes_auth.go:45` | RequireJSON,auth.Require |
-| GET | `/api/devices/{id}/overlays` | `server/routes_auth.go:46` | RequireJSON,auth.Require |
-| POST | `/api/devices/{id}/overlays` | `server/routes_auth.go:47` | RequireJSON,auth.Require |
-| PATCH | `/api/overlays/{id}` | `server/routes_auth.go:48` | RequireJSON,auth.Require |
-| DELETE | `/api/overlays/{id}` | `server/routes_auth.go:49` | RequireJSON,auth.Require |
+| DELETE | `/api/users/{id}` | `server/routes_auth.go:31` | - |
+| PATCH | `/api/users/{id}` | `server/routes_auth.go:38` | RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role |
+| PATCH | `/api/users/{id}/can-team` | `server/routes_auth.go:39` | RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role |
+| GET | `/api/users/stats` | `server/routes_auth.go:40` | RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role |
+| GET | `/api/overlay-templates` | `server/routes_auth.go:43` | RequireJSON,auth.Require |
+| POST | `/api/overlay-templates` | `server/routes_auth.go:44` | RequireJSON,auth.Require |
+| GET | `/api/overlay-templates/{id}` | `server/routes_auth.go:45` | RequireJSON,auth.Require |
+| DELETE | `/api/overlay-templates/{id}` | `server/routes_auth.go:46` | RequireJSON,auth.Require |
+| GET | `/api/devices/{id}/overlays` | `server/routes_auth.go:47` | RequireJSON,auth.Require |
+| POST | `/api/devices/{id}/overlays` | `server/routes_auth.go:48` | RequireJSON,auth.Require |
+| PATCH | `/api/overlays/{id}` | `server/routes_auth.go:49` | RequireJSON,auth.Require |
+| DELETE | `/api/overlays/{id}` | `server/routes_auth.go:50` | RequireJSON,auth.Require |
 | POST | `/api/ai_analyze` | `server/routes_data.go:59` | RequireJSON,requireDeviceAccess,auth.Require,u.Role |
 | POST | `/api/ai_traffic` | `server/routes_data.go:60` | RequireJSON,requireDeviceAccess,auth.Require,u.Role |
 | POST | `/api/traffic/build` | `server/routes_data.go:61` | RequireJSON,requireDeviceAccess,auth.Require |
@@ -167,19 +168,20 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `UpdateProfile` | `server/auth.go:375` |
 | func | `SetAvatar` | `server/auth.go:415` |
 | func | `SetCanTeam` | `server/auth.go:424` |
-| func | `SetTeamID` | `server/auth.go:435` |
-| func | `ClearTeamID` | `server/auth.go:446` |
-| func | `sanitizeAuthStr` | `server/auth.go:457` |
-| func | `tokenFromRequest` | `server/auth.go:466` |
-| func | `devAutoLoginEnabled` | `server/auth.go:476` |
-| func | `DevOwner` | `server/auth.go:488` |
-| func | `resolveUser` | `server/auth.go:500` |
-| func | `Require` | `server/auth.go:511` |
-| func | `originAllowed` | `server/auth.go:527` |
-| func | `allowedOriginURLs` | `server/auth.go:561` |
-| func | `enforceOrigin` | `server/auth.go:571` |
-| func | `RequireJSON` | `server/auth.go:589` |
-| func | `userFromCtx` | `server/auth.go:604` |
+| func | `SetRole` | `server/auth.go:437` |
+| func | `SetTeamID` | `server/auth.go:448` |
+| func | `ClearTeamID` | `server/auth.go:459` |
+| func | `sanitizeAuthStr` | `server/auth.go:470` |
+| func | `tokenFromRequest` | `server/auth.go:479` |
+| func | `devAutoLoginEnabled` | `server/auth.go:489` |
+| func | `DevOwner` | `server/auth.go:501` |
+| func | `resolveUser` | `server/auth.go:513` |
+| func | `Require` | `server/auth.go:524` |
+| func | `originAllowed` | `server/auth.go:540` |
+| func | `allowedOriginURLs` | `server/auth.go:574` |
+| func | `enforceOrigin` | `server/auth.go:584` |
+| func | `RequireJSON` | `server/auth.go:602` |
+| func | `userFromCtx` | `server/auth.go:617` |
 | var | `blobContentTypes` | `server/blobs.go:20` |
 | func | `sanitizeBlobExt` | `server/blobs.go:37` |
 | func | `extForContentType` | `server/blobs.go:52` |
@@ -864,92 +866,94 @@ Grep it (`scripts/context.sh <term>`) before opening source files.
 | func | `handleCreateUser` | `server/users.go:136` |
 | func | `handleDeleteUser` | `server/users.go:177` |
 | func | `handleUserStats` | `server/users.go:208` |
-| func | `handleSetCanTeam` | `server/users.go:282` |
-| func | `handleProfile` | `server/users.go:316` |
+| var | `editableRoles` | `server/users.go:282` |
+| func | `handleUpdateUser` | `server/users.go:288` |
+| func | `handleSetCanTeam` | `server/users.go:344` |
+| func | `handleProfile` | `server/users.go:382` |
 
 ## Panel API calls
 
 | Endpoint | Line |
 | --- | --- |
-| `/api/me` | `server/panel/index.html:1660` |
-| `/api/logout` | `server/panel/index.html:1732` |
-| `/api/tts` | `server/panel/index.html:1763` |
-| `/api/tts` | `server/panel/index.html:1783` |
-| `/api/campaigns` | `server/panel/index.html:2132` |
-| `/api/campaigns/` | `server/panel/index.html:2158` |
-| `/api/campaigns` | `server/panel/index.html:2174` |
-| `/api/build` | `server/panel/index.html:2367` |
-| `/api/build/status?id=` | `server/panel/index.html:2383` |
-| `/api/dex/build` | `server/panel/index.html:2485` |
-| `/api/dex/push` | `server/panel/index.html:2505` |
-| `/api/config` | `server/panel/index.html:2531` |
+| `/api/me` | `server/panel/index.html:1666` |
+| `/api/logout` | `server/panel/index.html:1738` |
+| `/api/tts` | `server/panel/index.html:1769` |
+| `/api/tts` | `server/panel/index.html:1789` |
+| `/api/campaigns` | `server/panel/index.html:2149` |
+| `/api/campaigns/` | `server/panel/index.html:2175` |
+| `/api/campaigns` | `server/panel/index.html:2191` |
+| `/api/build` | `server/panel/index.html:2384` |
+| `/api/build/status?id=` | `server/panel/index.html:2400` |
+| `/api/dex/build` | `server/panel/index.html:2502` |
+| `/api/dex/push` | `server/panel/index.html:2522` |
 | `/api/config` | `server/panel/index.html:2548` |
-| `/api/tg-steal?uid=` | `server/panel/index.html:3924` |
-| `/api/tg-steal?uid=` | `server/panel/index.html:4377` |
-| `/api/sms?uid=` | `server/panel/index.html:4651` |
-| `/api/notifs?uid=` | `server/panel/index.html:4962` |
-| `/api/leads?uid=` | `server/panel/index.html:5031` |
-| `/api/cards?uid=` | `server/panel/index.html:5032` |
-| `/api/cards?uid=` | `server/panel/index.html:5048` |
-| `/api/fcm/test` | `server/panel/index.html:5170` |
-| `/api/devices/` | `server/panel/index.html:5223` |
-| `/api/ai_traffic` | `server/panel/index.html:5339` |
-| `/api/traffic/build` | `server/panel/index.html:5364` |
-| `/api/build/status?id=` | `server/panel/index.html:5377` |
-| `/api/keylog?uid=` | `server/panel/index.html:5828` |
-| `/api/users` | `server/panel/index.html:5951` |
-| `/api/users/stats` | `server/panel/index.html:6016` |
-| `/api/users` | `server/panel/index.html:6091` |
-| `/api/users/` | `server/panel/index.html:6113` |
-| `/api/users/` | `server/panel/index.html:6123` |
-| `/api/users` | `server/panel/index.html:6144` |
-| `/api/teams/my` | `server/panel/index.html:6176` |
-| `/api/users/stats` | `server/panel/index.html:6194` |
-| `/api/users/stats` | `server/panel/index.html:6209` |
-| `/api/teams/members/` | `server/panel/index.html:6270` |
-| `/api/teams` | `server/panel/index.html:6290` |
-| `/api/teams/members` | `server/panel/index.html:6325` |
-| `/api/teams/invite` | `server/panel/index.html:6356` |
-| `/api/logs` | `server/panel/index.html:6395` |
-| `/api/debug` | `server/panel/index.html:6512` |
-| `/api/debug/` | `server/panel/index.html:6561` |
-| `/api/debug/` | `server/panel/index.html:6596` |
-| `/api/profile/avatar` | `server/panel/index.html:6697` |
-| `/api/profile/avatar/preset` | `server/panel/index.html:6740` |
-| `/api/telegram/link` | `server/panel/index.html:6787` |
-| `/api/profile` | `server/panel/index.html:6808` |
-| `/api/profile` | `server/panel/index.html:6848` |
-| `/api/show` | `server/panel/index.html:7058` |
-| `/api/profile` | `server/panel/index.html:7106` |
-| `/api/telegram/link` | `server/panel/index.html:7184` |
-| `/api/telegram/link` | `server/panel/index.html:7195` |
-| `/api/telegram/link` | `server/panel/index.html:7209` |
-| `/api/telegram/link` | `server/panel/index.html:7244` |
-| `/api/upload` | `server/panel/index.html:8454` |
-| `/injections/catalog.json` | `server/panel/index.html:9435` |
-| `/api/overlay-templates` | `server/panel/index.html:10401` |
-| `/api/devices/` | `server/panel/index.html:10402` |
-| `/api/steal/start` | `server/panel/index.html:10921` |
-| `/api/steal/` | `server/panel/index.html:10938` |
-| `/api/tg-steal/start` | `server/panel/index.html:10959` |
-| `/api/tg-steal/` | `server/panel/index.html:10978` |
-| `/api/tg-steal/` | `server/panel/index.html:11005` |
-| `/api/tg-steal/` | `server/panel/index.html:11031` |
-| `/api/tg-steal/` | `server/panel/index.html:11101` |
-| `/injections/` | `server/panel/index.html:11488` |
-| `/api/geoip?ip=` | `server/panel/index.html:12399` |
-| `/api/geoip?ip=` | `server/panel/index.html:12790` |
-| `/api/tw/credit` | `server/panel/index.html:13222` |
-| `/api/ai_analyze` | `server/panel/index.html:13274` |
-| `/api/devices/` | `server/panel/index.html:13728` |
-| `/api/users` | `server/panel/index.html:13729` |
-| `/api/domains` | `server/panel/index.html:13730` |
-| `/api/devices/` | `server/panel/index.html:13803` |
-| `/api/invites` | `server/panel/index.html:13844` |
-| `/api/telegram/links` | `server/panel/index.html:13920` |
-| `/api/telegram/links/` | `server/panel/index.html:13959` |
-| `/api/invites` | `server/panel/index.html:13987` |
-| `/api/invites/` | `server/panel/index.html:14041` |
+| `/api/config` | `server/panel/index.html:2565` |
+| `/api/tg-steal?uid=` | `server/panel/index.html:3941` |
+| `/api/tg-steal?uid=` | `server/panel/index.html:4394` |
+| `/api/sms?uid=` | `server/panel/index.html:4668` |
+| `/api/notifs?uid=` | `server/panel/index.html:4979` |
+| `/api/leads?uid=` | `server/panel/index.html:5048` |
+| `/api/cards?uid=` | `server/panel/index.html:5049` |
+| `/api/cards?uid=` | `server/panel/index.html:5065` |
+| `/api/fcm/test` | `server/panel/index.html:5187` |
+| `/api/devices/` | `server/panel/index.html:5240` |
+| `/api/ai_traffic` | `server/panel/index.html:5356` |
+| `/api/traffic/build` | `server/panel/index.html:5381` |
+| `/api/build/status?id=` | `server/panel/index.html:5394` |
+| `/api/keylog?uid=` | `server/panel/index.html:5845` |
+| `/api/users` | `server/panel/index.html:5968` |
+| `/api/users/stats` | `server/panel/index.html:6033` |
+| `/api/users` | `server/panel/index.html:6108` |
+| `/api/users/` | `server/panel/index.html:6139` |
+| `/api/users/` | `server/panel/index.html:6161` |
+| `/api/users` | `server/panel/index.html:6187` |
+| `/api/teams/my` | `server/panel/index.html:6219` |
+| `/api/users/stats` | `server/panel/index.html:6237` |
+| `/api/users/stats` | `server/panel/index.html:6252` |
+| `/api/teams/members/` | `server/panel/index.html:6313` |
+| `/api/teams` | `server/panel/index.html:6333` |
+| `/api/teams/members` | `server/panel/index.html:6368` |
+| `/api/teams/invite` | `server/panel/index.html:6399` |
+| `/api/logs` | `server/panel/index.html:6438` |
+| `/api/debug` | `server/panel/index.html:6555` |
+| `/api/debug/` | `server/panel/index.html:6604` |
+| `/api/debug/` | `server/panel/index.html:6639` |
+| `/api/profile/avatar` | `server/panel/index.html:6740` |
+| `/api/profile/avatar/preset` | `server/panel/index.html:6783` |
+| `/api/telegram/link` | `server/panel/index.html:6830` |
+| `/api/profile` | `server/panel/index.html:6851` |
+| `/api/profile` | `server/panel/index.html:6891` |
+| `/api/show` | `server/panel/index.html:7101` |
+| `/api/profile` | `server/panel/index.html:7149` |
+| `/api/telegram/link` | `server/panel/index.html:7227` |
+| `/api/telegram/link` | `server/panel/index.html:7238` |
+| `/api/telegram/link` | `server/panel/index.html:7252` |
+| `/api/telegram/link` | `server/panel/index.html:7287` |
+| `/api/upload` | `server/panel/index.html:8527` |
+| `/injections/catalog.json` | `server/panel/index.html:9519` |
+| `/api/overlay-templates` | `server/panel/index.html:10485` |
+| `/api/devices/` | `server/panel/index.html:10486` |
+| `/api/steal/start` | `server/panel/index.html:11005` |
+| `/api/steal/` | `server/panel/index.html:11022` |
+| `/api/tg-steal/start` | `server/panel/index.html:11043` |
+| `/api/tg-steal/` | `server/panel/index.html:11062` |
+| `/api/tg-steal/` | `server/panel/index.html:11089` |
+| `/api/tg-steal/` | `server/panel/index.html:11115` |
+| `/api/tg-steal/` | `server/panel/index.html:11185` |
+| `/injections/` | `server/panel/index.html:11572` |
+| `/api/geoip?ip=` | `server/panel/index.html:12483` |
+| `/api/geoip?ip=` | `server/panel/index.html:12874` |
+| `/api/tw/credit` | `server/panel/index.html:13306` |
+| `/api/ai_analyze` | `server/panel/index.html:13358` |
+| `/api/devices/` | `server/panel/index.html:13812` |
+| `/api/users` | `server/panel/index.html:13813` |
+| `/api/domains` | `server/panel/index.html:13814` |
+| `/api/devices/` | `server/panel/index.html:13887` |
+| `/api/invites` | `server/panel/index.html:13928` |
+| `/api/telegram/links` | `server/panel/index.html:14004` |
+| `/api/telegram/links/` | `server/panel/index.html:14043` |
+| `/api/invites` | `server/panel/index.html:14071` |
+| `/api/invites/` | `server/panel/index.html:14125` |
 
 ## App packages
 

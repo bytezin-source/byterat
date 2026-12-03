@@ -87,7 +87,7 @@ Anchors are stable: `../ai-map.json` points module docs here.
 | Call log / call / USSD | `tel/PhoneActions.kt` | read log, `CALL_PHONE` |
 | Contacts read/create | `contacts/ContactsRepository.kt` | read/write contacts |
 | Notifications | `notif/NotifCenter.kt`, `perms/NotifyService.kt` | listener permission; skips own notifications |
-| Gallery | `media/GalleryReader.kt` | `READ_MEDIA_IMAGES` or selected-photos; 150 items, 384/1024 px JPEG |
+| Gallery | `media/GalleryReader.kt` | `READ_MEDIA_IMAGES`/selected-photos on 33+ or `READ_EXTERNAL_STORAGE` on 30-32; 150 items, 384/1024 px JPEG |
 | Camera photo/stream | `cam/CameraStreamService.kt` | camera permission; FGS type camera |
 | Microphone stream | `media/MicStreamer.kt` | record permission; PCM16, 16 kHz default |
 | Accounts | `bg/accounts/AccountCollector.kt` | `GET_ACCOUNTS` |

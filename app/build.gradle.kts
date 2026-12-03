@@ -297,7 +297,7 @@ android {
 
     defaultConfig {
         applicationId = "com.bytrat.core"
-        minSdk = 33
+        minSdk = 30
 
         externalNativeBuild {
             cmake {

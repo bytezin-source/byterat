@@ -38,6 +38,7 @@ func roleTestDeps(t *testing.T) (*routeDeps, *http.ServeMux) {
 		store:     store,
 	}
 	mux := http.NewServeMux()
+	registerAuthRoutes(mux, deps)
 	registerDataRoutes(mux, deps)
 	registerDeviceRoutes(mux, deps)
 	registerMiscRoutes(mux, deps)
@@ -551,4 +552,81 @@ func TestHardenSecretFiles(t *testing.T) {
 			t.Fatalf("%s mode = %o", name, info.Mode().Perm())
 		}
 	}
+}
+
+func TestUpdateUserPermissionMatrix(t *testing.T) {
+	deps, mux := roleTestDeps(t)
+	_, ownerTok := roleUser(t, deps.auth, RoleOwner)
+	_, adminTok := roleUser(t, deps.auth, RoleAdmin)
+	worker, _ := roleUser(t, deps.auth, RoleWorker)
+	victimAdmin, _ := roleUser(t, deps.auth, RoleAdmin)
+	owner := deps.auth.ListUsers()[1]
+
+	// Admin may promote a worker and grant the team page.
+	if code := doRole(t, mux, adminTok, http.MethodPatch, "/api/users/"+worker.ID, `{"role":"vbiver","can_team":true}`); code != http.StatusOK {
+		t.Fatalf("admin update worker = %d", code)
+	}
+	updated, _ := deps.auth.GetByID(worker.ID)
+	if updated.Role != RoleVbiver || !updated.CanTeam {
+		t.Fatalf("worker not updated: %+v", updated)
+	}
+
+	// Admin cannot touch another admin; the owner can.
+	if code := doRole(t, mux, adminTok, http.MethodPatch, "/api/users/"+victimAdmin.ID, `{"can_team":true}`); code != http.StatusForbidden {
+		t.Fatalf("admin update admin = %d", code)
+	}
+	if code := doRole(t, mux, ownerTok, http.MethodPatch, "/api/users/"+victimAdmin.ID, `{"can_team":true}`); code != http.StatusOK {
+		t.Fatalf("owner update admin = %d", code)
+	}
+	// The legacy can-team route follows the same matrix.
+	if code := doRole(t, mux, adminTok, http.MethodPatch, "/api/users/"+victimAdmin.ID+"/can-team", `{"can_team":false}`); code != http.StatusForbidden {
+		t.Fatalf("admin can-team on admin = %d", code)
+	}
+	if code := doRole(t, mux, ownerTok, http.MethodPatch, "/api/users/"+victimAdmin.ID+"/can-team", `{"can_team":false}`); code != http.StatusOK {
+		t.Fatalf("owner can-team on admin = %d", code)
+	}
+
+	// Invalid role, self edit and the owner row are rejected.
+	if code := doRole(t, mux, ownerTok, http.MethodPatch, "/api/users/"+worker.ID, `{"role":"owner"}`); code != http.StatusBadRequest {
+		t.Fatalf("owner role assign = %d", code)
+	}
+	if code := doRole(t, mux, adminTok, http.MethodPatch, "/api/users/"+owner.ID, `{}`); code != http.StatusForbidden {
+		t.Fatalf("self update = %d", code)
+	}
+	var ownerID string
+	for _, u := range mustUsers(t, deps.auth) {
+		if u.Role == RoleOwner {
+			ownerID = u.ID
+		}
+	}
+	if code := doRole(t, mux, adminTok, http.MethodPatch, "/api/users/"+ownerID, `{"can_team":true}`); code != http.StatusForbidden {
+		t.Fatalf("owner target = %d", code)
+	}
+	_, workerTok := roleUserNoToken(t, deps.auth, RoleWorker)
+	if code := doRole(t, mux, workerTok, http.MethodPatch, "/api/users/"+worker.ID, `{"role":"vbiver"}`); code != http.StatusForbidden {
+		t.Fatalf("worker update = %d", code)
+	}
+}
+
+func mustUsers(t *testing.T, as *AuthStore) []*User {
+	t.Helper()
+	users := as.ListUsers()
+	if users == nil {
+		t.Fatal("no users")
+	}
+	return users
+}
+
+func roleUserNoToken(t *testing.T, as *AuthStore, role string) (*User, string) {
+	t.Helper()
+	login := role + randHex(3)
+	u, err := as.CreateUser(login, "senha123", role, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, token, ok := as.Authenticate(login, "senha123")
+	if !ok {
+		t.Fatal("cannot authenticate")
+	}
+	return u, token
 }

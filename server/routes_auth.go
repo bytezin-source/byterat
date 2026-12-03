@@ -35,6 +35,7 @@ func registerAuthRoutes(mux *http.ServeMux, dep *routeDeps) {
 		}
 		return handleDeleteUser(dep.auth, dep.teams, dep.hub, links)
 	}())
+	mux.HandleFunc("PATCH /api/users/{id}", handleUpdateUser(dep.auth))
 	mux.HandleFunc("PATCH /api/users/{id}/can-team", handleSetCanTeam(dep.auth))
 	mux.HandleFunc("GET /api/users/stats", handleUserStats(dep.auth, dep.hub))
 

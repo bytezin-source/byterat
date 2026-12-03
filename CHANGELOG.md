@@ -2,6 +2,29 @@
 
 ## 2026-12-03
 
+### 0.1.8.5 — Wallpaper fit, permission editing and theme for everyone
+
+#### Added
+
+- `PATCH /api/users/{id}` accepts `role` and/or `can_team`; owner and admins
+  edit common users, only the owner edits another admin, and the owner row stays
+  fixed. New `AuthStore.SetRole` and `TestUpdateUserPermissionMatrix`.
+- Users table exposes the role select and team toggle to staff, with the delete
+  action kept owner-only.
+- Android 11+ notice on the build page and in the news entry.
+
+#### Changed
+
+- `minSdk` lowered 33 → 30 (Android 11+). The gallery uses
+  `READ_EXTERNAL_STORAGE` (maxSdk 32) below Android 13, `getPhoneNumber` falls
+  back to `SubscriptionInfo.number`, and the granular-scroll guard moved to 35.
+- The wallpaper picker center-crops any photo to 1080x2340 and uploads a JPEG,
+  so the launcher receives an image already matched to the screen; the preview
+  uses a fixed 9:19.5 frame with `object-fit: cover`.
+- The theme card moved from Settings to Profile and is available to every role;
+  the sidebar toggle remains.
+- Panel version `0.1.8.5`.
+
 ### 0.1.8 — Profile identity, staff-only pages and Show card
 
 #### Added

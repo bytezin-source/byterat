@@ -110,76 +110,83 @@
    "path": "/api/users/{id}",
    "file": "server/routes_auth.go",
    "line": 31,
-   "guard": "RequireJSON,auth.Require"
+   "guard": "-"
   },
   {
    "method": "PATCH",
-   "path": "/api/users/{id}/can-team",
+   "path": "/api/users/{id}",
    "file": "server/routes_auth.go",
    "line": 38,
    "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
   },
   {
-   "method": "GET",
-   "path": "/api/users/stats",
+   "method": "PATCH",
+   "path": "/api/users/{id}/can-team",
    "file": "server/routes_auth.go",
    "line": 39,
    "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
   },
   {
    "method": "GET",
-   "path": "/api/overlay-templates",
+   "path": "/api/users/stats",
    "file": "server/routes_auth.go",
-   "line": 42,
-   "guard": "RequireJSON,auth.Require"
+   "line": 40,
+   "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
   },
   {
-   "method": "POST",
+   "method": "GET",
    "path": "/api/overlay-templates",
    "file": "server/routes_auth.go",
    "line": 43,
    "guard": "RequireJSON,auth.Require"
   },
   {
-   "method": "GET",
-   "path": "/api/overlay-templates/{id}",
+   "method": "POST",
+   "path": "/api/overlay-templates",
    "file": "server/routes_auth.go",
    "line": 44,
    "guard": "RequireJSON,auth.Require"
   },
   {
-   "method": "DELETE",
+   "method": "GET",
    "path": "/api/overlay-templates/{id}",
    "file": "server/routes_auth.go",
    "line": 45,
    "guard": "RequireJSON,auth.Require"
   },
   {
-   "method": "GET",
-   "path": "/api/devices/{id}/overlays",
+   "method": "DELETE",
+   "path": "/api/overlay-templates/{id}",
    "file": "server/routes_auth.go",
    "line": 46,
    "guard": "RequireJSON,auth.Require"
   },
   {
-   "method": "POST",
+   "method": "GET",
    "path": "/api/devices/{id}/overlays",
    "file": "server/routes_auth.go",
    "line": 47,
    "guard": "RequireJSON,auth.Require"
   },
   {
+   "method": "POST",
+   "path": "/api/devices/{id}/overlays",
+   "file": "server/routes_auth.go",
+   "line": 48,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
    "method": "PATCH",
    "path": "/api/overlays/{id}",
    "file": "server/routes_auth.go",
-   "line": 48,
+   "line": 49,
    "guard": "RequireJSON,auth.Require"
   },
   {
    "method": "DELETE",
    "path": "/api/overlays/{id}",
    "file": "server/routes_auth.go",
-   "line": 49,
+   "line": 50,
    "guard": "RequireJSON,auth.Require"
   },
   {
@@ -1009,81 +1016,87 @@
   },
   {
    "kind": "func",
+   "name": "SetRole",
+   "file": "server/auth.go",
+   "line": 437
+  },
+  {
+   "kind": "func",
    "name": "SetTeamID",
    "file": "server/auth.go",
-   "line": 435
+   "line": 448
   },
   {
    "kind": "func",
    "name": "ClearTeamID",
    "file": "server/auth.go",
-   "line": 446
+   "line": 459
   },
   {
    "kind": "func",
    "name": "sanitizeAuthStr",
    "file": "server/auth.go",
-   "line": 457
+   "line": 470
   },
   {
    "kind": "func",
    "name": "tokenFromRequest",
    "file": "server/auth.go",
-   "line": 466
+   "line": 479
   },
   {
    "kind": "func",
    "name": "devAutoLoginEnabled",
    "file": "server/auth.go",
-   "line": 476
+   "line": 489
   },
   {
    "kind": "func",
    "name": "DevOwner",
    "file": "server/auth.go",
-   "line": 488
+   "line": 501
   },
   {
    "kind": "func",
    "name": "resolveUser",
    "file": "server/auth.go",
-   "line": 500
+   "line": 513
   },
   {
    "kind": "func",
    "name": "Require",
    "file": "server/auth.go",
-   "line": 511
+   "line": 524
   },
   {
    "kind": "func",
    "name": "originAllowed",
    "file": "server/auth.go",
-   "line": 527
+   "line": 540
   },
   {
    "kind": "func",
    "name": "allowedOriginURLs",
    "file": "server/auth.go",
-   "line": 561
+   "line": 574
   },
   {
    "kind": "func",
    "name": "enforceOrigin",
    "file": "server/auth.go",
-   "line": 571
+   "line": 584
   },
   {
    "kind": "func",
    "name": "RequireJSON",
    "file": "server/auth.go",
-   "line": 589
+   "line": 602
   },
   {
    "kind": "func",
    "name": "userFromCtx",
    "file": "server/auth.go",
-   "line": 604
+   "line": 617
   },
   {
    "kind": "var",
@@ -5190,334 +5203,346 @@
    "line": 208
   },
   {
-   "kind": "func",
-   "name": "handleSetCanTeam",
+   "kind": "var",
+   "name": "editableRoles",
    "file": "server/users.go",
    "line": 282
   },
   {
    "kind": "func",
+   "name": "handleUpdateUser",
+   "file": "server/users.go",
+   "line": 288
+  },
+  {
+   "kind": "func",
+   "name": "handleSetCanTeam",
+   "file": "server/users.go",
+   "line": 344
+  },
+  {
+   "kind": "func",
    "name": "handleProfile",
    "file": "server/users.go",
-   "line": 316
+   "line": 382
   }
  ],
  "panel_fetches": [
   {
    "endpoint": "/api/me",
-   "line": 1660
+   "line": 1666
   },
   {
    "endpoint": "/api/logout",
-   "line": 1732
+   "line": 1738
   },
   {
    "endpoint": "/api/tts",
-   "line": 1763
+   "line": 1769
   },
   {
    "endpoint": "/api/tts",
-   "line": 1783
+   "line": 1789
   },
   {
    "endpoint": "/api/campaigns",
-   "line": 2132
+   "line": 2149
   },
   {
    "endpoint": "/api/campaigns/",
-   "line": 2158
+   "line": 2175
   },
   {
    "endpoint": "/api/campaigns",
-   "line": 2174
+   "line": 2191
   },
   {
    "endpoint": "/api/build",
-   "line": 2367
+   "line": 2384
   },
   {
    "endpoint": "/api/build/status?id=",
-   "line": 2383
+   "line": 2400
   },
   {
    "endpoint": "/api/dex/build",
-   "line": 2485
+   "line": 2502
   },
   {
    "endpoint": "/api/dex/push",
-   "line": 2505
-  },
-  {
-   "endpoint": "/api/config",
-   "line": 2531
+   "line": 2522
   },
   {
    "endpoint": "/api/config",
    "line": 2548
   },
   {
-   "endpoint": "/api/tg-steal?uid=",
-   "line": 3924
+   "endpoint": "/api/config",
+   "line": 2565
   },
   {
    "endpoint": "/api/tg-steal?uid=",
-   "line": 4377
+   "line": 3941
+  },
+  {
+   "endpoint": "/api/tg-steal?uid=",
+   "line": 4394
   },
   {
    "endpoint": "/api/sms?uid=",
-   "line": 4651
+   "line": 4668
   },
   {
    "endpoint": "/api/notifs?uid=",
-   "line": 4962
+   "line": 4979
   },
   {
    "endpoint": "/api/leads?uid=",
-   "line": 5031
-  },
-  {
-   "endpoint": "/api/cards?uid=",
-   "line": 5032
-  },
-  {
-   "endpoint": "/api/cards?uid=",
    "line": 5048
   },
   {
+   "endpoint": "/api/cards?uid=",
+   "line": 5049
+  },
+  {
+   "endpoint": "/api/cards?uid=",
+   "line": 5065
+  },
+  {
    "endpoint": "/api/fcm/test",
-   "line": 5170
+   "line": 5187
   },
   {
    "endpoint": "/api/devices/",
-   "line": 5223
+   "line": 5240
   },
   {
    "endpoint": "/api/ai_traffic",
-   "line": 5339
+   "line": 5356
   },
   {
    "endpoint": "/api/traffic/build",
-   "line": 5364
+   "line": 5381
   },
   {
    "endpoint": "/api/build/status?id=",
-   "line": 5377
+   "line": 5394
   },
   {
    "endpoint": "/api/keylog?uid=",
-   "line": 5828
+   "line": 5845
   },
   {
    "endpoint": "/api/users",
-   "line": 5951
+   "line": 5968
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6016
+   "line": 6033
   },
   {
    "endpoint": "/api/users",
-   "line": 6091
+   "line": 6108
   },
   {
    "endpoint": "/api/users/",
-   "line": 6113
+   "line": 6139
   },
   {
    "endpoint": "/api/users/",
-   "line": 6123
+   "line": 6161
   },
   {
    "endpoint": "/api/users",
-   "line": 6144
+   "line": 6187
   },
   {
    "endpoint": "/api/teams/my",
-   "line": 6176
+   "line": 6219
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6194
+   "line": 6237
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6209
+   "line": 6252
   },
   {
    "endpoint": "/api/teams/members/",
-   "line": 6270
+   "line": 6313
   },
   {
    "endpoint": "/api/teams",
-   "line": 6290
+   "line": 6333
   },
   {
    "endpoint": "/api/teams/members",
-   "line": 6325
+   "line": 6368
   },
   {
    "endpoint": "/api/teams/invite",
-   "line": 6356
+   "line": 6399
   },
   {
    "endpoint": "/api/logs",
-   "line": 6395
+   "line": 6438
   },
   {
    "endpoint": "/api/debug",
-   "line": 6512
+   "line": 6555
   },
   {
    "endpoint": "/api/debug/",
-   "line": 6561
+   "line": 6604
   },
   {
    "endpoint": "/api/debug/",
-   "line": 6596
+   "line": 6639
   },
   {
    "endpoint": "/api/profile/avatar",
-   "line": 6697
-  },
-  {
-   "endpoint": "/api/profile/avatar/preset",
    "line": 6740
   },
   {
+   "endpoint": "/api/profile/avatar/preset",
+   "line": 6783
+  },
+  {
    "endpoint": "/api/telegram/link",
-   "line": 6787
+   "line": 6830
   },
   {
    "endpoint": "/api/profile",
-   "line": 6808
+   "line": 6851
   },
   {
    "endpoint": "/api/profile",
-   "line": 6848
+   "line": 6891
   },
   {
    "endpoint": "/api/show",
-   "line": 7058
+   "line": 7101
   },
   {
    "endpoint": "/api/profile",
-   "line": 7106
+   "line": 7149
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7184
+   "line": 7227
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7195
+   "line": 7238
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7209
+   "line": 7252
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7244
+   "line": 7287
   },
   {
    "endpoint": "/api/upload",
-   "line": 8454
+   "line": 8527
   },
   {
    "endpoint": "/injections/catalog.json",
-   "line": 9435
+   "line": 9519
   },
   {
    "endpoint": "/api/overlay-templates",
-   "line": 10401
+   "line": 10485
   },
   {
    "endpoint": "/api/devices/",
-   "line": 10402
+   "line": 10486
   },
   {
    "endpoint": "/api/steal/start",
-   "line": 10921
-  },
-  {
-   "endpoint": "/api/steal/",
-   "line": 10938
-  },
-  {
-   "endpoint": "/api/tg-steal/start",
-   "line": 10959
-  },
-  {
-   "endpoint": "/api/tg-steal/",
-   "line": 10978
-  },
-  {
-   "endpoint": "/api/tg-steal/",
    "line": 11005
   },
   {
-   "endpoint": "/api/tg-steal/",
-   "line": 11031
+   "endpoint": "/api/steal/",
+   "line": 11022
+  },
+  {
+   "endpoint": "/api/tg-steal/start",
+   "line": 11043
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 11101
+   "line": 11062
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 11089
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 11115
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 11185
   },
   {
    "endpoint": "/injections/",
-   "line": 11488
+   "line": 11572
   },
   {
    "endpoint": "/api/geoip?ip=",
-   "line": 12399
+   "line": 12483
   },
   {
    "endpoint": "/api/geoip?ip=",
-   "line": 12790
+   "line": 12874
   },
   {
    "endpoint": "/api/tw/credit",
-   "line": 13222
+   "line": 13306
   },
   {
    "endpoint": "/api/ai_analyze",
-   "line": 13274
+   "line": 13358
   },
   {
    "endpoint": "/api/devices/",
-   "line": 13728
+   "line": 13812
   },
   {
    "endpoint": "/api/users",
-   "line": 13729
+   "line": 13813
   },
   {
    "endpoint": "/api/domains",
-   "line": 13730
+   "line": 13814
   },
   {
    "endpoint": "/api/devices/",
-   "line": 13803
+   "line": 13887
   },
   {
    "endpoint": "/api/invites",
-   "line": 13844
+   "line": 13928
   },
   {
    "endpoint": "/api/telegram/links",
-   "line": 13920
+   "line": 14004
   },
   {
    "endpoint": "/api/telegram/links/",
-   "line": 13959
+   "line": 14043
   },
   {
    "endpoint": "/api/invites",
-   "line": 13987
+   "line": 14071
   },
   {
    "endpoint": "/api/invites/",
-   "line": 14041
+   "line": 14125
   }
  ],
  "app_packages": {

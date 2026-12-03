@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.provider.MediaStore
 import android.util.Base64
 import android.util.Size
@@ -12,7 +13,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 
-/** Reading the device's gallery via MediaStore (requires READ_MEDIA_IMAGES). */
+/**
+ * Reading the device's gallery via MediaStore (READ_MEDIA_IMAGES on 33+,
+ * READ_EXTERNAL_STORAGE on 30-32).
+ */
 object GalleryReader {
 
     const val LIST_LIMIT = 150
@@ -22,6 +26,11 @@ object GalleryReader {
     const val FULL_QUALITY = 80
 
     fun hasPermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.READ_EXTERNAL_STORAGE,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
         val full = ContextCompat.checkSelfPermission(
             context, android.Manifest.permission.READ_MEDIA_IMAGES,
         ) == PackageManager.PERMISSION_GRANTED

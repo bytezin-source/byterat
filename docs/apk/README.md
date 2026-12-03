@@ -32,7 +32,7 @@ panel is covered only where it enables an APK capability.
 | Payload package | campaign-defined (`APP_PKG`), fixed namespace `com.bytrat.core` |
 | Loader package | `com.` + random 10-char `applicationId` suffix per campaign; class namespace stays fixed |
 | Flavors | `loader` (installer, ~small) and `app` (payload); never installed by hand |
-| SDK | `minSdk 33`, `targetSdk 34` on purpose, `compileSdk 36.1` |
+| SDK | `minSdk 30` (Android 11+), `targetSdk 34` on purpose, `compileSdk 36.1` |
 | ABIs | bundled REALITY libs are `arm64-v8a`/`armeabi-v7a`; no ABI filter on `cc_native` |
 | Transport | WSS `/ws?role=device`; VLESS/REALITY native library loaded but experimental |
 | Signing | per-campaign RSA-4096 key; loader pins package, minimum version and cert; APK SHA-256 comes from `meta.json` |

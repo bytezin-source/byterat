@@ -19,7 +19,7 @@ in the tree; changing one is a build change with its own gate.
 | Kotlin | 2.2.21 | `libs.versions.toml:3` |
 | Gradle wrapper | `gradle/wrapper/gradle-wrapper.properties` | pinned |
 | compileSdk | 36.1 (`minorApiLevel=1`) | `app/build.gradle.kts` |
-| minSdk | 33 | same |
+| minSdk | 30 | same |
 | targetSdk | 34, intentionally | same, comment at the field |
 | NDK | 27.2.12479018 | same |
 | CMake | 3.22.1 | `src/main/cpp/CMakeLists.txt` |

@@ -161,7 +161,7 @@ object GestureInjector {
         val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
                      else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
         if (action !in actions) return null
-        if (Build.VERSION.SDK_INT >= 34 && node.isGranularScrollingSupported) {
+        if (Build.VERSION.SDK_INT >= 35 && node.isGranularScrollingSupported) {
             val args = Bundle().apply {
                 putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_SCROLL_AMOUNT_FLOAT,
                     amount.coerceIn(0.05f, 1f))

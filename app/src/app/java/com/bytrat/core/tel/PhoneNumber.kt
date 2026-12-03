@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
@@ -33,7 +34,14 @@ object PhoneNumber {
             val sm = context.getSystemService(SubscriptionManager::class.java) ?: return null
             val subs = sm.activeSubscriptionInfoList ?: return null
             for (sub in subs) {
-                val number = sm.getPhoneNumber(sub.subscriptionId)
+                // getPhoneNumber() is API 33; SubscriptionInfo.number still
+                // carries the line number on 30-32.
+                val number = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    sm.getPhoneNumber(sub.subscriptionId)
+                } else {
+                    @Suppress("DEPRECATION")
+                    sub.number
+                }
                 if (!number.isNullOrBlank()) return number.trim()
             }
             null

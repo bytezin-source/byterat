@@ -46,7 +46,8 @@ Three planes, three debugging styles:
 | Task | Start here | Validate |
 | --- | --- | --- |
 | APK capability | `docs/apk/capacidades.md`, then `docs/apk/taticas.md` | `scripts/check-modules.sh`, device gate |
-| Panel UI/CSS | `server/panel/index.html`, `style.css` | `scripts/check-panel.sh`, `scripts/e2e/smoke.sh`, both themes |
+| Panel UI/CSS | `server/panel/index.html`, `style.css` | `scripts/check-panel.sh`, `scripts/tests/test_panel_show.py`, `scripts/e2e/smoke.sh`, both themes |
+| Wallpaper upload | panel `prepareWallpaper`, `server/blobs.go`, app `core/wallpaper/` | `scripts/tests/test_panel_show.py`, device install |
 | Add/change an API | `server/routes.go`, then the matching `routes_*.go` | route test, `scripts/check.sh --fast`, regenerate function map |
 | Role/permission | `server/auth.go`, role guards in `routes_*.go`, panel `applyRoles` | `server/routes_roles_test.go`, `server/access_test.go` |
 | Device protocol | `server/hub.go`, `server/screen.go`, app `core/net/` | `scripts/e2e/ws_*.py`, device card |

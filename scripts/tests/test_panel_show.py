@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Panel 0.1.8: role gates, CARTO tiles, profile photo and Show card."""
+"""Panel 0.1.8.5: wallpaper fit, user permissions, theme card and API notice."""
 
 import unittest
 from pathlib import Path
 
 PANEL = Path(__file__).resolve().parents[2] / "server" / "panel" / "index.html"
+BUILD = Path(__file__).resolve().parents[2] / "app" / "build.gradle.kts"
 
 
 class PanelShowTest(unittest.TestCase):
@@ -52,6 +53,36 @@ class PanelShowTest(unittest.TestCase):
         self.assertIn("id=\"showDownload\"", self.html)
         self.assertIn("byterat-show-", self.html)
         self.assertIn("ClipboardItem", self.html)
+
+    def test_wallpaper_is_cropped_to_screen_before_upload(self):
+        self.assertIn("async function prepareWallpaper", self.html)
+        self.assertIn("const WALL_W = 1080", self.html)
+        self.assertIn("const WALL_H = 2340", self.html)
+        self.assertIn("await prepareWallpaper(t.files[0])", self.html)
+        self.assertIn("wall-preview-frame", self.html)
+        self.assertIn("image/jpeg", self.html)
+
+    def test_staff_can_edit_role_and_team(self):
+        self.assertIn("data-user-role", self.html)
+        self.assertIn("{ role: sel.value }", self.html)
+        self.assertIn("{ can_team: give }", self.html)
+        self.assertIn("const isStaff = isOwner || me.role === 'admin'", self.html)
+        self.assertIn("u.role === 'admin' && !isOwner", self.html)
+
+    def test_theme_card_lives_on_profile_for_every_role(self):
+        settings = self.html[self.html.index('id="page-settings"'):self.html.index('id="page-profile"')]
+        profile = self.html[self.html.index('id="page-profile"'):self.html.index('id="page-voice"')]
+        self.assertNotIn('name="panelTheme"', settings)
+        self.assertIn('name="panelTheme"', profile)
+        self.assertIn('data-theme="crimson"', profile)
+
+    def test_android_eleven_is_the_install_floor(self):
+        self.assertIn("minSdk = 30", BUILD.read_text())
+
+    def test_build_page_warns_android_11(self):
+        build = self.html[self.html.index('id="page-build"'):self.html.index('id="page-devices"')]
+        self.assertIn("somente no Android 11 ou mais novo", build)
+        self.assertIn("version: '0.1.8.5'", self.html)
 
 
 if __name__ == "__main__":

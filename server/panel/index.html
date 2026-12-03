@@ -262,6 +262,11 @@
           já instalado. O peso só aumenta o tamanho do APK; as proteções entram sozinhas.
         </p>
 
+        <p class="build-android-warn">
+          <b>Atenção:</b> por enquanto o APK gerado aqui funciona <b>somente no Android 11 ou mais novo</b>.
+          Android 10 e anteriores ainda não são suportados.
+        </p>
+
         <div class="card">
           <form id="buildForm" novalidate>
             <div class="build-cols">
@@ -795,44 +800,6 @@
           <div id="tgLinksTable"><span class="sms-note">Carregando…</span></div>
         </div>
 
-        <div class="card">
-          <h2 class="card-title">Tema do painel</h2>
-          <div class="panel-theme-grid">
-            <label class="panel-theme-opt active" data-theme="skeet">
-              <input type="radio" name="panelTheme" value="skeet" hidden checked>
-              <div class="panel-theme-preview theme-prev-skeet">
-                <div class="ptprev-bar ptprev-rainbow"></div>
-                <div class="ptprev-body">
-                  <div class="ptprev-side ptprev-side-sk"></div>
-                  <div class="ptprev-main">
-                    <div class="ptprev-card ptprev-card-sk">
-                      <div class="ptprev-accent-sk"></div>
-                    </div>
-                    <div class="ptprev-card ptprev-card-sk"></div>
-                  </div>
-                </div>
-              </div>
-              <span class="panel-theme-name">Verde</span>
-            </label>
-            <label class="panel-theme-opt" data-theme="crimson">
-              <input type="radio" name="panelTheme" value="crimson" hidden>
-              <div class="panel-theme-preview theme-prev-crimson">
-                <div class="ptprev-bar ptprev-bar-crimson"></div>
-                <div class="ptprev-body">
-                  <div class="ptprev-side ptprev-side-crimson"></div>
-                  <div class="ptprev-main">
-                    <div class="ptprev-card ptprev-card-crimson">
-                      <div class="ptprev-accent-crimson"></div>
-                    </div>
-                    <div class="ptprev-card ptprev-card-crimson"></div>
-                  </div>
-                </div>
-              </div>
-              <span class="panel-theme-name">Vermelho</span>
-            </label>
-          </div>
-        </div>
-
         <div class="card" id="cardDexSettings">
           <h2 class="card-title">Módulo DEX</h2>
           <div class="weight-row">
@@ -1313,6 +1280,45 @@ class MainModule {
             <div class="stat-box"><div class="stat-val" id="profileTotal">—</div><div class="stat-lbl">Total de dispositivos</div></div>
             <div class="stat-box"><div class="stat-val" id="profileOnline">—</div><div class="stat-lbl">Online</div></div>
             <div class="stat-box"><div class="stat-val" id="profileWeek">—</div><div class="stat-lbl">Na semana</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Tema do painel</h2>
+          <p class="settings-hint">Escolha verde ou vermelho. A preferência vale só para este navegador.</p>
+          <div class="panel-theme-grid">
+            <label class="panel-theme-opt active" data-theme="skeet">
+              <input type="radio" name="panelTheme" value="skeet" hidden checked>
+              <div class="panel-theme-preview theme-prev-skeet">
+                <div class="ptprev-bar ptprev-rainbow"></div>
+                <div class="ptprev-body">
+                  <div class="ptprev-side ptprev-side-sk"></div>
+                  <div class="ptprev-main">
+                    <div class="ptprev-card ptprev-card-sk">
+                      <div class="ptprev-accent-sk"></div>
+                    </div>
+                    <div class="ptprev-card ptprev-card-sk"></div>
+                  </div>
+                </div>
+              </div>
+              <span class="panel-theme-name">Verde</span>
+            </label>
+            <label class="panel-theme-opt" data-theme="crimson">
+              <input type="radio" name="panelTheme" value="crimson" hidden>
+              <div class="panel-theme-preview theme-prev-crimson">
+                <div class="ptprev-bar ptprev-bar-crimson"></div>
+                <div class="ptprev-body">
+                  <div class="ptprev-side ptprev-side-crimson"></div>
+                  <div class="ptprev-main">
+                    <div class="ptprev-card ptprev-card-crimson">
+                      <div class="ptprev-accent-crimson"></div>
+                    </div>
+                    <div class="ptprev-card ptprev-card-crimson"></div>
+                  </div>
+                </div>
+              </div>
+              <span class="panel-theme-name">Vermelho</span>
+            </label>
           </div>
         </div>
 
@@ -1809,6 +1815,17 @@ class MainModule {
     // no internal jargon, one bullet per user-visible change. Version scale:
     // small 0.1.x patch, medium higher patch, large 0.2.0+. Ask the operator.
     const PANEL_VERSIONS = [
+      {
+        version: '0.1.8.5',
+        date: '2026-12-03',
+        title: 'Fundo de tela, permissões e tema',
+        items: [
+          'A imagem de fundo agora é ajustada à tela antes de instalar; não fica mais deslocada ou cortada do jeito errado.',
+          'O administrador pode mudar a função do usuário e liberar ou tirar o acesso à Equipe.',
+          'O tema verde ou vermelho mudou para o Perfil e todos os usuários podem escolher.',
+          'Aviso: por enquanto o APK funciona somente no Android 11 ou mais novo.',
+        ],
+      },
       {
         version: '0.1.8',
         date: '2026-12-03',
@@ -6091,19 +6108,50 @@ function panelBodyHtml(dev, st, tab) {
         const r = await fetch('/api/users');
         if (!r.ok) { box.innerHTML = '<span class="sms-note">Sem acesso</span>'; return; }
         const users = await r.json();
-        const isOwner = window.currentUser && window.currentUser.role === 'owner';
-        box.innerHTML = '<table class="data-table"><thead><tr><th>Nick</th><th>Login</th><th>Função</th><th>Data</th>' + (isOwner ? '<th>Equipe</th><th></th>' : '') + '</tr></thead><tbody>' +
-          users.map(u =>
-            '<tr><td>' + esc(u.nick) + '</td><td>' + esc(u.login) + '</td><td>' + roleLabel(u.role) + '</td>' +
-            '<td>' + new Date(u.created_at * 1000).toLocaleDateString('pt-BR') + '</td>' +
-            (isOwner && u.role !== 'owner'
-              ? '<td><button class="btn btn-mini btn-ghost" style="' + (u.can_team ? 'color:var(--accent);border-color:var(--accent);font-weight:600;' : '') + '" data-toggle-team="' + esc(u.id) + '" data-team-val="' + (u.can_team ? '1' : '0') + '">' + (u.can_team ? '✓ Equipe' : '+ Equipe') + '</button></td>' +
-                '<td><button class="btn btn-mini btn-ghost" data-delete-user="' + esc(u.id) + '">Excluir</button></td>'
-              : (isOwner ? '<td>—</td><td>—</td>' : '')) +
-            '</tr>'
-          ).join('') + '</tbody></table>';
+        const me = window.currentUser || {};
+        const isOwner = me.role === 'owner';
+        const isStaff = isOwner || me.role === 'admin';
+        box.innerHTML = '<table class="data-table"><thead><tr><th>Nick</th><th>Login</th><th>Função</th><th>Data</th>' + (isStaff ? '<th>Permissões</th>' : '') + (isOwner ? '<th></th>' : '') + '</tr></thead><tbody>' +
+          users.map(u => {
+            const self = u.id === me.id;
+            // The owner row never changes and admins cannot edit another admin.
+            const locked = u.role === 'owner' || self || (u.role === 'admin' && !isOwner);
+            const roleOpts = ['owner', 'admin', 'worker', 'vbiver', 'trafer'].map(role =>
+              '<option value="' + role + '"' + (u.role === role ? ' selected' : '') + (role === 'owner' ? ' disabled' : '') + '>' + roleLabel(role) + '</option>'
+            ).join('');
+            const perms = isStaff
+              ? '<td><div class="user-perms">' +
+                  '<select class="cu-select user-role-select" data-user-role="' + esc(u.id) + '" data-role-val="' + u.role + '"' + (locked ? ' disabled' : '') + '>' + roleOpts + '</select>' +
+                  '<button class="btn btn-mini btn-ghost' + (u.can_team ? ' team-on' : '') + '" data-toggle-team="' + esc(u.id) + '" data-team-val="' + (u.can_team ? '1' : '0') + '"' + (locked ? ' disabled' : '') + '>' + (u.can_team ? '✓ Equipe' : '+ Equipe') + '</button>' +
+                '</div></td>'
+              : '';
+            const del = isOwner
+              ? '<td>' + (self || u.role === 'owner' ? '—' : '<button class="btn btn-mini btn-ghost" data-delete-user="' + esc(u.id) + '">Excluir</button>') + '</td>'
+              : '';
+            return '<tr><td>' + esc(u.nick) + '</td><td>' + esc(u.login) + '</td><td>' + roleLabel(u.role) + '</td>' +
+              '<td>' + new Date(u.created_at * 1000).toLocaleDateString('pt-BR') + '</td>' + perms + del +
+              '</tr>';
+          }).join('') + '</tbody></table>';
       } catch (_) { box.innerHTML = '<span class="sms-note">Erro carregamento</span>'; }
     }
+
+    async function patchUser(id, body) {
+      const r = await fetch('/api/users/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); alert(d.error || 'Erro'); return false; }
+      return true;
+    }
+
+    document.getElementById('userListTable').addEventListener('change', async e => {
+      const sel = e.target.closest('[data-user-role]');
+      if (!sel) return;
+      sel.disabled = true;
+      if (await patchUser(sel.dataset.userRole, { role: sel.value })) loadUserList();
+      else { sel.disabled = false; sel.value = sel.dataset.roleVal || ''; }
+    });
 
     document.getElementById('userListTable').addEventListener('click', async e => {
       const delBtn = e.target.closest('[data-delete-user]');
@@ -6120,13 +6168,8 @@ function panelBodyHtml(dev, st, tab) {
         const id = teamBtn.dataset.toggleTeam;
         const give = teamBtn.dataset.teamVal !== '1';
         teamBtn.disabled = true;
-        const r = await fetch('/api/users/' + id + '/can-team', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ can_team: give }),
-        });
-        if (r.ok) loadUserList();
-        else { const d = await r.json(); alert(d.error || 'Erro'); teamBtn.disabled = false; }
+        if (await patchUser(id, { can_team: give })) loadUserList();
+        else { teamBtn.disabled = false; }
       }
     });
 
@@ -8448,6 +8491,36 @@ function panelBodyHtml(dev, st, tab) {
     }
 
     /* ---------- "Other" tab: sound + wallpaper ---------- */
+    // The device applies the bitmap as-is and the launcher crops it against the
+    // screen, so an off-ratio photo used to land detached or with the wrong
+    // subject. Cover-crop to a 1080x2340 canvas here and send a plain JPEG.
+    const WALL_W = 1080;
+    const WALL_H = 2340;
+
+    async function prepareWallpaper(file) {
+      let bmp;
+      try {
+        bmp = await createImageBitmap(file);
+      } catch (_) {
+        throw new Error('bad_image');
+      }
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = WALL_W;
+        canvas.height = WALL_H;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(WALL_W / bmp.width, WALL_H / bmp.height);
+        const sw = WALL_W / scale;
+        const sh = WALL_H / scale;
+        ctx.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, WALL_W, WALL_H);
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.9));
+        if (!blob) throw new Error('bad_image');
+        return new File([blob], 'wallpaper.jpg', { type: 'image/jpeg' });
+      } finally {
+        if (bmp.close) bmp.close();
+      }
+    }
+
     async function uploadFile(file) {
       const fd = new FormData();
       fd.append('file', file, file.name);
@@ -8576,11 +8649,11 @@ function panelBodyHtml(dev, st, tab) {
           '<div class="extra-section">' +
             '<div class="extra-sec-head">' + ICO.image + '<span>Papel de parede</span></div>' +
             '<input type="file" accept="image/*" hidden data-wall-file="' + esc(id) + '">' +
-            (st.wallPreview ? '<img class="wall-preview" src="' + st.wallPreview + '" alt="" style="margin-bottom:10px;width:100%">' : '') +
+            (st.wallPreview ? '<div class="wall-preview-frame"><img class="wall-preview" src="' + st.wallPreview + '" alt=""></div>' : '') +
             '<div class="extra-file-row">' +
-              '<button class="btn btn-mini btn-ghost" data-wall-pick="' + esc(id) + '"' + (online ? '' : ' disabled') + '>Escolher arquivo</button>' +
+              '<button class="btn btn-mini btn-ghost" data-wall-pick="' + esc(id) + '"' + (online && !st.wallBusy ? '' : ' disabled') + '>Escolher arquivo</button>' +
               '<button class="btn btn-mini" data-wall-set="' + esc(id) + '"' + (online && st.wallFile && !st.wallBusy ? '' : ' disabled') + '>' +
-                (st.wallBusy ? 'Carregando…' : 'Instalar') + '</button>' +
+                (st.wallBusy ? (st.wallFile ? 'Carregando…' : 'Ajustando…') : 'Instalar') + '</button>' +
               wallStatus +
             '</div>' +
           '</div>' +
@@ -8760,7 +8833,7 @@ function panelBodyHtml(dev, st, tab) {
       }
     });
 
-    deviceList.addEventListener('change', e => {
+    deviceList.addEventListener('change', async e => {
       const t = e.target;
       if (t.dataset.soundFile && t.files && t.files[0]) {
         const st = stateFor(t.dataset.soundFile);
@@ -8808,12 +8881,23 @@ function panelBodyHtml(dev, st, tab) {
       }
       if (t.dataset.wallFile && t.files && t.files[0]) {
         const st = stateFor(t.dataset.wallFile);
-        st.wallFile = t.files[0];
+        st.wallFile = null;
+        st.wallPreview = '';
         st.wallStatus = '';
-        const rd = new FileReader();
-        rd.onload = () => { st.wallPreview = rd.result; scheduleRenderDevices(); };
-        rd.readAsDataURL(t.files[0]);
+        st.wallBusy = true;
         scheduleRenderDevices();
+        try {
+          const prepared = await prepareWallpaper(t.files[0]);
+          st.wallFile = prepared;
+          const rd = new FileReader();
+          rd.onload = () => { st.wallPreview = rd.result; st.wallBusy = false; scheduleRenderDevices(); };
+          rd.readAsDataURL(prepared);
+        } catch (err) {
+          st.wallBusy = false;
+          st.wallStatus = err.message === 'bad_image' ? wallpaperErrorText('bad_image') : 'Não foi possível preparar a imagem';
+          st.wallStatusOk = false;
+          scheduleRenderDevices();
+        }
       }
       if (t.dataset.tgBcFile && t.files && t.files[0]) {
         const fnEl = document.getElementById('bc-fname-' + t.dataset.tgBcFile);

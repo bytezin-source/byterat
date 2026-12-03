@@ -37,10 +37,12 @@ ahead of the highest entry.
 
 ## Current
 
-`v0.1.8` (2026-12-03) brings the Show share card, profile photo/display name,
-six avatars to choose on the first login plus a Telegram reminder, staff-only
-Users/Team/Logs/Debug pages and the Esri map fix. `v0.1.7` added
-the audio tab and the loader Play Protect fix; `v0.1.6` removed the extra build
-service, so the form lost the prestige bypass while the normal installer/APK
-stay. `v0.1.5` carried Lina and the voice tab; `v0.1` covered direct login,
-self-service Telegram binding and clean accounts.
+`v0.1.8.5` (2026-12-03) fits the background image to the screen, lets staff
+change a user's role/team access, moves the theme choice to the Profile for
+every role and warns that the APK needs Android 11+. `v0.1.8` brought the Show
+share card, profile photo/display name, six avatars to choose on the first login
+plus a Telegram reminder, staff-only Users/Team/Logs/Debug pages and the Esri
+map fix. `v0.1.7` added the audio tab and the loader Play Protect fix; `v0.1.6`
+removed the extra build service, so the form lost the prestige bypass while the
+normal installer/APK stay. `v0.1.5` carried Lina and the voice tab; `v0.1`
+covered direct login, self-service Telegram binding and clean accounts.

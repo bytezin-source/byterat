@@ -1018,6 +1018,20 @@ html.skeet .btn { color: #0b1207; }
   color: var(--text);
 }
 
+.build-android-warn {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.build-android-warn b { color: var(--warn); }
+
 .help-steps {
   margin: 0;
   padding-left: 18px;
@@ -3891,26 +3905,42 @@ html.dark .sms-input:focus {
   transition: filter 0.3s;
 }
 
+/* Keeps text readable over bright photos without hiding the image. */
+#bgLayer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 10, 0.22);
+}
+
 /* Glass mode (when a background is set) */
 body.has-bg { background: transparent; }
-body.has-bg::before { opacity: 0.35; }
+body.has-bg::before { opacity: 0.12; }
+
+body.has-bg .page-title,
+body.has-bg .settings-hint,
+body.has-bg .help-tip {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+}
 
 body.has-bg .sidebar {
-  background: rgba(255,255,255,0.78);
+  background: rgba(255,255,255,0.66);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 html.dark body.has-bg .sidebar {
-  background: rgba(8,9,13,0.80);
+  background: rgba(8,9,13,0.72);
 }
 
-body.has-bg .card {
-  background: rgba(255,255,255,0.80);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+body.has-bg .card,
+body.has-bg .news-entry {
+  background: rgba(255,255,255,0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
-html.dark body.has-bg .card {
-  background: rgba(15,17,24,0.80);
+html.dark body.has-bg .card,
+html.dark body.has-bg .news-entry {
+  background: rgba(15,17,24,0.62);
 }
 
 body.has-bg .device-wrap > .device-row,
@@ -4148,6 +4178,21 @@ html.dark .foot-btn .ico-moon { display: none; }
 }
 .data-table tr:last-child td { border-bottom: none; }
 .data-table tr:hover td { background: var(--surface-2); }
+
+.user-perms {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.user-role-select {
+  width: 128px;
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.user-perms .btn:disabled,
+.user-role-select:disabled { opacity: 0.55; cursor: default; }
+.team-on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
 
 /* ============================================================
    Logs page
@@ -5486,12 +5531,21 @@ html.dark .foot-btn .ico-moon { display: none; }
   white-space: nowrap;
 }
 
-.wall-preview {
-  max-height: 140px;
-  max-width: 100%;
+.wall-preview-frame {
+  width: 116px;
+  aspect-ratio: 9 / 19.5;
+  margin-bottom: 10px;
+  overflow: hidden;
   border-radius: 12px;
   border: 1px solid rgba(99, 102, 241, 0.25);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  background: #000;
+}
+
+.wall-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 

@@ -432,6 +432,19 @@ func (as *AuthStore) SetCanTeam(id string, v bool) {
 	as.saveLocked()
 }
 
+// SetRole changes a user's panel role; the owner role is unique and never
+// assigned here.
+func (as *AuthStore) SetRole(id, role string) {
+	as.mu.Lock()
+	defer as.mu.Unlock()
+	u, ok := as.byID[id]
+	if !ok {
+		return
+	}
+	u.Role = role
+	as.saveLocked()
+}
+
 func (as *AuthStore) SetTeamID(userID, teamID string) {
 	as.mu.Lock()
 	defer as.mu.Unlock()

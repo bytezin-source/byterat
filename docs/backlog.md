@@ -30,6 +30,14 @@ Do not start these before the operator says **“ok”**. Plan:
   the service absent.
 - [ ] **CONS-6** Play Protect always passes, later and without APK recompile;
   ask the operator first.
+- [ ] **AND-1** Android 10/API 29 support; do not start before approval. Plan:
+  lower `minSdk` 30 → 29, guard `takeScreenshot` (DiagLog, ScreenStreamer);
+  `getHistoricalProcessExitReasons` (ExitLog) and `getCurrentWindowMetrics`
+  (GestureInjector:76/251, UiAssistBridge:304) get fallbacks;
+  `calculateSignalLevel(rssi)` → 2-arg form. Screen mirroring on API 29 needs
+  MediaProjection + accessibility auto-accept (manual dialog fallback). Cost ~1 h plus an API 29 emulator pass
+  (install, onboarding, permissions, capture, reboot); lint done 2026-12-03
+  with a temporary `minSdk 29` (8 NewApi sites), reverted after.
 
 ## Now
 
@@ -80,6 +88,13 @@ Do not start these before the operator says **“ok”**. Plan:
 - [ ] **P-P10/12** real invite code, secret inventory note.
 
 ## Done
+
+- **AND-0** Android 11/API 30 support: `minSdk` 30, `getPhoneNumber` guarded
+  with `SubscriptionInfo.number` below 33, granular-scroll guard raised to 35,
+  `READ_EXTERNAL_STORAGE` (`maxSdkVersion=32`) with gallery fallback and the
+  media permission chosen by SDK in the onboarding. Evidence: `lintAppDebug`
+  at `minSdk 30` exit 0 with 0 NewApi and both Kotlin variants compile,
+  2026-12-03.
 
 - **CONS-1** removed the public landing page and its standalone distribution.
 - **DOC-1** APK map (`docs/apk/`): layers, capabilities, tactics, persistence,

@@ -211,7 +211,7 @@ and acceptance gates: `docs/code-plan.md`.
 | File | Cap (lines) | Split direction |
 | --- | --- | --- |
 | `server/panel/index.html` | 14300 | panel JS by tab/feature (raised for the 0.1.8 Show card; split plan in `docs/code-plan.md` §3.1) |
-| `server/panel/style.css` | 12500 | base / screen / theme files |
+| `server/panel/style.css` | 12600 | base / screen / theme files (raised for the 0.1.8.5 glass background; split plan in `docs/code-plan.md` §3.2) |
 | `server/hub.go` | 3800 | hub session / commands / presence |
 | `server/builder.go` | 1350 | build stages |
 

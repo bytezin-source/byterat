@@ -219,7 +219,7 @@
       "doc": "docs/apk/bibliotecas.md#toolchain",
       "invariants": [
         "Settings include `:app` and `:dex-module` and reject project-level dependency repositories. settings.gradle.kts:18, settings.gradle.kts:26",
-        "The app declares compile SDK 36 with minor API level 1, minimum SDK 33, and target SDK 34. app/build.gradle.kts:283, app/build.gradle.kts:300, app/build.gradle.kts:311",
+        "The app declares compile SDK 36 with minor API level 1, minimum SDK 30 (Android 11), and target SDK 34. app/build.gradle.kts:283, app/build.gradle.kts:300, app/build.gradle.kts:311",
         "The app declares Java 11 source and target compatibility. app/build.gradle.kts:411",
         "The version catalog pins AGP 9.2.1 and Kotlin 2.2.21. gradle/libs.versions.toml:2, gradle/libs.versions.toml:3",
         "Firebase Messaging and WorkManager are declared on the `appImplementation` configuration. app/build.gradle.kts:434, app/build.gradle.kts:437"
@@ -584,12 +584,12 @@
       "role": "Reads photo metadata and images from MediaStore and streams microphone audio.",
       "doc": "docs/apk/capacidades.md#midia",
       "invariants": [
-        "The gallery permission helper accepts full image access or user-selected photo access (app/src/app/java/com/bytrat/core/media/GalleryReader.kt:24, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:26, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:31).",
-        "Gallery listings default to 150 entries and query newest-first (app/src/app/java/com/bytrat/core/media/GalleryReader.kt:18, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:36, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:49).",
+        "The gallery permission helper uses READ_EXTERNAL_STORAGE below API 33 and otherwise accepts full image access or user-selected photo access (app/src/app/java/com/bytrat/core/media/GalleryReader.kt:29, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:35, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:39, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:28).",
+        "Gallery listings default to 150 entries and query newest-first (app/src/app/java/com/bytrat/core/media/GalleryReader.kt:22, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:50, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:58).",
         "A new microphone stream requires RECORD_AUDIO. A sticky service restart with a null intent skips capture (app/src/app/java/com/bytrat/core/media/MicStreamer.kt:48, app/src/app/java/com/bytrat/core/media/MicStreamer.kt:53, app/src/app/java/com/bytrat/core/media/MicStreamer.kt:133)."
       ],
       "tests": [],
-      "verify": "rg -n 'READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|LIST_LIMIT|DATE_ADDED|RECORD_AUDIO|intent != null' app/src/app/java/com/bytrat/core/media",
+      "verify": "rg -n 'READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|LIST_LIMIT|DATE_ADDED|RECORD_AUDIO|intent != null' app/src/app/java/com/bytrat/core/media",
       "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
       "paths": [
         "app/src/app/java/com/bytrat/core/media"
@@ -1377,17 +1377,20 @@
       "doc": "docs/apk/arquitetura.md#ui",
       "invariants": [
         "The panel links the shared stylesheet, which defines responsive breakpoints. server/panel/index.html:15, server/panel/style.css:384",
-        "The panel normalizes theme values to `skeet` or `crimson`. The invitation page has its own selector with six options. server/panel/index.html:12081, server/panel/invite.html:954",
+        "The panel normalizes theme values to `skeet` or `crimson`. The invitation page has its own selector with six options. server/panel/index.html:13119, server/panel/invite.html:954",
         "Login and invitation registration require password fields with `current-password` and `new-password` autocomplete hints, respectively. server/panel/login.html:58, server/panel/invite.html:1086",
-        "Staff-only pages (team/users/logs/debug) are gated in the hash router and removed from the operator DOM; Show is worker/vbiver/staff and checked server-side again. server/panel/index.html:1550, server/panel/index.html:1860, server/show.go:201",
-        "The device map uses the keyless Esri Dark Gray basemap with attribution instead of the blocked OSM volunteer tiles. server/panel/index.html:4213",
-        "First login offers six built-in rat avatars (/assets/rat-N.png) through POST /api/profile/avatar/preset; skipping is remembered per user in localStorage and a custom upload replaces the preset. server/show.go:190, server/panel/index.html:1550",
-        "While GET /api/telegram/link reports no binding, a session-dismissible reminder points to the profile Telegram card. server/panel/index.html:6783"
+        "Staff-only pages (team/users/logs/debug) are gated in the hash router and removed from the operator DOM; Show is worker/vbiver/staff and checked server-side again. server/panel/index.html:1923, server/show.go:201",
+        "The device map uses the keyless Esri Dark Gray basemap with attribution instead of the blocked OSM volunteer tiles. server/panel/index.html:4289",
+        "First login offers six built-in rat avatars (/assets/rat-N.png) through POST /api/profile/avatar/preset; skipping is remembered per user in localStorage and a custom upload replaces the preset. server/show.go:190, server/panel/index.html:6752",
+        "While GET /api/telegram/link reports no binding, a session-dismissible reminder points to the profile Telegram card. server/panel/index.html:6828",
+        "The wallpaper picker cover-crops the selected photo to 1080x2340 on a canvas and uploads a JPEG; the preview keeps a fixed 9:19.5 frame. server/panel/index.html:8498",
+        "Staff edit a user role and can_team through PATCH /api/users/{id}; admins cannot edit another admin, the owner row and self stay read-only, delete is owner-only. server/panel/index.html:6124, server/users.go:288",
+        "The theme card lives on the Profile page so every role can pick skeet or crimson; the sidebar toggle remains. server/panel/index.html:1291",
+        "The build page and news warn that the APK currently needs Android 11+. server/panel/index.html:265"
       ],
       "tests": [
         "scripts/tests/test_panel_extract.py",
         "scripts/e2e/csp_smoke.mjs",
-        "scripts/tests/test_panel_show.py",
         "scripts/tests/test_panel_show.py"
       ],
       "verify": "bash scripts/check-panel.sh",
