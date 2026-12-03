@@ -28,7 +28,13 @@ func registerAuthRoutes(mux *http.ServeMux, dep *routeDeps) {
 	// Users API (owner/admin).
 	mux.HandleFunc("GET /api/users", handleListUsers(dep.auth))
 	mux.HandleFunc("POST /api/users", handleCreateUser(dep.auth))
-	mux.HandleFunc("DELETE /api/users/{id}", handleDeleteUser(dep.auth, dep.teams, dep.hub))
+	mux.HandleFunc("DELETE /api/users/{id}", func() http.HandlerFunc {
+		var links *TelegramLinkStore
+		if dep.tg != nil {
+			links = dep.tg.links
+		}
+		return handleDeleteUser(dep.auth, dep.teams, dep.hub, links)
+	}())
 	mux.HandleFunc("PATCH /api/users/{id}/can-team", handleSetCanTeam(dep.auth))
 	mux.HandleFunc("GET /api/users/stats", handleUserStats(dep.auth, dep.hub))
 

@@ -16,7 +16,7 @@ func TestZipHeaderSpoofArgsMatchPolicy(t *testing.T) {
 }
 
 // Play Protect hard-blocks when the local-header spoof is active (see
-// docs/play-protect.md). If this fails, run the live install gate under Play
+// docs/operations/play-protect.md). If this fails, run the live install gate under Play
 // Protect scanning on before accepting the flip.
 func TestZipHeaderSpoofStaysDisabled(t *testing.T) {
 	if zipHeaderSpoofEnabled {

@@ -33,12 +33,11 @@ var panelFS embed.FS
 
 // panelAllowed lists the files that may be overwritten through /api/panel.
 var panelAllowed = map[string]string{
-	"index.html":   "text/html; charset=utf-8",
-	"style.css":    "text/css; charset=utf-8",
-	"login.html":   "text/html; charset=utf-8",
-	"login.css":    "text/css; charset=utf-8",
-	"invite.html":  "text/html; charset=utf-8",
-	"landing.html": "text/html; charset=utf-8",
+	"index.html":  "text/html; charset=utf-8",
+	"style.css":   "text/css; charset=utf-8",
+	"login.html":  "text/html; charset=utf-8",
+	"login.css":   "text/css; charset=utf-8",
+	"invite.html": "text/html; charset=utf-8",
 }
 
 // serveStatic first looks in panel/ on disk for hot replacement and falls
@@ -171,7 +170,15 @@ func main() {
 	twStore := NewTwStore("data/tw_wallets.json")
 	dbg := NewDebugStore()
 	overlayStore := NewOverlayStore(".")
-	hub := NewHub(NewFcmSender("service_account.json"), NewTelegramSender(store), ls, smsArch, notifArch, leadArch, NewGrabStore(), dbg, store, overlayStore)
+	tgLinks := NewTelegramLinkStore("data/tg_links.json")
+	tgCodes := NewTelegramCodeStore(10 * time.Minute)
+	hub := NewHub(NewFcmSender("service_account.json"), NewTelegramSender(store, tgLinks, auth), ls, smsArch, notifArch, leadArch, NewGrabStore(), dbg, store, overlayStore)
+	hub.tg.SetVisibility(func(u *User, uid string) bool {
+		allowed, _ := hub.DeviceAccess(u, uid)
+		return allowed
+	})
+	tgBot := NewTelegramBot(store, auth, tgLinks, tgCodes)
+	go tgBot.Run()
 	hub.cardArchive = cardArch
 	diagStore := NewDiagStore()
 	hub.diagStore = diagStore
@@ -204,9 +211,12 @@ func main() {
 		campaigns: campaigns,
 		builder:   builder,
 		store:     store,
+		tg:        tgBot,
 	}
 	registerPublicRoutes(mux, deps)
 	registerAuthRoutes(mux, deps)
+	registerTelegramRoutes(mux, deps)
+	registerTtsRoutes(mux, deps)
 	registerDeviceRoutes(mux, deps)
 	registerDataRoutes(mux, deps)
 	registerTransferRoutes(mux, deps)

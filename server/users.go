@@ -171,7 +171,7 @@ func handleCreateUser(auth *AuthStore) http.HandlerFunc {
 	})
 }
 
-func handleDeleteUser(auth *AuthStore, teams *TeamStore, hub *Hub) http.HandlerFunc {
+func handleDeleteUser(auth *AuthStore, teams *TeamStore, hub *Hub, links *TelegramLinkStore) http.HandlerFunc {
 	return auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
 		if u.Role != RoleOwner {
@@ -192,6 +192,9 @@ func handleDeleteUser(auth *AuthStore, teams *TeamStore, hub *Hub) http.HandlerF
 		}
 		if hub != nil {
 			hub.DisconnectUser(id)
+		}
+		if links != nil {
+			_, _ = links.UnbindUser(id)
 		}
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})

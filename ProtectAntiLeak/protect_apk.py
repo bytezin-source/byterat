@@ -1562,7 +1562,7 @@ def spoof_zip_local_headers(src: Path, dst: Path) -> dict[str, object]:
     user dismisses the dialog, but the default funnel breaks. server/builder.go
     therefore passes --no-zip-header-spoof while zipHeaderSpoofEnabled is false.
     Re-enable only after a verifier-safe variant is validated; see
-    docs/play-protect.md for the bisect and the exact failure.
+    docs/operations/play-protect.md for the bisect and the exact failure.
 
     Local header layout (30 bytes + name + extra). Bit 3 is left as the
     central flag has it: apksigner rejects a descriptor-presence mismatch.

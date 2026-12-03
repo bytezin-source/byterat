@@ -1,4 +1,4 @@
-// Usability regression for the Compilação tab: validation before enqueue,
+// Usability regression for the Build tab: validation before enqueue,
 // focus, disabled/progress states and the success focus target.
 import { createRequire } from 'node:module';
 

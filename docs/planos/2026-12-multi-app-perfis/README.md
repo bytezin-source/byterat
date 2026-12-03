@@ -1,3 +1,9 @@
+---
+tags: [index]
+status: active
+updated: 2026-12-02
+---
+
 # Plano — apps por perfil, um por instalação (ideia guardada)
 
 Status: ideia aceita para fase futura; **não** entra na fase bancária atual.

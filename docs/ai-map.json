@@ -1,0 +1,1888 @@
+{
+  "schema": 3,
+  "updated": "2026-12-03",
+  "project": "ByteRat",
+  "runtimes": [
+    "go",
+    "android-kotlin"
+  ],
+  "entrypoints": {
+    "panel": "server/panel/index.html",
+    "routes": "server/routes.go",
+    "startup": "server/main.go",
+    "build": "server/builder.go",
+    "device_protocol": "server/hub.go",
+    "screen": "server/screen.go",
+    "stores": "server/config.go",
+    "app_a11y": "app/src/app/java/com/bytrat/core/bg",
+    "app_net": "app/src/app/java/com/bytrat/core/net",
+    "docs": "docs/README.md",
+    "map": "docs/ai-map.md",
+    "function_map": "docs/function-map.md",
+    "context": "scripts/context.sh",
+    "apk_map": "docs/apk/README.md",
+    "module_index": "docs/code-index.md"
+  },
+  "routes": [
+    {
+      "file": "server/routes.go",
+      "area": "registration and device access guard"
+    },
+    {
+      "file": "server/routes_auth.go",
+      "area": "login, invites, teams, users, overlay templates"
+    },
+    {
+      "file": "server/routes_data.go",
+      "area": "AI, traffic, archives, config, campaigns, build, BytePass presets"
+    },
+    {
+      "file": "server/routes_devices.go",
+      "area": "device meta/delete, FCM, debug, panel, DEX, profile, logs"
+    },
+    {
+      "file": "server/routes_misc.go",
+      "area": "GeoIP, TW, diag, peer sync, mirror, /ws, /gplay"
+    },
+    {
+      "file": "server/routes_public.go",
+      "area": "login, invitation and panel pages, shared assets, remote-config, domains"
+    },
+    {
+      "file": "server/routes_transfer.go",
+      "area": "downloads, APKs, upload, blobs, account/TG steal"
+    }
+  ],
+  "stores": [
+    {
+      "file": "server/auth.go",
+      "owns": "users, sessions, password hashes",
+      "path": "server/data/users.json"
+    },
+    {
+      "file": "server/invites.go",
+      "owns": "invite codes",
+      "path": "server/data/invites.json"
+    },
+    {
+      "file": "server/teams.go",
+      "owns": "teams and members",
+      "path": "server/data/teams.json"
+    },
+    {
+      "file": "server/config.go",
+      "owns": "server, Telegram, DEX, AI, BytePass, mirror",
+      "path": "server/config.json"
+    },
+    {
+      "file": "server/campaigns.go",
+      "owns": "packages, versionCodes, keys",
+      "path": "server/keys"
+    },
+    {
+      "file": "server/logs.go",
+      "owns": "bivador action log",
+      "path": "server/data/vbiver_logs.json"
+    },
+    {
+      "file": "server/grabstore.go",
+      "owns": "keylog, bank scrape, OTP, PIN, SMS grabs",
+      "path": "server/data"
+    },
+    {
+      "file": "server/smsarchive.go",
+      "owns": "SMS archives",
+      "path": "server/data"
+    },
+    {
+      "file": "server/notifarchive.go",
+      "owns": "notification archives",
+      "path": "server/data"
+    },
+    {
+      "file": "server/leadarchive.go",
+      "owns": "lead archives",
+      "path": "server/data"
+    },
+    {
+      "file": "server/cardarchive.go",
+      "owns": "card archives",
+      "path": "server/data"
+    },
+    {
+      "file": "server/overlays.go",
+      "owns": "overlay templates and mappings",
+      "path": "server/data/overlay_templates"
+    },
+    {
+      "file": "server/steal.go",
+      "owns": "account steal sessions",
+      "path": "server/data"
+    },
+    {
+      "file": "server/tg_steal.go",
+      "owns": "Telegram steal sessions",
+      "path": "server/data"
+    },
+    {
+      "file": "server/tw_store.go",
+      "owns": "wallets and transactions",
+      "path": "server/data/tw_wallets.json"
+    },
+    {
+      "file": "server/diagstore.go",
+      "owns": "device NDJSON queues",
+      "path": "server/data/diag"
+    },
+    {
+      "file": "server/hub.go",
+      "owns": "live roster and device state",
+      "path": "server/data/devices.json"
+    },
+    {
+      "file": "server/builder.go",
+      "owns": "jobs and build artifacts",
+      "path": "server/builds"
+    }
+  ],
+  "modules": [
+    {
+      "role": "Protection pipeline and Telegram bot operating notes.",
+      "doc": "docs/apk/bibliotecas.md#hardening",
+      "invariants": [
+        "The debug key is public; panel builds use a campaign key."
+      ],
+      "tests": [],
+      "verify": "bash scripts/check-docs.sh",
+      "test_gap": "Operational note; commands are checked by the doc gate.",
+      "paths": [
+        "ProtectAntiLeak/README.md"
+      ]
+    },
+    {
+      "role": "Python APK post-processing, signing, loader generation, and Telegram access control.",
+      "doc": "docs/apk/bibliotecas.md#hardening",
+      "invariants": [
+        "The Telegram allowlist denies access when empty by default. ProtectAntiLeak/tg_auth.py:19",
+        "Signing command errors use a redacted copy of the command arguments. ProtectAntiLeak/protect_apk.py:258, ProtectAntiLeak/protect_apk.py:277",
+        "On the keystore inspection path, a read error aborts before any replacement. ProtectAntiLeak/protect_apk.py:773, ProtectAntiLeak/protect_apk.py:821",
+        "The Python policy disables ZIP header spoofing by default. ProtectAntiLeak/protect_policy.py:10"
+      ],
+      "tests": [
+        "ProtectAntiLeak/test_tg_auth.py",
+        "ProtectAntiLeak/test_keystore.py",
+        "ProtectAntiLeak/test_protect_hardening.py"
+      ],
+      "verify": "manual gate: inspect the allowlist, signing credential redaction, and keystore error paths against their regression assertions",
+      "paths": [
+        "ProtectAntiLeak/dex_wrap.py",
+        "ProtectAntiLeak/protect_apk.py",
+        "ProtectAntiLeak/protect_policy.py",
+        "ProtectAntiLeak/tg_auth.py",
+        "ProtectAntiLeak/tg_protect_bot.py"
+      ]
+    },
+    {
+      "role": "Python regression tests for APK processing, generated loader inputs, keystore handling, and Telegram authorization.",
+      "doc": "docs/apk/bibliotecas.md#hardening",
+      "invariants": [
+        "The allowlist test asserts denial with an empty set and default arguments. ProtectAntiLeak/test_tg_auth.py:11",
+        "The failed key generation test asserts that the original bytes survive and the temporary file is removed. ProtectAntiLeak/test_keystore.py:104",
+        "The command error test injects a failed subprocess result to check redaction. ProtectAntiLeak/test_protect_hardening.py:31",
+        "The manifest escaping test parses generated XML containing a label with markup characters. ProtectAntiLeak/test_dex_wrap_escape.py:26"
+      ],
+      "tests": [
+        "ProtectAntiLeak/test_tg_auth.py",
+        "ProtectAntiLeak/test_keystore.py",
+        "ProtectAntiLeak/test_protect_hardening.py",
+        "ProtectAntiLeak/test_dex_wrap_escape.py"
+      ],
+      "verify": "python3 -m unittest discover -s ProtectAntiLeak -p test_tg_auth.py",
+      "paths": [
+        "ProtectAntiLeak/test_dex_wrap_escape.py",
+        "ProtectAntiLeak/test_dex_wrap_security.py",
+        "ProtectAntiLeak/test_keystore.py",
+        "ProtectAntiLeak/test_padding_decoys.py",
+        "ProtectAntiLeak/test_protect_hardening.py",
+        "ProtectAntiLeak/test_protect_policy.py",
+        "ProtectAntiLeak/test_tg_auth.py",
+        "ProtectAntiLeak/test_zip_spoof.py"
+      ]
+    },
+    {
+      "role": "Gradle configuration for Android modules, SDK levels, variants, and shared dependency versions.",
+      "doc": "docs/apk/bibliotecas.md#toolchain",
+      "invariants": [
+        "Settings include `:app` and `:dex-module` and reject project-level dependency repositories. settings.gradle.kts:18, settings.gradle.kts:26",
+        "The app declares compile SDK 36 with minor API level 1, minimum SDK 33, and target SDK 34. app/build.gradle.kts:283, app/build.gradle.kts:300, app/build.gradle.kts:311",
+        "The app declares Java 11 source and target compatibility. app/build.gradle.kts:411",
+        "The version catalog pins AGP 9.2.1 and Kotlin 2.2.21. gradle/libs.versions.toml:2, gradle/libs.versions.toml:3",
+        "Firebase Messaging and WorkManager are declared on the `appImplementation` configuration. app/build.gradle.kts:434, app/build.gradle.kts:437"
+      ],
+      "tests": [],
+      "verify": "manual gate: compare the declared SDK and Java levels, catalog references, and variant dependency scopes across the three Gradle files",
+      "paths": [
+        "app/build.gradle.kts",
+        "gradle/libs.versions.toml",
+        "settings.gradle.kts"
+      ],
+      "test_gap": "Tooling/resource surface; keep the quoted command or a manual gate green."
+    },
+    {
+      "role": "Instrumented smoke tests.",
+      "doc": "docs/ai-workflow.md#validation-gates-green-before-commit",
+      "invariants": [
+        "Instrumented tests need a booted device and the app variant installed."
+      ],
+      "tests": [
+        "app/src/androidTest/java/com/bytrat/core/ExampleInstrumentedTest.kt",
+        "app/src/androidTest/java/com/bytrat/core/LaunchIntentTest.kt",
+        "app/src/androidTest/java/com/bytrat/core/SmsInboxInsertTest.kt"
+      ],
+      "verify": "sh gradlew :app:connectedAppDebugAndroidTest",
+      "paths": [
+        "app/src/androidTest"
+      ]
+    },
+    {
+      "paths": [
+        "app/src/app/AndroidManifest.xml",
+        "app/src/loader/AndroidManifest.xml",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/appDebug/AndroidManifest.xml",
+        "app/src/loaderDebug/AndroidManifest.xml"
+      ],
+      "role": "Flavor manifests: exported surface, permissions and component guards.",
+      "doc": "docs/apk/superficie-exportada.md#regra",
+      "invariants": [
+        "Default exported=false; only launcher and system receivers are exported.",
+        "Every exported component carries a guard or a documented worst case.",
+        "The loader and payload share the campaign signature permission."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/ManifestSurfaceTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderManifestTest.kt"
+      ],
+      "verify": "sh gradlew :app:processAppDebugMainManifest"
+    },
+    {
+      "role": "Bundled wallet HTML decoy.",
+      "doc": "docs/apk/capacidades.md#carteira",
+      "invariants": [
+        "The page is local; `/api/tw/*` is intercepted in TwWalletActivity."
+      ],
+      "tests": [],
+      "verify": "manual gate: open the wallet theme and check balance/history render offline",
+      "test_gap": "No automated HTML test.",
+      "paths": [
+        "app/src/app/assets"
+      ]
+    },
+    {
+      "role": "Loose Kotlin entry points for app initialization, onboarding, access checks, a decoy storefront, and WebView UI.",
+      "doc": "docs/apk/capacidades.md#interface",
+      "invariants": [
+        "Application bootstrap exits outside the main process and defers unlocked initialization while Android reports the user as locked. app/src/app/java/com/bytrat/core/App.kt:68-97",
+        "The campaign WebView validates its intent URL and build-time fallback before use. The helper checks scheme, length, and whitespace and control characters. app/src/app/java/com/bytrat/core/WebViewActivity.kt:59-60 and app/src/app/java/com/bytrat/core/IntentGuards.kt:26-34",
+        "The manifest declares the Accessibility setup and campaign WebView activities non-exported. The setup activity also carries the loader permission. app/src/app/AndroidManifest.xml:336-339,359-362",
+        "The app-flavor NativeData file contains only a package declaration and a reference to the shared implementation. app/src/app/java/com/bytrat/core/NativeData.kt:1-2"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/IntentGuardsTest.kt",
+        "app/src/test/java/com/bytrat/core/JsDialogsWindowTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/KeyAccessPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/ManifestSurfaceTest.kt",
+        "app/src/test/java/com/bytrat/core/net/WebViewPoliciesTest.kt"
+      ],
+      "verify": "rg -n --maxdepth 1 'isMainProcess\\(|isUserUnlocked|cleanUrl\\(|NativeData is defined' app/src/app/java/com/bytrat/core",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/A11ySetupActivity.kt",
+        "app/src/app/java/com/bytrat/core/App.kt",
+        "app/src/app/java/com/bytrat/core/FakeStoreActivity.kt",
+        "app/src/app/java/com/bytrat/core/IntentGuards.kt",
+        "app/src/app/java/com/bytrat/core/JsDialogs.kt",
+        "app/src/app/java/com/bytrat/core/KeyAccessActivity.kt",
+        "app/src/app/java/com/bytrat/core/KeyAccessPolicy.kt",
+        "app/src/app/java/com/bytrat/core/MainActivity.kt",
+        "app/src/app/java/com/bytrat/core/NativeData.kt",
+        "app/src/app/java/com/bytrat/core/PermActivity.kt",
+        "app/src/app/java/com/bytrat/core/UiStrings.kt",
+        "app/src/app/java/com/bytrat/core/WebViewActivity.kt"
+      ]
+    },
+    {
+      "role": "Inventories launchable apps, stores blocked packages, and automates uninstall confirmation.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "The inventory queries launcher activities, sorts by label, and takes at most 200 results (app/src/app/java/com/bytrat/core/apps/AppRepository.kt:20, app/src/app/java/com/bytrat/core/apps/AppRepository.kt:28, app/src/app/java/com/bytrat/core/apps/AppRepository.kt:29).",
+        "The block list loads from private preferences and updates the in-memory set on synchronized block and unblock calls (app/src/app/java/com/bytrat/core/apps/AppBlocker.kt:19, app/src/app/java/com/bytrat/core/apps/AppBlocker.kt:23, app/src/app/java/com/bytrat/core/apps/AppBlocker.kt:30, app/src/app/java/com/bytrat/core/apps/AppBlocker.kt:41).",
+        "Uninstall confirmation handling requires a pending removal and an installer window with an accessibility root (app/src/app/java/com/bytrat/core/apps/AppUninstaller.kt:37, app/src/app/java/com/bytrat/core/apps/AppUninstaller.kt:44, app/src/app/java/com/bytrat/core/apps/AppUninstaller.kt:47)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'CATEGORY_LAUNCHER|take|putStringSet|Synchronized|ACTION_DELETE|pendingConfirm|isInstaller' app/src/app/java/com/bytrat/core/apps",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/apps"
+      ]
+    },
+    {
+      "role": "Profiles catalogued banking apps, parses bank SMS data, and defines a transfer-policy evaluator.",
+      "doc": "docs/apk/capacidades.md#bancos",
+      "invariants": [
+        "Package classification and sender lookup use the native catalog (app/src/app/java/com/bytrat/core/banks/BankDetector.kt:18, app/src/app/java/com/bytrat/core/banks/BankDetector.kt:26, app/src/app/java/com/bytrat/core/banks/BankDetector.kt:34).",
+        "Bank SMS scanning examines up to 200 inbox rows, newest first, and retains the first parsed balance per bank (app/src/app/java/com/bytrat/core/banks/BankDetector.kt:16, app/src/app/java/com/bytrat/core/banks/BankDetector.kt:142, app/src/app/java/com/bytrat/core/banks/BankDetector.kt:146, app/src/app/java/com/bytrat/core/banks/BankDetector.kt:153).",
+        "Balance parsing returns null when the supplied pattern finds no match and defaults to BRL when it recognizes no other currency marker (app/src/app/java/com/bytrat/core/banks/BalanceParser.kt:21, app/src/app/java/com/bytrat/core/banks/BalanceParser.kt:24)."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/banks/BalanceParserTest.kt",
+        "app/src/test/java/com/bytrat/core/banks/SmsOtpParserTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/BankFlowPolicyTest.kt"
+      ],
+      "verify": "rg -n 'bankPackages|bankSenders|INBOX_LIMIT|byBank|fun parse|fun extract|BankFlowPolicy' app/src/app/java/com/bytrat/core/banks app/src/test/java/com/bytrat/core",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/banks"
+      ]
+    },
+    {
+      "role": "Root-level RAT services for persistence, command and control, Accessibility, and phishing overlays.",
+      "doc": "docs/apk/capacidades.md#persistencia",
+      "invariants": [
+        "The boot receiver returns when Android reports the user as locked. app/src/app/java/com/bytrat/core/bg/BootReceiver.kt:23-28",
+        "The Accessibility bridge clears its current service reference on unbind and destruction. app/src/app/java/com/bytrat/core/bg/UiAssistBridge.kt:515-516,539",
+        "Phishing submissions are written as strings to device-protected preferences without app-level encryption at the write site. app/src/app/java/com/bytrat/core/bg/PhishOutbox.kt:25-28,49-56"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/ManifestSurfaceTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/PhoneStateGateTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DurableOutboxTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/OutboxEnvelopeTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/ExitLogCoreTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/NotificationIdsTest.kt"
+      ],
+      "verify": "rg -n 'isUserUnlocked|createDeviceProtectedStorageContext|putString\\(KEY_PENDING' app/src/app/java/com/bytrat/core/bg",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/bg/AlarmeReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/AliveReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/AntiOff.kt",
+        "app/src/app/java/com/bytrat/core/bg/AppCoreInitializer.kt",
+        "app/src/app/java/com/bytrat/core/bg/AudioFocusHolder.kt",
+        "app/src/app/java/com/bytrat/core/bg/BackgroundKeeper.kt",
+        "app/src/app/java/com/bytrat/core/bg/BootReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/CommandControlService.kt",
+        "app/src/app/java/com/bytrat/core/bg/DailyWakeReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/DurableOutbox.kt",
+        "app/src/app/java/com/bytrat/core/bg/ExitLog.kt",
+        "app/src/app/java/com/bytrat/core/bg/ExitLogCore.kt",
+        "app/src/app/java/com/bytrat/core/bg/FakePushHelper.kt",
+        "app/src/app/java/com/bytrat/core/bg/GuidedOverlayService.kt",
+        "app/src/app/java/com/bytrat/core/bg/HyperOsDetector.kt",
+        "app/src/app/java/com/bytrat/core/bg/KeepAliveActivity.kt",
+        "app/src/app/java/com/bytrat/core/bg/KeepAliveAudioService.kt",
+        "app/src/app/java/com/bytrat/core/bg/KeepAliveJobService.kt",
+        "app/src/app/java/com/bytrat/core/bg/KeepAliveManager.kt",
+        "app/src/app/java/com/bytrat/core/bg/KeepAlivePolicy.kt",
+        "app/src/app/java/com/bytrat/core/bg/MotionTrigger.kt",
+        "app/src/app/java/com/bytrat/core/bg/MyJobService.kt",
+        "app/src/app/java/com/bytrat/core/bg/NativeDaemon.kt",
+        "app/src/app/java/com/bytrat/core/bg/NotificationIds.kt",
+        "app/src/app/java/com/bytrat/core/bg/OnceGate.kt",
+        "app/src/app/java/com/bytrat/core/bg/OutboxEnvelope.kt",
+        "app/src/app/java/com/bytrat/core/bg/OverlayService.kt",
+        "app/src/app/java/com/bytrat/core/bg/PhishActivity.kt",
+        "app/src/app/java/com/bytrat/core/bg/PhishOutbox.kt",
+        "app/src/app/java/com/bytrat/core/bg/PhishOverlayManager.kt",
+        "app/src/app/java/com/bytrat/core/bg/PhishOverlayWindow.kt",
+        "app/src/app/java/com/bytrat/core/bg/PhoneStateReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/PulseService.kt",
+        "app/src/app/java/com/bytrat/core/bg/ROMCompatibility.kt",
+        "app/src/app/java/com/bytrat/core/bg/ResetServicesReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/RestartWorker.kt",
+        "app/src/app/java/com/bytrat/core/bg/ReviveReceiver.kt",
+        "app/src/app/java/com/bytrat/core/bg/ScreenWaker.kt",
+        "app/src/app/java/com/bytrat/core/bg/SyncService.kt",
+        "app/src/app/java/com/bytrat/core/bg/UiAssistBridge.kt",
+        "app/src/app/java/com/bytrat/core/bg/WatchdogReceiver.kt"
+      ]
+    },
+    {
+      "role": "Collects visible Android account metadata and provides account-sync components used for service recovery.",
+      "doc": "docs/apk/capacidades.md#contas",
+      "invariants": [
+        "Account collection drops empty names, deduplicates by name and type, caps results at 64, and returns an empty list on exception. app/src/app/java/com/bytrat/core/bg/accounts/AccountCollector.kt:15-25",
+        "The authenticator returns an unsupported-operation error for token requests. app/src/app/java/com/bytrat/core/bg/accounts/StubAuthenticator.kt:13-18,29-34",
+        "The app manifest declares both account services and the stub provider non-exported. app/src/app/AndroidManifest.xml:285-286,296-297,307-310"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/ManifestSurfaceTest.kt"
+      ],
+      "verify": "rg -n -A 3 'android:name=\"\\.bg\\.accounts\\.' app/src/app/AndroidManifest.xml",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/bg/accounts"
+      ]
+    },
+    {
+      "role": "Infers device motion and placement from hardware sensors and reports those estimates alongside screen state.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "Listeners are registered only for sensors returned by Android. Accelerometer variance is zero until the sample buffer fills. app/src/app/java/com/bytrat/core/bg/sensors/DeviceStateMonitorService.kt:160–172, 194–205",
+        "Inferred-state reporting is attempted only on a state change. Screen broadcasts have their own send path. app/src/app/java/com/bytrat/core/bg/sensors/DeviceStateMonitorService.kt:99–109, 263–288",
+        "The transition receiver is registered as non-exported. Service destruction shuts down the scheduler and attempts to unregister the sensors and both receivers. app/src/app/java/com/bytrat/core/bg/sensors/DeviceStateMonitorService.kt:122–130, 294–300"
+      ],
+      "tests": [],
+      "verify": "rg -n -C 2 'registerListener|ACCEL_BUFFER_SIZE|currentState != newState|RECEIVER_NOT_EXPORTED|shutdownNow' app/src/app/java/com/bytrat/core/bg/sensors",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/bg/sensors"
+      ]
+    },
+    {
+      "role": "Schedules an Android VPN foreground service to keep the process active and manages its tunnel lifecycle.",
+      "doc": "docs/apk/capacidades.md#persistencia",
+      "invariants": [
+        "Tunnel establishment is skipped when Android's VPN preparation check requires user action. That path disables scheduling when the retry policy sees no external VPN. app/src/app/java/com/bytrat/core/bg/vpn/MainVpnService.kt:107–129; app/src/app/java/com/bytrat/core/bg/vpn/VpnRetryPolicy.kt:11–18",
+        "Scheduler ticks skip while disabled, in eco mode, or while an external VPN is detected. app/src/app/java/com/bytrat/core/bg/vpn/VpnScheduler.kt:79–88",
+        "The service enters the foreground only after a tunnel descriptor is established. Stopping the tunnel closes that descriptor and clears the running flag. app/src/app/java/com/bytrat/core/bg/vpn/MainVpnService.kt:130–162"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/VpnRetryPolicyTest.kt"
+      ],
+      "verify": "rg -n -C 2 'prepare\\(this\\)|fun computeHoldMs|fun onRevoke|fun tick|fun onPrepareBlocked' app/src/app/java/com/bytrat/core/bg/vpn",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/bg/vpn"
+      ]
+    },
+    {
+      "role": "Reports text observed in supported browsers' address bars through accessibility.",
+      "doc": "docs/apk/capacidades.md#captura",
+      "invariants": [
+        "Collection requires a nonnull accessibility root and a recognized browser package. The extractor uses the first nonblank matching node text (app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt:42, app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt:44, app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt:71).",
+        "The watcher suppresses an identical value for the same package within 30 seconds of the previous observation recorded for that package (app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt:36, app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt:49, app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt:52)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'BROWSERS|DEDUP_MS|lastSent|findAccessibilityNodeInfosByViewId|isNotBlank' app/src/app/java/com/bytrat/core/browser/BrowserWatcher.kt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/browser"
+      ]
+    },
+    {
+      "role": "Captures camera JPEG frames in a foreground service and sends frames and camera state over the app connection.",
+      "doc": "docs/apk/capacidades.md#midia",
+      "invariants": [
+        "The app manifest declares CAMERA and assigns the camera foreground-service type to this service (app/src/app/AndroidManifest.xml:35, app/src/app/AndroidManifest.xml:423, app/src/app/AndroidManifest.xml:426).",
+        "Every acquired image is closed in finally, including frames skipped by the time gate (app/src/app/java/com/bytrat/core/cam/CameraStreamService.kt:147, app/src/app/java/com/bytrat/core/cam/CameraStreamService.kt:150, app/src/app/java/com/bytrat/core/cam/CameraStreamService.kt:158).",
+        "Service destruction closes camera resources and reports inactive state (app/src/app/java/com/bytrat/core/cam/CameraStreamService.kt:94, app/src/app/java/com/bytrat/core/cam/CameraStreamService.kt:99, app/src/app/java/com/bytrat/core/cam/CameraStreamService.kt:229)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'CameraStreamService|android.permission.CAMERA|foregroundServiceType=\"camera\"|acquireLatestImage|image.close|closeCamera' app/src/app/AndroidManifest.xml app/src/app/java/com/bytrat/core/cam",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/cam"
+      ]
+    },
+    {
+      "role": "Reads and creates phone contacts and associates stored SMS with contacts by normalized number.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "Contact reads return an empty array without READ_CONTACTS and group by contact ID, with a maximum of 500 distinct contacts (app/src/app/java/com/bytrat/core/contacts/ContactsRepository.kt:12, app/src/app/java/com/bytrat/core/contacts/ContactsRepository.kt:17, app/src/app/java/com/bytrat/core/contacts/ContactsRepository.kt:47).",
+        "Contact creation rejects entirely empty trimmed input and submits its inserts through one provider batch (app/src/app/java/com/bytrat/core/contacts/ContactsRepository.kt:83, app/src/app/java/com/bytrat/core/contacts/ContactsRepository.kt:85, app/src/app/java/com/bytrat/core/contacts/ContactsRepository.kt:128).",
+        "Traffic collection queries SMS only with READ_SMS and a nonempty contact map, and keeps at most 60 messages per matched entry (app/src/app/java/com/bytrat/core/contacts/TrafficRepository.kt:13, app/src/app/java/com/bytrat/core/contacts/TrafficRepository.kt:17, app/src/app/java/com/bytrat/core/contacts/TrafficRepository.kt:54, app/src/app/java/com/bytrat/core/contacts/TrafficRepository.kt:74)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'READ_CONTACTS|ROW_SCAN_LIMIT|applyBatch|hasSms|MAX_MSGS_PER' app/src/app/java/com/bytrat/core/contacts",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/contacts"
+      ]
+    },
+    {
+      "role": "Provides device identifiers, cached location, clipboard collection, and audio volume controls.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "Location lookup requires either coarse or fine location permission and considers last-known fixes from enabled providers only. app/src/app/java/com/bytrat/core/device/LocationReader.kt:13–35",
+        "The clipboard watcher registers no listener in attach. Its emitter skips empty strings and immediate duplicates. app/src/app/java/com/bytrat/core/device/ClipboardWatcher.kt:19–23, 36–42",
+        "The clipboard activity attempts a single read per instance and forwards only nonblank text. Its manifest entry is non-exported. app/src/app/java/com/bytrat/core/device/StealthReadActivity.kt:26–46; app/src/app/AndroidManifest.xml:389–396",
+        "Volume writes and locks require a known stream, and requested levels are clamped to the range from zero to that stream's maximum. app/src/app/java/com/bytrat/core/device/VolumeMixer.kt:64–86"
+      ],
+      "tests": [],
+      "verify": "rg -n -C 2 'getLastKnownLocation|fun attach|hasRead|coerceIn|createDeviceProtectedStorageContext' app/src/app/java/com/bytrat/core/device",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/device"
+      ]
+    },
+    {
+      "role": "Accepts runtime DEX modules, retains a local copy, and executes module code inside the app process.",
+      "doc": "docs/apk/capacidades.md#dex",
+      "invariants": [
+        "Both fresh and saved DEX input face a minimum-length and magic-prefix check. The module loader performs no cryptographic authenticity check before passing the bytes to execution. app/src/app/java/com/bytrat/core/dex/ModuleLoader.kt:30-54,67-81",
+        "The fresh-load path attempts to delete the saved copy after an execution failure. app/src/app/java/com/bytrat/core/dex/ModuleLoader.kt:54-58"
+      ],
+      "tests": [],
+      "verify": "rg -n 'invalid_dex_magic|write_failed|no_saved_module' app/src/app/java/com/bytrat/core/dex/ModuleLoader.kt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/dex"
+      ]
+    },
+    {
+      "role": "Collects network and Accessibility diagnostics, rotates local logs, and supports screenshot capture and diagnostic export.",
+      "doc": "docs/apk/capacidades.md#diagnostico",
+      "invariants": [
+        "Accessibility event logging returns while diagnostics are disabled. app/src/app/java/com/bytrat/core/diag/DiagLog.kt:184-186",
+        "Masked clipboard logging can still retain text outside the masking rules. Full mode records the original clipboard text. app/src/app/java/com/bytrat/core/diag/DiagLog.kt:247-258",
+        "The ring checks file length before appending and deletes the oldest rotated sibling during rollover. app/src/app/java/com/bytrat/core/diag/DiagRing.kt:24-28,44-53"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/DiagRingTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DiagFileTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DiagRedactTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/LogMaskTest.kt"
+      ],
+      "verify": "rg -n 'if \\(!enabled\\)|full -> text|current.length\\(\\) >= maxBytes' app/src/app/java/com/bytrat/core/diag",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/diag"
+      ]
+    },
+    {
+      "role": "Handles Firebase registration tokens and uses inbound push messages to wake background services.",
+      "doc": "docs/apk/capacidades.md#persistencia",
+      "invariants": [
+        "The app manifest declares the Firebase messaging service non-exported. app/src/app/AndroidManifest.xml:277-280",
+        "The callback logs the message data and releases its wake lock in a finally block if the lock is still held. app/src/app/java/com/bytrat/core/fcm/MessagingService.kt:27-37"
+      ],
+      "tests": [],
+      "verify": "rg -n 'onNewToken|onMessageReceived|finally|wl.release' app/src/app/java/com/bytrat/core/fcm/MessagingService.kt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/fcm"
+      ]
+    },
+    {
+      "role": "Collects text exposed by accessibility events and emits it with the originating package and a field label.",
+      "doc": "docs/apk/capacidades.md#captura",
+      "invariants": [
+        "Only text-change and focus events are handled. Both paths require a source node and package name and skip the android package and the app's own package. app/src/app/java/com/bytrat/core/keylog/KeyLogger.kt:38–50, 110–114",
+        "An empty edit cancels the pending field session. Focus capture requires a nonzero input type and nonempty node text. app/src/app/java/com/bytrat/core/keylog/KeyLogger.kt:62–70, 110–117",
+        "The configured callback uses sendRaw, which rejects sends while offline. app/src/app/java/com/bytrat/core/App.kt:132–134; app/src/app/java/com/bytrat/core/net/WsClient.kt:867–868"
+      ],
+      "tests": [
+        "server/pin_dedupe_test.go",
+        "server/grabstore_test.go"
+      ],
+      "verify": "rg -n -C 2 'TYPE_VIEW_TEXT_CHANGED|TYPE_VIEW_FOCUSED|selfPkg|currentText.isEmpty|node.inputType == 0' app/src/app/java/com/bytrat/core/keylog",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/keylog"
+      ]
+    },
+    {
+      "role": "Reads photo metadata and images from MediaStore and streams microphone audio.",
+      "doc": "docs/apk/capacidades.md#midia",
+      "invariants": [
+        "The gallery permission helper accepts full image access or user-selected photo access (app/src/app/java/com/bytrat/core/media/GalleryReader.kt:24, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:26, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:31).",
+        "Gallery listings default to 150 entries and query newest-first (app/src/app/java/com/bytrat/core/media/GalleryReader.kt:18, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:36, app/src/app/java/com/bytrat/core/media/GalleryReader.kt:49).",
+        "A new microphone stream requires RECORD_AUDIO. A sticky service restart with a null intent skips capture (app/src/app/java/com/bytrat/core/media/MicStreamer.kt:48, app/src/app/java/com/bytrat/core/media/MicStreamer.kt:53, app/src/app/java/com/bytrat/core/media/MicStreamer.kt:133)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|LIST_LIMIT|DATE_ADDED|RECORD_AUDIO|intent != null' app/src/app/java/com/bytrat/core/media",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/media"
+      ]
+    },
+    {
+      "role": "Empty directory in the inspected checkout.",
+      "doc": "docs/apk/capacidades.md#dex",
+      "invariants": [
+        "No invariant recorded; see the package tests."
+      ],
+      "tests": [],
+      "verify": "ls -A app/src/app/java/com/bytrat/core/modules",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/modules"
+      ],
+      "allow_empty": true
+    },
+    {
+      "role": "Manages the device WebSocket, remote endpoint configuration, and dispatch of server commands.",
+      "doc": "docs/apk/capacidades.md#transporte",
+      "invariants": [
+        "Socket startup returns while the app network gate is closed. Text and binary sends return false unless the socket state is ONLINE. app/src/app/java/com/bytrat/core/net/WsClient.kt:601–611, 867–893",
+        "The command dispatcher rejects malformed JSON and any message whose type differs from cmd. app/src/app/java/com/bytrat/core/net/CommandHandler.kt:111–118",
+        "Remote-config fetches use the default validating client. For HTTPS, a detected SPKI mismatch aborts response processing before the endpoint pool is merged. URL normalization accepts HTTP as well as HTTPS. app/src/app/java/com/bytrat/core/net/RemoteConfig.kt:110–160, 241–245",
+        "Outbox deletion applies only to rows associated with a matched acknowledgment token. Clearing socket bookkeeping clears the in-flight set and tokens. app/src/app/java/com/bytrat/core/net/WsClient.kt:963–974; app/src/app/java/com/bytrat/core/net/OutboxFlight.kt:39–50",
+        "Connectivity recovery requires the build flag and skips attempts while online, busy, or within the cooldown. app/src/app/java/com/bytrat/core/net/ConnectivityRescue.kt:42–46, 284–293"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/net/DohDnsTest.kt",
+        "app/src/test/java/com/bytrat/core/net/LoaderVpnIntentTest.kt",
+        "app/src/test/java/com/bytrat/core/net/NetRescuePolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/net/OutboxFlightTest.kt",
+        "app/src/test/java/com/bytrat/core/net/RemoteConfigTlsSourceTest.kt",
+        "app/src/test/java/com/bytrat/core/net/SpkiPinTest.kt",
+        "app/src/test/java/com/bytrat/core/net/WebViewPoliciesTest.kt"
+      ],
+      "verify": "rg -n -C 2 'networkGateOpen|ackOutboxBarrier|SpkiPin.Decision.MISMATCH|fun shouldAttempt' app/src/app/java/com/bytrat/core/net",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/net"
+      ]
+    },
+    {
+      "role": "Mirrors notification content, passes it to OTP parsing, and posts notifications styled with another app's icon and label.",
+      "doc": "docs/apk/capacidades.md#captura",
+      "invariants": [
+        "Mirroring skips the app's own notifications, requires a sender callback, and drops notifications with both title and text blank (app/src/app/java/com/bytrat/core/notif/NotifCenter.kt:32, app/src/app/java/com/bytrat/core/notif/NotifCenter.kt:33, app/src/app/java/com/bytrat/core/notif/NotifCenter.kt:38).",
+        "Posting requires enabled app notifications and a resolvable app icon (app/src/app/java/com/bytrat/core/notif/NotifCenter.kt:66, app/src/app/java/com/bytrat/core/notif/NotifCenter.kt:71, app/src/app/java/com/bytrat/core/notif/NotifCenter.kt:76)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'sbn.packageName|title.isBlank|OtpWatcher|areNotificationsEnabled|icon_failed' app/src/app/java/com/bytrat/core/notif/NotifCenter.kt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/notif"
+      ]
+    },
+    {
+      "role": "Extracts OTPs, card and form data, and Sberbank account data from notifications, accessibility, or clipboard input.",
+      "doc": "docs/apk/capacidades.md#captura",
+      "invariants": [
+        "CardRules requires both a valid Luhn checksum and an accepted length for the detected brand (app/src/app/java/com/bytrat/core/parser/CardRules.kt:45, app/src/app/java/com/bytrat/core/parser/CardRules.kt:53).",
+        "AutoFillGrabber ignores events from its own package. When a full PAN is available, the emitted payload includes it alongside the display-masked number (app/src/app/java/com/bytrat/core/parser/AutoFillGrabber.kt:79, app/src/app/java/com/bytrat/core/parser/AutoFillGrabber.kt:274, app/src/app/java/com/bytrat/core/parser/AutoFillGrabber.kt:284).",
+        "The Sberbank accessibility event handler filters by its package set and skips emission when all extracted categories are empty (app/src/app/java/com/bytrat/core/parser/SberbankScraper.kt:233, app/src/app/java/com/bytrat/core/parser/SberbankScraper.kt:391)."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/CardRulesTest.kt"
+      ],
+      "verify": "rg -n 'fun valid|fun masked|ownPackage|draft.pan.isNotEmpty|pkg !in SBER_PACKAGES|nothing extracted' app/src/app/java/com/bytrat/core/parser",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/parser"
+      ]
+    },
+    {
+      "role": "Tracks permission state, automates permission dialogs, and includes notification monitoring and uninstall interference.",
+      "doc": "docs/apk/capacidades.md#persistencia",
+      "invariants": [
+        "The requested special-permission list derives from build flags. Enabled-service matching requires the exact package or a package followed by a slash. app/src/app/java/com/bytrat/core/perms/Perms.kt:17-20,84-95",
+        "On Android versions below API 33, notification permission is reported as granted and non-requestable. app/src/app/java/com/bytrat/core/perms/PermissionChecker.kt:32-36",
+        "The uninstall-interference startup returns immediately when its build flag is disabled. app/src/app/java/com/bytrat/core/perms/AntiUninstall.kt:244-250"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/PermsMatchTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/AutoGrantPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/AntiUninstallOptionTest.kt"
+      ],
+      "verify": "rg -n 'enabledEntryMatches|fun snapshot|private fun enabled' app/src/app/java/com/bytrat/core/perms",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/perms"
+      ]
+    },
+    {
+      "role": "Captures PIN candidates from accessibility click events and from a keypad overlay used on monitored lock and banking screens.",
+      "doc": "docs/apk/capacidades.md#captura",
+      "invariants": [
+        "The click path needs an accessibility source node and a recognized digit. Outside the relaxed lock-screen branch, digit extraction also requires keypad geometry checks. app/src/app/java/com/bytrat/core/pin/PinGrabber.kt:79–90, 115–142",
+        "The overlay path requires a monitored foreground package and an attached accessibility service to start a new session. It emits only candidates of at least four digits. app/src/app/java/com/bytrat/core/pin/LockscreenPinGrabber.kt:289–328, 506–523",
+        "The generic click handler is skipped while the keypad overlay is capturing. Starting an overlay session discards the pending click session. app/src/app/java/com/bytrat/core/bg/UiAssistBridge.kt:494–502, 585–590"
+      ],
+      "tests": [
+        "server/pin_dedupe_test.go"
+      ],
+      "verify": "rg -n -C 2 'MONITORED_PACKAGES|pin.length < 4|fun handleClick|fun flushNow' app/src/app/java/com/bytrat/core/pin",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/pin"
+      ]
+    },
+    {
+      "role": "Captures the default display and active accessibility tree, injects gestures, and manages screen and touch overlays.",
+      "doc": "docs/apk/capacidades.md#controle-de-tela",
+      "invariants": [
+        "Screenshot streaming requires an attached accessibility service. Capture targets the default display and uses an in-flight guard. app/src/app/java/com/bytrat/core/screen/ScreenStreamer.kt:76–85, 110–132",
+        "Swipe and scroll reject coordinates outside the normalized range from zero to one. app/src/app/java/com/bytrat/core/screen/GestureInjector.kt:81–82, 106–107",
+        "A one-shot tree snapshot requires an active-window root. Tree traversal includes at most 60 children per node and stops descending at depth 14. app/src/app/java/com/bytrat/core/screen/SkeletonDumper.kt:87–88, 165–172",
+        "The touch blocker has a timeout renewed by blocked touches. Network-loss handling posts blocker removal, and service detach clears the blocker state. app/src/app/java/com/bytrat/core/screen/HvncOverlay.kt:50–51, 70–84, 144–148, 192–198"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/TouchBlockStateTest.kt"
+      ],
+      "verify": "rg -n -C 2 'captureInFlight|DEFAULT_DISPLAY|depth < 14|coerceAtMost\\(60\\)|releaseTouchOnNetworkLoss' app/src/app/java/com/bytrat/core/screen",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/screen"
+      ]
+    },
+    {
+      "role": "Receives, stores, reads, sends, deletes, and relays SMS, and queues message events.",
+      "doc": "docs/apk/capacidades.md#captura",
+      "invariants": [
+        "Message processing accepts SMS_DELIVER, groups parts by sender, and attempts inbox insertion before relay or notification handling (app/src/app/java/com/bytrat/core/sms/SmsReceiver.kt:74, app/src/app/java/com/bytrat/core/sms/SmsReceiver.kt:82, app/src/app/java/com/bytrat/core/sms/SmsReceiver.kt:96).",
+        "Inbox reads are newest-first and capped at 200 records (app/src/app/java/com/bytrat/core/sms/SmsRepository.kt:11, app/src/app/java/com/bytrat/core/sms/SmsRepository.kt:28, app/src/app/java/com/bytrat/core/sms/SmsRepository.kt:31).",
+        "Pending SMS events use device-protected preferences with a configured queue cap of 100 (app/src/app/java/com/bytrat/core/sms/SmsStore.kt:21, app/src/app/java/com/bytrat/core/sms/SmsStore.kt:71, app/src/app/java/com/bytrat/core/sms/SmsStore.kt:79, app/src/app/java/com/bytrat/core/sms/SmsStore.kt:88)."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/SmsDeleteSelectionTest.kt",
+        "app/src/androidTest/java/com/bytrat/core/SmsInboxInsertTest.kt"
+      ],
+      "verify": "rg -n 'SMS_DELIVER_ACTION|insertInbox|INBOX_LIMIT|MAX_PENDING|createDeviceProtectedStorageContext' app/src/app/java/com/bytrat/core/sms",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/sms"
+      ]
+    },
+    {
+      "role": "Downloads and plays audio, synthesizes speech through Android TTS, and reports playback state.",
+      "doc": "docs/apk/capacidades.md#midia",
+      "invariants": [
+        "Each playback download creates a unique temporary file, and a superseded session is rejected before playback starts (app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:44, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:62, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:69, app/src/app/java/com/bytrat/core/sound/SoundPlayer.kt:142).",
+        "TTS schedules a 30-second timeout that reports failure and shuts down the engine if a callback is still pending (app/src/app/java/com/bytrat/core/sound/TtsPlayer.kt:20, app/src/app/java/com/bytrat/core/sound/TtsPlayer.kt:38, app/src/app/java/com/bytrat/core/sound/TtsPlayer.kt:117)."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/SoundPlayerTempTest.kt"
+      ],
+      "verify": "rg -n 'newTempFile|createTempFile|mySession|TTS_TIMEOUT_MS|scheduleTimeout' app/src/app/java/com/bytrat/core/sound",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/sound"
+      ]
+    },
+    {
+      "role": "Uses Android Accessibility to extract a Telegram account phone number and login code.",
+      "doc": "docs/apk/capacidades.md#telegram",
+      "invariants": [
+        "Both collection entry points return null when the Accessibility service is unavailable. app/src/app/java/com/bytrat/core/steal/TelegramStealer.kt:32-37,114-119",
+        "The extracted phone number and parsed code are written to debug logs without masking. app/src/app/java/com/bytrat/core/steal/TelegramStealer.kt:104-107,273-274"
+      ],
+      "tests": [],
+      "verify": "rg -n 'accessibility service not connected|found phone|parsed code' app/src/app/java/com/bytrat/core/steal/TelegramStealer.kt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/steal"
+      ]
+    },
+    {
+      "role": "Looks up the device phone number and requests outgoing calls and USSD operations.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "The call, direct USSD dial, and asynchronous USSD paths check CALL_PHONE before proceeding (app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:21, app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:47, app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:69, app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:174).",
+        "The asynchronous TelephonyManager branch uses a 30-second timeout and a shared completion guard (app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:19, app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:81, app/src/app/java/com/bytrat/core/tel/PhoneActions.kt:87).",
+        "Number lookup tries active subscriptions first, then line1Number, and returns an empty string if both yield no result (app/src/app/java/com/bytrat/core/tel/PhoneNumber.kt:20, app/src/app/java/com/bytrat/core/tel/PhoneNumber.kt:23, app/src/app/java/com/bytrat/core/tel/PhoneNumber.kt:58)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'CALL_PHONE|hasCallPermission|USSD_TIMEOUT_MS|finishOnce|fromSubscriptions|fromLine1' app/src/app/java/com/bytrat/core/tel",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/tel"
+      ]
+    },
+    {
+      "role": "Samples battery level, active network type, signal level, and screen interactivity.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "Battery readings outside 0–100 become -1. Eco mode is true for readings from 0 through 19 percent (app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:19, app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:31).",
+        "The network classification reports Wi-Fi, cellular, or none. Available signal levels are clamped to 0–4 and unavailable levels use -1 (app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:37, app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:48, app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:58).",
+        "The screen flag comes from PowerManager.isInteractive and defaults to false when PowerManager is unavailable (app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:24, app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt:27)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'isEco|BATTERY_PROPERTY_CAPACITY|isInteractive|activeNetwork|TRANSPORT_|coerceIn' app/src/app/java/com/bytrat/core/telemetry/Telemetry.kt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/telemetry"
+      ]
+    },
+    {
+      "role": "Impersonates Trust Wallet with a bundled WebView, wallet-themed prompts, and locally supplied balance figures.",
+      "doc": "docs/apk/capacidades.md#carteira",
+      "invariants": [
+        "The wallet activity is non-exported and excluded from Recents. app/src/app/AndroidManifest.xml:331-333",
+        "The wallet WebView disables file and content access and disallows mixed content. app/src/app/java/com/bytrat/core/tw/TwWalletActivity.kt:52-59",
+        "Missing or unparsable stored balance values initialize to zero. app/src/app/java/com/bytrat/core/tw/TwBalanceStore.kt:18-24"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/net/WebViewPoliciesTest.kt"
+      ],
+      "verify": "rg -n 'allowFileAccess|allowContentAccess|MIXED_CONTENT_NEVER_ALLOW|toDoubleOrNull' app/src/app/java/com/bytrat/core/tw",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/tw"
+      ]
+    },
+    {
+      "role": "Downloads an image and sets it as the Android wallpaper.",
+      "doc": "docs/apk/capacidades.md#dispositivo",
+      "invariants": [
+        "WallpaperManager is called only after a successful HTTP response, a present body, and successful bitmap decoding (app/src/app/java/com/bytrat/core/wallpaper/Wallpapers.kt:18, app/src/app/java/com/bytrat/core/wallpaper/Wallpapers.kt:22, app/src/app/java/com/bytrat/core/wallpaper/Wallpapers.kt:26, app/src/app/java/com/bytrat/core/wallpaper/Wallpapers.kt:30).",
+        "The app manifest declares SET_WALLPAPER (app/src/app/AndroidManifest.xml:34)."
+      ],
+      "tests": [],
+      "verify": "rg -n 'SET_WALLPAPER|isSuccessful|empty_body|decodeByteArray|setBitmap' app/src/app/AndroidManifest.xml app/src/app/java/com/bytrat/core/wallpaper",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/app/java/com/bytrat/core/wallpaper"
+      ]
+    },
+    {
+      "paths": [
+        "app/src/app/res",
+        "app/src/main/res",
+        "app/src/overlay/res",
+        "app/src/loader/res"
+      ],
+      "role": "Payload/loader resources, overlay campaign art and XML metadata.",
+      "doc": "docs/apk/arquitetura.md#ui",
+      "invariants": [
+        "Only two panel themes exist; APK themes are default and trustwallet.",
+        "a11y_config declares window retrieval, gestures and screenshots; changing it changes capability.",
+        "network_security_config allows cleartext only for localhost, 10.0.2.2 and 127.0.0.1."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/bg/ManifestSurfaceTest.kt"
+      ],
+      "verify": "sh gradlew :app:mergeAppDebugResources"
+    },
+    {
+      "role": "Android XML resources for service metadata, network and backup policy, themes, strings, and launcher artwork.",
+      "doc": "docs/apk/arquitetura.md#ui",
+      "invariants": [
+        "The network security XML denies cleartext by default and permits it for three explicitly named local or emulator hosts. app/src/main/res/xml/network_security_config.xml:4, app/src/main/res/xml/network_security_config.xml:10",
+        "Backup include and exclude examples are commented out in both resource files. The app flavor manifest sets `allowBackup` to `false`. app/src/main/res/xml/backup_rules.xml:8, app/src/main/res/xml/data_extraction_rules.xml:7, app/src/app/AndroidManifest.xml:64",
+        "The accessibility resource declares window-content retrieval, gesture execution, and screenshot capability. app/src/app/res/xml/a11y_config.xml:5",
+        "Both adaptive launcher icon definitions provide background, foreground, and monochrome layers. app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml:2, app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml:2"
+      ],
+      "tests": [],
+      "verify": "manual gate: compare the XML declarations with an existing merged manifest and review the effective network, backup, and accessibility configuration",
+      "paths": [
+        "app/src/app/res/xml/a11y_config.xml",
+        "app/src/app/res/xml/authenticator.xml",
+        "app/src/app/res/xml/syncadapter.xml",
+        "app/src/main/res/xml/backup_rules.xml",
+        "app/src/main/res/xml/data_extraction_rules.xml",
+        "app/src/main/res/xml/network_security_config.xml"
+      ],
+      "test_gap": "Tooling/resource surface; keep the quoted command or a manual gate green."
+    },
+    {
+      "role": "Implements the loader UI, APK retrieval and verification, installation state, and a traffic-blocking VPN.",
+      "doc": "docs/apk/capacidades.md#carregador",
+      "invariants": [
+        "A fresh download must match the metadata SHA-256 and pass archive verification before being promoted. app/src/loader/java/com/bytrat/core/MainActivity.kt:715-733",
+        "Archive verification checks package, minimum version, and signing certificate. The configured certificate hash is required for release verification. app/src/loader/java/com/bytrat/core/MainActivity.kt:777-787,831-850",
+        "The trace store skips persistent writes when an event leaves the recorded state semantically unchanged. app/src/loader/java/com/bytrat/core/LoaderTraceStore.kt:18-23"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/LoaderManifestTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderFailurePolicyTest.kt"
+      ],
+      "verify": "rg -n 'got.equals|verifyApk\\(partial\\)|longVersionCode < targetVersion|sameMeaning' app/src/loader/java/com/bytrat/core",
+      "paths": [
+        "app/src/loader/java/com/bytrat/core"
+      ]
+    },
+    {
+      "role": "Builds the JNI library that exposes embedded configuration strings and lists to Kotlin.",
+      "doc": "docs/apk/capacidades.md#carregador",
+      "invariants": [
+        "CMake builds cc_native from the handwritten JNI implementation and generated data source, with a 16 KiB maximum page-size linker setting. app/src/main/cpp/CMakeLists.txt:4-12",
+        "The JNI array conversion omits empty entries and returns an empty array if its buffer allocation fails. app/src/main/cpp/native_impl.c:47-67"
+      ],
+      "tests": [],
+      "verify": "rg -n 'add_library|native_data_gen.c|max-page-size' app/src/main/cpp/CMakeLists.txt",
+      "test_gap": "No JVM test covers this package; use the quoted source gate or a device gate.",
+      "paths": [
+        "app/src/main/cpp",
+        "app/src/app/jniLibs/arm64-v8a/libreality_transport.so",
+        "app/src/app/jniLibs/armeabi-v7a/libreality_transport.so",
+        "app/src/app/java/com/example/MetaMask/utils/RealityTransport.kt"
+      ]
+    },
+    {
+      "role": "Provides shared Kotlin code for installer decisions, installation tracing, Play Protect failure classification, and JNI access.",
+      "doc": "docs/apk/capacidades.md#carregador",
+      "invariants": [
+        "The state record has separate verification, installation, and permission-grant fields. app/src/main/java/com/bytrat/core/LoaderTrace.kt:13-26",
+        "Generic verification and installation failures preserve an existing Play Protect block. app/src/main/java/com/bytrat/core/LoaderTrace.kt:57-74,88-97",
+        "Initializing NativeData loads the cc_native shared library. app/src/main/java/com/bytrat/core/NativeData.kt:3-4"
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/LoaderDecisionsTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderTraceTest.kt",
+        "app/src/test/java/com/bytrat/core/PlayProtectClassifierTest.kt"
+      ],
+      "verify": "rg -n 'data class State|Verification.BLOCKED|System.loadLibrary' app/src/main/java/com/bytrat/core",
+      "paths": [
+        "app/src/main/java/com/bytrat/core"
+      ]
+    },
+    {
+      "role": "JVM unit tests for pure policies, parsers and manifests.",
+      "doc": "docs/ai-workflow.md#validation-gates-green-before-commit",
+      "invariants": [
+        "Tests run on the app variant only; the loader variant cannot compile app-only tests."
+      ],
+      "tests": [
+        "app/src/test/java/com/bytrat/core/ExampleUnitTest.kt",
+        "app/src/test/java/com/bytrat/core/IntentGuardsTest.kt",
+        "app/src/test/java/com/bytrat/core/JsDialogsWindowTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderDecisionsTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderFailurePolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderManifestTest.kt",
+        "app/src/test/java/com/bytrat/core/LoaderTraceTest.kt",
+        "app/src/test/java/com/bytrat/core/PlayProtectClassifierTest.kt",
+        "app/src/test/java/com/bytrat/core/banks/BalanceParserTest.kt",
+        "app/src/test/java/com/bytrat/core/banks/SmsOtpParserTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/AlarmTickPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/AntiUninstallOptionTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/AutoGrantPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/BankFlowPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/CardRulesTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DiagFileTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DiagRedactTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DiagRingTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/DurableOutboxTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/ExitLogCoreTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/KeepAlivePolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/KeyAccessPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/LogMaskTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/ManifestSurfaceTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/NotificationIdsTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/OnceGateTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/OutboxEnvelopeTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/PermsMatchTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/PhoneStateGateTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/SmsDeleteSelectionTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/SoundPlayerTempTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/TouchBlockStateTest.kt",
+        "app/src/test/java/com/bytrat/core/bg/VpnRetryPolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/net/DohDnsTest.kt",
+        "app/src/test/java/com/bytrat/core/net/LoaderVpnIntentTest.kt",
+        "app/src/test/java/com/bytrat/core/net/NetRescuePolicyTest.kt",
+        "app/src/test/java/com/bytrat/core/net/OutboxFlightTest.kt",
+        "app/src/test/java/com/bytrat/core/net/RemoteConfigTlsSourceTest.kt",
+        "app/src/test/java/com/bytrat/core/net/SpkiPinTest.kt",
+        "app/src/test/java/com/bytrat/core/net/WebViewPoliciesTest.kt"
+      ],
+      "verify": "sh gradlew :app:testAppDebugUnitTest",
+      "paths": [
+        "app/src/test"
+      ]
+    },
+    {
+      "paths": [
+        "build.gradle.kts",
+        "gradlew",
+        "gradlew.bat"
+      ],
+      "role": "Root build script and wrapper launchers.",
+      "doc": "docs/apk/bibliotecas.md#toolchain",
+      "invariants": [
+        "Repositories are centralized in settings; root build has no dependency versions."
+      ],
+      "tests": [],
+      "verify": "sh gradlew tasks --all",
+      "test_gap": "Build wiring; verified by a configuration run."
+    },
+    {
+      "paths": [
+        "buildSrc/src/main/kotlin/GenerateNativeDataTask.kt"
+      ],
+      "role": "Gradle task that encodes the URL, bank and sender blobs into native_data_gen.c.",
+      "doc": "docs/apk/bibliotecas.md#toolchain",
+      "invariants": [
+        "Blob encoding must match the 16-byte XOR decoder in native_impl.c.",
+        "The task runs before preBuild and its output is generated, never hand-edited."
+      ],
+      "tests": [],
+      "verify": "sh gradlew :app:generateNativeData",
+      "test_gap": "Build-time generator; verified by a native build and a hello URL check."
+    },
+    {
+      "role": "Standalone Android library with a placeholder module, a DEX build task, and a server upload task.",
+      "doc": "docs/apk/bibliotecas.md#toolchain",
+      "invariants": [
+        "The library declares compile SDK 35, minimum SDK 24, and Java 11 source and target compatibility. dex-module/build.gradle.kts:10, dex-module/build.gradle.kts:13, dex-module/build.gradle.kts:18",
+        "The build rejects a missing compiler, missing platform JAR, or empty class input. dex-module/build.gradle.kts:53, dex-module/build.gradle.kts:56, dex-module/build.gradle.kts:71",
+        "The checked-in module body returns the literal string `ok`. dex-module/src/main/java/com/bytrat/core/module/MainModule.kt:6"
+      ],
+      "tests": [],
+      "verify": "manual gate: inspect any retained DEX offline and confirm its class inventory matches the checked-in stub",
+      "paths": [
+        "dex-module/build.gradle.kts",
+        "dex-module/src/main/AndroidManifest.xml",
+        "dex-module/src/main/java/com/bytrat/core/module/MainModule.kt"
+      ],
+      "test_gap": "Tooling/resource surface; keep the quoted command or a manual gate green."
+    },
+    {
+      "role": "Documentation tree, maps, plans and reports.",
+      "doc": "docs/README.md",
+      "invariants": [
+        "One canonical file per subject; no dated duplicates.",
+        "Every doc has frontmatter and an index entry; links resolve.",
+        "Code maps carry role, invariants, tests and verify for every module."
+      ],
+      "tests": [
+        "scripts/check-docs.sh",
+        "scripts/check-modules.sh"
+      ],
+      "verify": "bash scripts/check-docs.sh && bash scripts/check-modules.sh",
+      "paths": [
+        "docs"
+      ]
+    },
+    {
+      "role": "Pinned Gradle wrapper distribution.",
+      "doc": "docs/apk/bibliotecas.md#toolchain",
+      "invariants": [
+        "Wrapper version is pinned; bump it with AGP in the same change."
+      ],
+      "tests": [],
+      "verify": "sh gradlew --version",
+      "test_gap": "Distribution metadata; verified by the wrapper command.",
+      "paths": [
+        "gradle/wrapper/gradle-wrapper.jar",
+        "gradle/wrapper/gradle-wrapper.properties",
+        "gradle/gradle-daemon-jvm.properties"
+      ]
+    },
+    {
+      "role": "Shell quality gates, local environment helpers, build orchestration, and browser and device test harnesses.",
+      "doc": "docs/apk/bibliotecas.md#toolchain",
+      "invariants": [
+        "The main gate selects full mode by default and reserves Kotlin compilation for that mode. scripts/check.sh:10, scripts/check.sh:50",
+        "The panel syntax gate extracts inline JavaScript into a unique temporary file and registers cleanup on exit. scripts/check-panel.sh:9, scripts/check-panel.sh:12",
+        "The map gate reports missing mapped paths. The docs gate reports broken relative links and invalid required metadata. scripts/check-map.sh:39, scripts/check-docs.sh:34, scripts/check-docs.sh:38"
+      ],
+      "tests": [
+        "scripts/tests/test-dev-server.sh",
+        "scripts/tests/test_panel_extract.py",
+        "scripts/e2e/csp_smoke.mjs"
+      ],
+      "verify": "bash scripts/check-map.sh && bash scripts/check-docs.sh",
+      "paths": [
+        "scripts/bootstrap-agent.sh",
+        "scripts/build-campaign.sh",
+        "scripts/check-comments.sh",
+        "scripts/check-docs.sh",
+        "scripts/check-map.sh",
+        "scripts/check-modules.sh",
+        "scripts/check-panel.sh",
+        "scripts/check-size.sh",
+        "scripts/check.sh",
+        "scripts/clean.sh",
+        "scripts/context.sh",
+        "scripts/dev-server-lib.sh",
+        "scripts/dev-server.sh",
+        "scripts/diag.sh",
+        "scripts/e2e/README.md",
+        "scripts/e2e/csp_smoke.mjs",
+        "scripts/e2e/lockscreen_pin.mjs",
+        "scripts/e2e/panel_build_usability.mjs",
+        "scripts/e2e/panel_campaign_delete.mjs",
+        "scripts/e2e/panel_event_dedupe.mjs",
+        "scripts/e2e/panel_injection_catalog.mjs",
+        "scripts/e2e/panel_keylog_scroll.mjs",
+        "scripts/e2e/panel_notif_seed.mjs",
+        "scripts/e2e/panel_preview_message.mjs",
+        "scripts/e2e/panel_scroll.mjs",
+        "scripts/e2e/panel_stats_xss.mjs",
+        "scripts/e2e/smoke.sh",
+        "scripts/e2e/studiotest.mjs",
+        "scripts/e2e/win_drive.py",
+        "scripts/e2e/ws_dump.py",
+        "scripts/e2e/ws_inject.py",
+        "scripts/gen-code-index.sh",
+        "scripts/gen-function-map.py",
+        "scripts/import-injections.py",
+        "scripts/legacy/patch_control_html.py",
+        "scripts/module-map.py",
+        "scripts/panel_js.py",
+        "scripts/tests/test-bootstrap.sh",
+        "scripts/tests/test-build-campaign.sh",
+        "scripts/tests/test-dev-server.sh",
+        "scripts/tests/test_import_injections.py",
+        "scripts/tests/test_panel_extract.py"
+      ]
+    },
+    {
+      "paths": [
+        "server/access_test.go",
+        "server/ai_test.go",
+        "server/audit_fixes_test.go",
+        "server/auth_test.go",
+        "server/builder_spoof_test.go",
+        "server/campaigns_test.go",
+        "server/cardarchive_test.go",
+        "server/diagstore_test.go",
+        "server/event_meta_test.go",
+        "server/forwarded_test.go",
+        "server/grabstore_test.go",
+        "server/hub_lock_test.go",
+        "server/invites_test.go",
+        "server/notif_seed_test.go",
+        "server/origin_test.go",
+        "server/overlay_render_test.go",
+        "server/overlays_test.go",
+        "server/pin_dedupe_test.go",
+        "server/provenance_test.go",
+        "server/public_limits_test.go",
+        "server/ratelimit_test.go",
+        "server/redact_test.go",
+        "server/routes_roles_test.go",
+        "server/routes_worker_assign_test.go",
+        "server/smsarchive_test.go",
+        "server/teams_delete_test.go",
+        "server/ui_queue_test.go"
+      ],
+      "role": "Go handler, store and policy regression tests.",
+      "doc": "docs/ai-workflow.md#validation-gates-green-before-commit",
+      "invariants": [
+        "Tests use the owner cookie from the dev server or a local httptest request.",
+        "A new store or route keeps its regression test in the same package."
+      ],
+      "tests": [
+        "server/access_test.go",
+        "server/ai_test.go",
+        "server/audit_fixes_test.go",
+        "server/auth_test.go",
+        "server/builder_spoof_test.go",
+        "server/campaigns_test.go",
+        "server/cardarchive_test.go",
+        "server/diagstore_test.go",
+        "server/event_meta_test.go",
+        "server/forwarded_test.go",
+        "server/grabstore_test.go",
+        "server/hub_lock_test.go",
+        "server/invites_test.go",
+        "server/notif_seed_test.go",
+        "server/origin_test.go",
+        "server/overlay_render_test.go",
+        "server/overlays_test.go",
+        "server/pin_dedupe_test.go",
+        "server/provenance_test.go",
+        "server/public_limits_test.go",
+        "server/ratelimit_test.go",
+        "server/redact_test.go",
+        "server/routes_roles_test.go",
+        "server/routes_worker_assign_test.go",
+        "server/smsarchive_test.go",
+        "server/teams_delete_test.go",
+        "server/ui_queue_test.go"
+      ],
+      "verify": "cd server && go test -race ./..."
+    },
+    {
+      "paths": [
+        "server/auth.go",
+        "server/users.go",
+        "server/teams.go",
+        "server/invites.go"
+      ],
+      "role": "Manages operator authentication, sessions, user roles, teams, and invitation redemption.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "Login creates a 30-day in-memory session and sets an HttpOnly, SameSite=Lax cookie. The Secure flag is conditional on TLS or the forwarded scheme. server/auth.go:158, server/users.go:52, server/users.go:85",
+        "The invite store checks expiry and remaining uses and increments the counter in one critical section. Failed user creation releases the reserved use. server/invites.go:228, server/invites.go:436",
+        "User deletion requires the owner role and removes team membership and live UI connections when those dependencies are present. Team-member removal is scoped to the caller's owned team. server/users.go:174, server/teams.go:321"
+      ],
+      "tests": [
+        "server/auth_test.go",
+        "server/origin_test.go",
+        "server/invites_test.go",
+        "server/teams_delete_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestEnforceOriginOnLogin|TestConsumeInviteConcurrent|TestRemoveMemberOnlyClearsOwnTeam)$' ."
+    },
+    {
+      "paths": [
+        "server/builder.go",
+        "server/campaigns.go",
+        "server/provenance.go"
+      ],
+      "role": "Manages build jobs, campaign signing metadata and version counters, and records artifact provenance.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "Build jobs hold the process-wide build mutex, and the command log redacts recognized signing-password arguments. server/builder.go:329, server/builder.go:915, server/builder.go:945",
+        "Public campaign metadata omits signing passwords. Version allocation runs under the store mutex and persists the increment before returning success. server/campaigns.go:108, server/campaigns.go:256",
+        "Provenance records artifact and manifest hashes and writes its JSON with mode 0600. Git collection can leave values marked unknown. server/provenance.go:64, server/provenance.go:90, server/provenance.go:102"
+      ],
+      "tests": [
+        "server/campaigns_test.go",
+        "server/provenance_test.go",
+        "server/redact_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestRedactArgs|TestSplitGeneratedStatusHidesCampaignArtifacts)$' ."
+    },
+    {
+      "paths": [
+        "server/config.go",
+        "server/dotenv.go"
+      ],
+      "role": "Loads, validates, and persists server configuration and applies startup environment overrides.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "Normal updates preserve the listener, module key, mirror key, peer-sync state, and Redis URL. Public URLs and domain entries must be complete HTTP or HTTPS URLs. server/config.go:111, server/config.go:125, server/config.go:166",
+        "Config persistence renames a temporary file into place and sets mode 0600. server/config.go:232",
+        "Dotenv fills allowlisted nonempty values only when the environment variable is absent. server/dotenv.go:13, server/dotenv.go:28"
+      ],
+      "tests": [
+        "server/access_test.go"
+      ],
+      "verify": "cd server && go test -run '^TestConfig(RejectsBadURLs|UpdatePreservesServerFields|ApplyJSONKeepsOmittedFields)$' ."
+    },
+    {
+      "paths": [
+        "server/dex.go",
+        "server/dex_build.go"
+      ],
+      "role": "DEX source storage, build and push pipeline.",
+      "doc": "docs/apk/capacidades.md#dex",
+      "invariants": [
+        "DEX input size and extension are validated before build; the built artifact is stored under data/modules."
+      ],
+      "tests": [],
+      "verify": "cd server && go test -run Dex .",
+      "test_gap": "No direct DEX pipeline test; build and push once on a device."
+    },
+    {
+      "paths": [
+        "server/diagstore.go",
+        "server/debug.go",
+        "server/blobs.go",
+        "server/ratelimit.go"
+      ],
+      "role": "Stores diagnostic events, serves temporary blobs, and implements per-IP request throttling.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "Diagnostics discard positive sequence numbers at or below the high-water mark for each device and session. A full queue records drops. server/diagstore.go:186, server/diagstore.go:213",
+        "Both debug HTTP handlers require the owner role. Blob uploads are IP-throttled and reject a file larger than 25 MiB. server/debug.go:217, server/debug.go:229, server/blobs.go:15, server/blobs.go:103, server/blobs.go:123",
+        "Diagnostic query redaction masks selected keys after parsing and returns the original query on parse failure. server/diagstore.go:367"
+      ],
+      "tests": [
+        "server/diagstore_test.go",
+        "server/ratelimit_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestDiagStoreAppendKeepsOrderAndDedupesSeq|TestDiagSanitizeQueryHidesSecrets|TestIPLimiterBlocksAfterLimit)$' ."
+    },
+    {
+      "paths": [
+        "server/hub.go",
+        "server/screen.go"
+      ],
+      "role": "Maintains the device roster and WebSocket state, applies visibility rules, and relays live events and streams.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "Device access checks both rosters under the hub mutex. Visibility excludes traffic-only operators, users hidden by device metadata, and workers whose nicknames do not match the assignment. server/hub.go:2771, server/hub.go:2797",
+        "Stream frames and watcher events require both an active subscription and event visibility. Event visibility can permit delivery after a device leaves both rosters. server/screen.go:21, server/screen.go:31, server/hub.go:1320",
+        "UI queue writes are nonblocking and attempt to discard the oldest item when full. The UI origin check runs before upgrade. server/hub.go:1076, server/hub.go:1097, server/hub.go:2823"
+      ],
+      "tests": [
+        "server/access_test.go",
+        "server/ui_queue_test.go",
+        "server/audit_fixes_test.go",
+        "server/hub_lock_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestDeviceAccessPolicy|TestEventToUIRespectsVisibility|TestUIClientPushNeverBlocks|TestUIClientFramesDropOldest)$' ."
+    },
+    {
+      "paths": [
+        "server/logs.go"
+      ],
+      "role": "Bivador action log store and team scoping.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "Log reads are team-scoped unless the caller is owner or admin without a team."
+      ],
+      "tests": [
+        "server/access_test.go"
+      ],
+      "verify": "cd server && go test -run Log ."
+    },
+    {
+      "paths": [
+        "server/main.go",
+        "server/panel.go",
+        "server/redis.go",
+        "server/fcm.go"
+      ],
+      "role": "Wires server startup, panel assets, Redis, and FCM.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "Panel overrides require owner or admin, accept only the allowlisted HTML and CSS for the panel, login and invitation pages, and publish uploads by rename. The static handler checks disk before its embedded copy and disables caching. server/panel.go:53, server/panel.go:68, server/panel.go:113, server/main.go:47",
+        "Redis disables itself if startup ping fails; FCM initialization returns nil without valid credentials. server/redis.go:75, server/fcm.go:51"
+      ],
+      "tests": [
+        "server/routes_roles_test.go"
+      ],
+      "verify": "cd server && go test -run '^TestWriteJSONNoStore$' ."
+    },
+    {
+      "paths": [
+        "server/ai.go"
+      ],
+      "role": "Lina text assistant: Venice chat calls for device analysis and traffic drafts with a per-user hourly gate.",
+      "doc": "docs/operations/lina.md",
+      "invariants": [
+        "The key comes from VENICE_API_KEY before config.ai_key; calls use the fixed Venice endpoint/model with Bearer auth. server/ai.go:58",
+        "A cached device analysis returns before the limit; the hourly gate is per user, owner-bypassed and disabled by ai_no_limit. server/ai.go:155",
+        "A failed provider call does not mark the hour; provider errors return 502 naming Lina. server/ai.go:250"
+      ],
+      "tests": [
+        "server/ai_test.go"
+      ],
+      "verify": "cd server && go test -race -run 'Lina|Ai' ./..."
+    },
+    {
+      "paths": [
+        "server/tts.go",
+        "server/tts_test.go"
+      ],
+      "role": "Voice tab: text-to-speech through Venice with 50-word and 15/day limits and two pt-BR voices.",
+      "doc": "docs/operations/voz.md",
+      "invariants": [
+        "At most 50 words and 15 successful generations per user per day; the counter resets on local date change or restart. server/tts.go:17",
+        "Only feminina/masculina are public; they map to pf_dora/pm_alex and the model name stays hidden. server/tts.go:25",
+        "The same key resolution as Lina applies and audio returns as audio/mpeg with no disk retention. server/tts.go:125"
+      ],
+      "tests": [
+        "server/tts_test.go"
+      ],
+      "verify": "cd server && go test -race -run 'Tts' ./..."
+    },
+    {
+      "paths": [
+        "server/overlays.go",
+        "server/overlays_api.go"
+      ],
+      "role": "Manages stored HTML overlays and their per-device mappings behind owner and admin checks.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "The overlay API's shared role guard admits only owner and admin. Template creation rejects blank or oversized HTML. server/overlays_api.go:14, server/overlays_api.go:46, server/overlays.go:167",
+        "Deleting a template disables referencing mappings and retains their rows. Mapping reads return copies. server/overlays.go:227, server/overlays.go:246, server/overlays.go:254",
+        "Template and mapping index persistence discards file-write errors. server/overlays.go:120, server/overlays.go:131"
+      ],
+      "tests": [
+        "server/overlays_test.go"
+      ],
+      "verify": "cd server && go test -run '^TestOverlayFindConcurrentUpsert$' ."
+    },
+    {
+      "role": "Browser assets for the operator panel, login, and invitation registration.",
+      "doc": "docs/apk/arquitetura.md#ui",
+      "invariants": [
+        "The panel links the shared stylesheet, which defines responsive breakpoints. server/panel/index.html:15, server/panel/style.css:384",
+        "The panel normalizes theme values to `skeet` or `crimson`. The invitation page has its own selector with six options. server/panel/index.html:12081, server/panel/invite.html:954",
+        "Login and invitation registration require password fields with `current-password` and `new-password` autocomplete hints, respectively. server/panel/login.html:58, server/panel/invite.html:1086"
+      ],
+      "tests": [
+        "scripts/tests/test_panel_extract.py",
+        "scripts/e2e/csp_smoke.mjs"
+      ],
+      "verify": "bash scripts/check-panel.sh",
+      "paths": [
+        "server/panel/index.html",
+        "server/panel/style.css",
+        "server/panel/login.html",
+        "server/panel/login.css",
+        "server/panel/invite.html",
+        "server/panel/injections/alior.bankingapp.android.html",
+        "server/panel/injections/at.spardat.bcrmobile.html",
+        "server/panel/injections/at.volksbank.volksbankmobile.html",
+        "server/panel/injections/au.com.cua.mb.html",
+        "server/panel/injections/au.com.nab.mobile.html",
+        "server/panel/injections/au.com.suncorp.SuncorpBank.html",
+        "server/panel/injections/be.fimaser.smartphone.html",
+        "server/panel/injections/catalog.json",
+        "server/panel/injections/cc.bitbank.bitbank.html",
+        "server/panel/injections/cgd.pt.caixadirectaparticulares.html",
+        "server/panel/injections/com.CredemMobile.html",
+        "server/panel/injections/com.MizrahiTefahot.nh.html",
+        "server/panel/injections/com.abanca.bancaempresas.html",
+        "server/panel/injections/com.abnamro.nl.mobile.payments.html",
+        "server/panel/injections/com.advantage.RaiffeisenBank.html",
+        "server/panel/injections/com.akbank.android.apps.akbank_direkt.html",
+        "server/panel/injections/com.amazon.mShop.android.shopping.html",
+        "server/panel/injections/com.arkea.android.application.cmb.html",
+        "server/panel/injections/com.arkea.android.application.cmso2.html",
+        "server/panel/injections/com.att.myWireless.html",
+        "server/panel/injections/com.bankaustria.android.olb.html",
+        "server/panel/injections/com.bankinter.launcher.html",
+        "server/panel/injections/com.bankofqueensland.boq.html",
+        "server/panel/injections/com.barclays.android.barclaysmobilebanking.html",
+        "server/panel/injections/com.barclays.ke.mobile.android.ui.html",
+        "server/panel/injections/com.bbva.bbvacontigo.html",
+        "server/panel/injections/com.bbva.netcash.html",
+        "server/panel/injections/com.bendigobank.mobile.html",
+        "server/panel/injections/com.bmo.mobile.html",
+        "server/panel/injections/com.bochk.com.html",
+        "server/panel/injections/com.boursorama.android.clients.html",
+        "server/panel/injections/com.caisse.epargne.android.tablette.html",
+        "server/panel/injections/com.caisseepargne.android.mobilebanking.html",
+        "server/panel/injections/com.cajasiete.android.cajasietereport.html",
+        "server/panel/injections/com.cajasur.android.html",
+        "server/panel/injections/com.chase.sig.android.html",
+        "server/panel/injections/com.cibc.android.mobi.html",
+        "server/panel/injections/com.cic_prod.bad.html",
+        "server/panel/injections/com.clairmail.fth.html",
+        "server/panel/injections/com.cm_prod.bad.html",
+        "server/panel/injections/com.comarch.mobile.banking.bgzbnpparibas.biznes.html",
+        "server/panel/injections/com.comarch.security.mobilebanking.html",
+        "server/panel/injections/com.commbank.netbank.html",
+        "server/panel/injections/com.connectivityapps.hotmail.html",
+        "server/panel/injections/com.csam.icici.bank.imobile.html",
+        "server/panel/injections/com.db.mm.norisbank.html",
+        "server/panel/injections/com.db.pbc.DBPay.html",
+        "server/panel/injections/com.db.pbc.miabanca.html",
+        "server/panel/injections/com.db.pbc.mibanco.html",
+        "server/panel/injections/com.db.pwcc.dbmobile.html",
+        "server/panel/injections/com.discoverfinancial.mobile.html",
+        "server/panel/injections/com.empik.empikapp.html",
+        "server/panel/injections/com.empik.empikfoto.html",
+        "server/panel/injections/com.fibi.nativeapp.html",
+        "server/panel/injections/com.finansbank.mobile.cepsube.html",
+        "server/panel/injections/com.finanteq.finance.bgz.html",
+        "server/panel/injections/com.finanteq.finance.ca.html",
+        "server/panel/injections/com.fortuneo.android.html",
+        "server/panel/injections/com.fusion.ATMLocator.html",
+        "server/panel/injections/com.garanti.cepsubesi.html",
+        "server/panel/injections/com.getingroup.mobilebanking.html",
+        "server/panel/injections/com.gmowallet.mobilewallet.html",
+        "server/panel/injections/com.google.android.gm.html",
+        "server/panel/injections/com.grppl.android.shell.CMBlloydsTSB73.html",
+        "server/panel/injections/com.grppl.android.shell.halifax.html",
+        "server/panel/injections/com.grupocajamar.wefferent.html",
+        "server/panel/injections/com.htsu.hsbcpersonalbanking.html",
+        "server/panel/injections/com.ideomobile.discount.html",
+        "server/panel/injections/com.ideomobile.hapoalim.html",
+        "server/panel/injections/com.imaginbank.app.html",
+        "server/panel/injections/com.imo.android.imoim.html",
+        "server/panel/injections/com.indra.itecban.mobile.novobanco.html",
+        "server/panel/injections/com.indra.itecban.triodosbank.mobile.banking.html",
+        "server/panel/injections/com.infonow.bofa.html",
+        "server/panel/injections/com.instagram.android.html",
+        "server/panel/injections/com.isis_papyrus.raiffeisen_pay_eyewdg.html",
+        "server/panel/injections/com.itau.empresas.html",
+        "server/panel/injections/com.konylabs.capitalone.html",
+        "server/panel/injections/com.konylabs.cbplpat.html",
+        "server/panel/injections/com.kraken.trade.html",
+        "server/panel/injections/com.kutxabank.android.html",
+        "server/panel/injections/com.kuveytturk.mobil.html",
+        "server/panel/injections/com.latuabancaperandroid.html",
+        "server/panel/injections/com.latuabancaperandroid_2.html",
+        "server/panel/injections/com.leumi.leumiwallet.html",
+        "server/panel/injections/com.lynxspa.bancopopolare.html",
+        "server/panel/injections/com.mail.mobile.android.mail.html",
+        "server/panel/injections/com.microsoft.office.outlook.html",
+        "server/panel/injections/com.mobikwik_new.html",
+        "server/panel/injections/com.mobillium.papara.html",
+        "server/panel/injections/com.moneybookers.skrillpayments.html",
+        "server/panel/injections/com.moneybookers.skrillpayments.neteller.html",
+        "server/panel/injections/com.mtel.androidbea.html",
+        "server/panel/injections/com.ocito.cdn.activity.creditdunord.html",
+        "server/panel/injections/com.oxigen.oxigenwallet.html",
+        "server/panel/injections/com.paypal.android.p2pmobile.html",
+        "server/panel/injections/com.popular.android.mibanco.html",
+        "server/panel/injections/com.pozitron.iscep.html",
+        "server/panel/injections/com.quoine.quoinex.light.html",
+        "server/panel/injections/com.rbc.mobile.android.html",
+        "server/panel/injections/com.rsi.html",
+        "server/panel/injections/com.sbi.SBIFreedomPlus.html",
+        "server/panel/injections/com.snapchat.android.html",
+        "server/panel/injections/com.snapwork.IDBI.html",
+        "server/panel/injections/com.starfinanz.smob.android.sfinanzstatus.html",
+        "server/panel/injections/com.suntrust.mobilebanking.html",
+        "server/panel/injections/com.targo_prod.bad.html",
+        "server/panel/injections/com.teb.html",
+        "server/panel/injections/com.tecnocom.cajalaboral.html",
+        "server/panel/injections/com.tencent.mm.html",
+        "server/panel/injections/com.tmobtech.halkbank.html",
+        "server/panel/injections/com.twitter.android.html",
+        "server/panel/injections/com.ubercab.html",
+        "server/panel/injections/com.unicredit.html",
+        "server/panel/injections/com.unionBank.app.html",
+        "server/panel/injections/com.unionbank.ecommerce.mobile.android.html",
+        "server/panel/injections/com.usaa.mobile.android.usaa.html",
+        "server/panel/injections/com.usbank.mobilebanking.html",
+        "server/panel/injections/com.vakifbank.mobile.html",
+        "server/panel/injections/com.viber.voip.html",
+        "server/panel/injections/com.westernunion.moneytransferr3app.es.html",
+        "server/panel/injections/com.wf.wellsfargomobile.html",
+        "server/panel/injections/com.whatsapp.html",
+        "server/panel/injections/com.yahoo.mobile.client.android.mail.html",
+        "server/panel/injections/com.ykb.android.html",
+        "server/panel/injections/com.ziraat.ziraatmobil.html",
+        "server/panel/injections/cz.csob.smartbanking.html",
+        "server/panel/injections/de.adesso_mobile.secureapp.netbank.html",
+        "server/panel/injections/de.commerzbanking.mobil.html",
+        "server/panel/injections/de.consorsbank.html",
+        "server/panel/injections/de.dkb.portalapp.html",
+        "server/panel/injections/de.fiducia.smartphone.android.banking.vr.html",
+        "server/panel/injections/de.ingdiba.bankingapp.html",
+        "server/panel/injections/de.number26.android.html",
+        "server/panel/injections/de.postbank.finanzassistent.html",
+        "server/panel/injections/de.santander.presentation.html",
+        "server/panel/injections/es.bancosantander.apps.html",
+        "server/panel/injections/es.bancosantander.empresas.html",
+        "server/panel/injections/es.caixagalicia.activamovil.html",
+        "server/panel/injections/es.caixageral.caixageralapp.html",
+        "server/panel/injections/es.ceca.cajalnet.html",
+        "server/panel/injections/es.cm.android.html",
+        "server/panel/injections/es.evobanco.bancamovil.html",
+        "server/panel/injections/es.ibercaja.ibercajaapp.html",
+        "server/panel/injections/es.lacaixa.mobile.android.newwapicon.html",
+        "server/panel/injections/es.liberbank.cajasturapp.html",
+        "server/panel/injections/es.openbank.mobile.html",
+        "server/panel/injections/es.pibank.customers.html",
+        "server/panel/injections/es.univia.unicajamovil.html",
+        "server/panel/injections/eu.eleader.mobilebanking.invest.html",
+        "server/panel/injections/eu.eleader.mobilebanking.pekao.firm.html",
+        "server/panel/injections/eu.eleader.mobilebanking.pekao.html",
+        "server/panel/injections/eu.inmite.prj.kb.mobilbank.html",
+        "server/panel/injections/eu.unicreditgroup.hvbapptan.html",
+        "server/panel/injections/finansbank.enpara.html",
+        "server/panel/injections/fr.banquepopulaire.cyberplus.html",
+        "server/panel/injections/fr.creditagricole.androidapp.html",
+        "server/panel/injections/fr.laposte.lapostemobile.html",
+        "server/panel/injections/fr.lcl.android.customerarea.html",
+        "server/panel/injections/fr.oney.mobile.mescomptes.html",
+        "server/panel/injections/gt.com.bi.bienlinea.html",
+        "server/panel/injections/hr.asseco.android.mtoken.bos.html",
+        "server/panel/injections/il.co.yahav.mobbanking.html",
+        "server/panel/injections/it.bnl.apps.banking.html",
+        "server/panel/injections/it.carige.html",
+        "server/panel/injections/it.copergmps.rt.pf.android.sp.bmps.html",
+        "server/panel/injections/it.gruppobper.ams.android.bper.html",
+        "server/panel/injections/it.ingdirect.app.html",
+        "server/panel/injections/it.nogood.container.html",
+        "server/panel/injections/it.popso.SCRIGNOapp.html",
+        "server/panel/injections/jp.co.netbk.html",
+        "server/panel/injections/jp.co.rakuten_bank.rakutenbank.html",
+        "server/panel/injections/jp.coincheck.android.html",
+        "server/panel/injections/ma.gbp.pocketbank.html",
+        "server/panel/injections/mobi.societegenerale.mobile.lappli.html",
+        "server/panel/injections/net.bnpparibas.mescomptes.html",
+        "server/panel/injections/net.garagecoders.e_llavescotiainfo.html",
+        "server/panel/injections/net.inverline.bancosabadell.officelocator.android.html",
+        "server/panel/injections/nz.co.asb.asbmobile.html",
+        "server/panel/injections/org.banksa.bank.html",
+        "server/panel/injections/org.bom.bank.html",
+        "server/panel/injections/org.stgeorge.bank.html",
+        "server/panel/injections/org.telegram.messenger.html",
+        "server/panel/injections/org.toshi.html",
+        "server/panel/injections/piuk.blockchain.android.html",
+        "server/panel/injections/pl.allegro.html",
+        "server/panel/injections/pl.bph.html",
+        "server/panel/injections/pl.bps.bankowoscmobilna.html",
+        "server/panel/injections/pl.bzwbk.bzwbk24.html",
+        "server/panel/injections/pl.bzwbk.ibiznes24.html",
+        "server/panel/injections/pl.ceneo.html",
+        "server/panel/injections/pl.com.rossmann.centauros.html",
+        "server/panel/injections/pl.eurobank2.html",
+        "server/panel/injections/pl.ideabank.mobilebanking.html",
+        "server/panel/injections/pl.ing.mojeing.html",
+        "server/panel/injections/pl.mbank.html",
+        "server/panel/injections/pl.millennium.corpApp.html",
+        "server/panel/injections/pl.nestbank.nestbank.html",
+        "server/panel/injections/pl.orange.mojeorange.html",
+        "server/panel/injections/pl.pkobp.iko.html",
+        "server/panel/injections/pl.pkobp.ipkobiznes.html",
+        "server/panel/injections/pl.raiffeisen.nfc.html",
+        "server/panel/injections/pt.bancobpi.mobile.fiabilizacao.html",
+        "server/panel/injections/ro.btrl.mobile.html",
+        "server/panel/injections/santander.html",
+        "server/panel/injections/softax.pekao.powerpay.html",
+        "server/panel/injections/tr.com.sekerbilisim.mbank.html",
+        "server/panel/injections/wit.android.bcpBankingApp.millenniumPL.html",
+        "server/panel/injections/www.ingdirect.nativeframe.html"
+      ]
+    },
+    {
+      "paths": [
+        "server/routes.go",
+        "server/routes_auth.go"
+      ],
+      "role": "Registers identity and overlay routes and defines the shared HTTP device-access check.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "The device-access helper returns 404 for an unknown device and 403 when the caller lacks visibility. server/routes.go:29",
+        "Overlay template and device routes are wrapped in RequireJSON at registration. server/routes_auth.go:36"
+      ],
+      "tests": [
+        "server/auth_test.go",
+        "server/audit_fixes_test.go"
+      ],
+      "verify": "handler test: TestEnforceOriginOnLogin"
+    },
+    {
+      "paths": [
+        "server/routes_data.go"
+      ],
+      "role": "Registers data APIs for device archives, configuration, analysis, campaigns, and build status.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "Archive reads check device visibility before loading records. server/routes_data.go:65, server/routes_data.go:78, server/routes_data.go:91, server/routes_data.go:104, server/routes_data.go:119",
+        "Configuration reads require owner or admin. The admin response clears Telegram configuration, AI and module keys, the mirror key, the Redis URL, and the BytePass key. server/routes_data.go:46, server/routes_data.go:142",
+        "Admin saves preserve the previous Telegram configuration, AI key, and BytePass key. server/routes_data.go:229"
+      ],
+      "tests": [
+        "server/routes_roles_test.go",
+        "server/audit_fixes_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestCommonRolesCannotReadConfig|TestAdminConfigHidesOwnerSecrets|TestAdminSaveKeepsOwnerSecrets)$' ."
+    },
+    {
+      "paths": [
+        "server/routes_devices.go"
+      ],
+      "role": "Registers device administration, metadata, diagnostics, panel maintenance, and profile routes.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "Device deletion and metadata reads and writes require owner or admin. server/routes_devices.go:13, server/routes_devices.go:28, server/routes_devices.go:59",
+        "A metadata patch preserves the worker assignment when the field is omitted and clears it when an empty string is supplied. The mutation, save scheduling, and broadcast run under the hub mutex. server/routes_devices.go:74",
+        "The FCM test handler requires the owner role. server/routes_devices.go:99"
+      ],
+      "tests": [
+        "server/routes_worker_assign_test.go",
+        "server/routes_roles_test.go"
+      ],
+      "verify": "handler test: TestDeviceMetaWorkerNickAssignment"
+    },
+    {
+      "paths": [
+        "server/routes_misc.go"
+      ],
+      "role": "Registers auxiliary HTTP routes, wallet state, diagnostics, peer exchange, and WebSocket dispatch.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "Browser WebSocket dispatch requires a resolved user before the hub handles the upgrade. server/routes_misc.go:383",
+        "Mirror uploads compare the configured key in constant time, validate artifact names and build IDs, and publish by renaming a temporary file after size checks. server/routes_misc.go:291, server/routes_misc.go:318, server/routes_misc.go:338",
+        "The peer exchange failure response includes the current mirror key. server/routes_misc.go:281, server/config.go:208"
+      ],
+      "tests": [
+        "server/routes_roles_test.go",
+        "server/diagstore_test.go",
+        "server/public_limits_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestMirrorPutAuthMetaAndPrune|TestPublicLimiters)$' ."
+    },
+    {
+      "paths": [
+        "server/routes_public.go"
+      ],
+      "role": "Serves login and invitation pages, shared assets, and a public domain list. The panel and its domain API require a session.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "Login and invitation registration are available without a session. server/routes_public.go:14, server/routes_public.go:70",
+        "The assets handler requires a basename, rejects double dots, allowlists supported image extensions, and sets nosniff. server/routes_public.go:17, server/routes_public.go:39",
+        "The public remote configuration response contains only domains and sets no-store. The panel root and panel domains API require a session. server/routes_public.go:90, server/routes_public.go:101, server/routes_public.go:110"
+      ],
+      "tests": [
+        "server/routes_roles_test.go"
+      ],
+      "verify": "cd server && go test -run '^TestAPIWithoutSessionReturnsJSON401$' ."
+    },
+    {
+      "paths": [
+        "server/routes_transfer.go"
+      ],
+      "role": "Registers build and blob transfers and authenticated access to captured account artifacts.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "The per-build download handler uses a filename allowlist, rejects path separators and double dots in build IDs, and serves JSON artifacts with no-store. server/routes_transfer.go:16, server/routes_transfer.go:23, server/routes_transfer.go:32",
+        "The captured Telegram session-file handler requires a panel session, a matching device association, and device visibility before serving the file. server/routes_transfer.go:216, server/routes_transfer.go:223, server/routes_transfer.go:227"
+      ],
+      "tests": [],
+      "verify": "rg -n 'ContainsAny\\(id|OwnsSession\\(|if !requireDeviceAccess' server/routes_transfer.go",
+      "test_gap": "No direct test for this route group; handler test or manual API gate required."
+    },
+    {
+      "paths": [
+        "server/smsarchive.go",
+        "server/notifarchive.go",
+        "server/leadarchive.go",
+        "server/cardarchive.go",
+        "server/grabstore.go"
+      ],
+      "role": "Persists sensitive per-device archives with record limits and differing at-rest protections.",
+      "doc": "docs/apk/arquitetura.md#servidor",
+      "invariants": [
+        "SMS saves use AES-GCM with device-bound associated data. Card saves use the same primitive with card-specific associated data. Both skip the write if key loading or encryption fails. server/smsarchive.go:146, server/smsarchive.go:190, server/smsarchive.go:249, server/cardarchive.go:187",
+        "Notifications and leads are saved as unencrypted JSON. GrabStore also writes plaintext if key loading or encryption fails. server/notifarchive.go:60, server/leadarchive.go:67, server/grabstore.go:110",
+        "GrabStore maintains one writer per device and record kind and replaces any pending job that has yet to start. Deletes use the same queue. server/grabstore.go:41, server/grabstore.go:55, server/grabstore.go:66"
+      ],
+      "tests": [
+        "server/smsarchive_test.go",
+        "server/notif_seed_test.go",
+        "server/cardarchive_test.go",
+        "server/grabstore_test.go",
+        "server/pin_dedupe_test.go"
+      ],
+      "verify": "cd server && go test -run '^(TestSmsArchiveEncryptedRoundTrip|TestCardArchiveLoadReturnsCopy|TestGrabStoreSavesAreOrdered|TestNotifArchiveSeedDedupes)$' ."
+    },
+    {
+      "paths": [
+        "server/static",
+        "server/assets",
+        "sounds"
+      ],
+      "role": "Shared brand images, notification sounds, and default avatars.",
+      "doc": "docs/apk/arquitetura.md#ui",
+      "invariants": [
+        "Brand images fall back to embedded assets when there is no disk copy. Sounds are served from embedded MP3 files. server/routes_public.go:30, server/routes_public.go:72"
+      ],
+      "tests": [],
+      "test_gap": "No direct HTTP regression test covers embedded brand image and sound responses.",
+      "verify": "test -s server/static/assets/logo.png && test -s server/static/assets/favicon-32.png && test -s server/static/sounds/1.mp3"
+    },
+    {
+      "paths": [
+        "server/steal.go",
+        "server/tg_steal.go",
+        "server/telegram.go",
+        "server/tw_store.go"
+      ],
+      "role": "Manages account and Telegram capture histories, bot notifications, and local wallet state.",
+      "doc": "docs/apk/capacidades.md#servidor",
+      "invariants": [
+        "Both capture histories write JSON with mode 0600 and cap it at 100 entries per device. Telegram updates an existing entry by session ID. server/steal.go:654, server/tg_steal.go:282",
+        "Bot notifications no-op without a token or with send_info off and never address a fixed owner chat. server/telegram.go:45",
+        "Wallet insertion at capacity evicts the least recently updated entry when an eviction candidate is found. Transaction history returns up to 50 entries for the requested device, newest first. server/tw_store.go:116, server/tw_store.go:219"
+      ],
+      "tests": [
+        "server/public_limits_test.go",
+        "server/routes_roles_test.go"
+      ],
+      "verify": "cd server && go test -run '^TestTwRegisterCapEvictsOldest$' ."
+    },
+    {
+      "paths": [
+        "server/tg_links.go",
+        "server/tg_bot.go",
+        "server/routes_tg.go",
+        "server/tg_links_test.go"
+      ],
+      "role": "Self-service Telegram chat binding: single-use codes, one link per user and chat, long-poll commands and visibility-filtered delivery.",
+      "doc": "docs/operations/telegram.md",
+      "invariants": [
+        "A bind replaces both the user's old chat and any old user on that chat; links persist 0600 via tmp+rename under one mutex. server/tg_links.go:72",
+        "Codes are 8 random bytes, one-shot, 10 minutes, memory-only; the poller strips a @bot suffix and starts from /start or /stop only. server/tg_bot.go:177",
+        "Recipients are existing users who are owner or pass DeviceAccess, deduplicated per chat; success records last_delivery. server/telegram.go:45"
+      ],
+      "tests": [
+        "server/tg_links_test.go"
+      ],
+      "verify": "cd server && go test -race -run 'Telegram' ./..."
+    },
+    {
+      "paths": [
+        "server/tg_steal.py"
+      ],
+      "role": "Standalone Telegram steal helper script.",
+      "doc": "docs/apk/capacidades.md#telegram",
+      "invariants": [
+        "Reads credentials from the environment; never persists a session token in the repo."
+      ],
+      "tests": [],
+      "verify": "python3 -m py_compile server/tg_steal.py",
+      "test_gap": "One-off helper; compile check plus a live session."
+    }
+  ],
+  "data": [
+    {
+      "path": "server/config.json",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/data/users.json",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/data/invites.json",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/data/teams.json",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/data/banned.json",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/data/sms.key",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/keys",
+      "class": "state",
+      "backup": true
+    },
+    {
+      "path": "server/data/devices.json",
+      "class": "runtime",
+      "backup": false
+    },
+    {
+      "path": "server/data/diag",
+      "class": "runtime",
+      "backup": false
+    },
+    {
+      "path": "server/data/tg_sessions",
+      "class": "runtime",
+      "backup": false
+    },
+    {
+      "path": "server/builds",
+      "class": "generated",
+      "backup": false
+    },
+    {
+      "path": "server/public",
+      "class": "generated",
+      "backup": false
+    },
+    {
+      "path": "server/uploads",
+      "class": "generated",
+      "backup": false
+    },
+    {
+      "path": "server/data/modules",
+      "class": "generated",
+      "backup": false
+    }
+  ],
+  "roles": {
+    "owner": "all areas, owner-only secrets and destructive user/invite actions",
+    "admin": "operations and settings without owner-only secrets",
+    "worker": "build, own devices and their archives; team logs when can_team",
+    "vbiver": "view all devices, commands logged, no build/settings; team logs when can_team",
+    "trafer": "build page only; team logs when can_team"
+  },
+  "commands": {
+    "vet": "cd server && go vet ./...",
+    "test": "cd server && go test ./...",
+    "fast": "scripts/check.sh --fast",
+    "full": "scripts/check.sh",
+    "map": "scripts/check-map.sh",
+    "modules": "scripts/check-modules.sh",
+    "docs": "scripts/check-docs.sh",
+    "panel": "scripts/check-panel.sh",
+    "panel_smoke": "scripts/e2e/smoke.sh",
+    "build_release": "scripts/build-campaign.sh <campaign-id> <name> -F perm_access=1",
+    "context": "scripts/context.sh <term>",
+    "code_index": "scripts/gen-code-index.sh"
+  },
+  "invariants": [
+    "hub -> store mutex order",
+    "one writer per file",
+    "one agent per emulator",
+    "server enforces roles; panel hiding is UX",
+    "never zipalign after fake ZIP headers",
+    "zipHeaderSpoofEnabled=false unless install gate is green",
+    "keys/, users.json, invites.json and sms.key are state",
+    "stop the server before clearing devices.json",
+    "PT-BR only for UI and user replies; English for code/docs/commits/agents",
+    "every source file belongs to a module entry; a module without tests declares test_gap"
+  ]
+}

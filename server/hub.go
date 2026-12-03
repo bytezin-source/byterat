@@ -3339,7 +3339,7 @@ func (h *Hub) tryNotifyLocked(uid string, fallback bool) {
 	fallbackNum := h.tg.cfg.Get().Telegram.FallbackNumber
 	text := formatDeviceNotify(d, fallbackNum)
 	log.Printf("notify new device: %s (%s)", d.Name, uid)
-	go h.tg.SendInfo(text)
+	go h.tg.SendInfo(uid, text)
 }
 
 // BroadcastDiag turns the field capture on or off on every device when the

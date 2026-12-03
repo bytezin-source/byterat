@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "server" / "panel" / "injections"
 
-# Same limits as the browser importer (docs/injecao.md).
+# Same limits as the browser importer (docs/operations/injecao.md).
 MAX_PAGE_BYTES = 12 * 1024 * 1024
 MAX_ZIP_FILES = 400
 

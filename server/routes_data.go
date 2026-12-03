@@ -40,6 +40,21 @@ func handleDeleteKeylog(hub *Hub) http.HandlerFunc {
 }
 
 // AI, traffic, SMS/notifs/leads/keylog, config, campaigns and builds.
+// configForRole strips owner-only secrets before the config leaves the server.
+// Admins edit server and DEX settings; Telegram, AI and internal keys stay
+// owner-only even though the admin can read the page.
+func configForRole(cfg Config, role string) Config {
+	if role == RoleOwner {
+		return cfg
+	}
+	cfg.Telegram = TelegramConfig{}
+	cfg.AiKey = ""
+	cfg.ModuleKey = ""
+	cfg.MirrorKey = ""
+	cfg.RedisURL = ""
+	return cfg
+}
+
 func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 	mux.HandleFunc("POST /api/ai_analyze", dep.auth.RequireJSON(handleAiAnalyze(dep.hub, dep.sms, dep.store)))
 	mux.HandleFunc("POST /api/ai_traffic", dep.auth.RequireJSON(handleAiTrafficSuggest(dep.store)))
@@ -125,24 +140,12 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 
 	mux.HandleFunc("GET /api/config", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
 		u := userFromCtx(r)
-		cfg := dep.store.Get()
-		// Workers and bivadores cannot see the Telegram/server config.
-		if u.Role == RoleWorker || u.Role == RoleVbiver {
+		// Settings hold server and Telegram secrets; only owner/admin may read.
+		if u.Role != RoleOwner && u.Role != RoleAdmin {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
-		if u.Role == RoleTrafer {
-			sendInfo := cfg.Telegram.SendInfo
-			cfg.PublicURL = ""
-			cfg.Domains = nil
-			cfg.Listen = ""
-			cfg.Telegram = TelegramConfig{SendInfo: sendInfo}
-			cfg.AiKey = ""
-			cfg.ModuleKey = ""
-			cfg.MirrorKey = ""
-			cfg.RedisURL = ""
-		}
-		writeJSON(w, http.StatusOK, cfg)
+		writeJSON(w, http.StatusOK, configForRole(dep.store.Get(), u.Role))
 	}))
 
 	mux.HandleFunc("GET /api/campaigns", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {
@@ -219,18 +222,27 @@ func registerDataRoutes(mux *http.ServeMux, dep *routeDeps) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "sem acesso"})
 			return
 		}
-		before := dep.store.Get().DiagLog
-		if err := dep.store.ApplyJSON(r.Body); err != nil {
+		before := dep.store.Get()
+		// Admin forms never own these fields; pin them so a hidden or crafted
+		// body cannot wipe the owner's secrets.
+		pin := func(c *Config) {
+			if u.Role != RoleOwner {
+				c.Telegram = before.Telegram
+				c.AiKey = before.AiKey
+				c.AiNoLimit = before.AiNoLimit
+			}
+		}
+		if err := dep.store.ApplyJSONWith(r.Body, pin); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "config inválida: " + err.Error()})
 			return
 		}
 		c := dep.store.Get()
-		if dep.hub != nil && c.DiagLog != before {
-			log.Printf("diag broadcast: %v -> %v", before, c.DiagLog)
+		if dep.hub != nil && c.DiagLog != before.DiagLog {
+			log.Printf("diag broadcast: %v -> %v", before.DiagLog, c.DiagLog)
 			dep.hub.BroadcastDiag(c.DiagLog)
 		}
 		log.Printf("config updated: public_url=%s, tg send_info=%v", c.PublicURL, c.Telegram.SendInfo)
-		writeJSON(w, http.StatusOK, dep.store.Get())
+		writeJSON(w, http.StatusOK, configForRole(c, u.Role))
 	}))
 
 	mux.HandleFunc("POST /api/build", dep.auth.RequireJSON(func(w http.ResponseWriter, r *http.Request) {

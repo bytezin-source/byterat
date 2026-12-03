@@ -1,55 +1,104 @@
+---
+tags: [index]
+status: active
+updated: 2026-12-03
+---
+
 # Docs index
 
-Read in this order when starting cold:
+The tree is organized by question, not by date. Pick a path and stop when the
+answer is enough.
+
+## Start here
 
 1. `../AGENTS.md` — hard rules and fast checks.
-2. `ai-workflow.md` — token budget, agent matrix, bootstrap, commit gates.
-3. `funcoes-do-produto.md` — what the product actually does.
-4. `campanhas.md` — campaign/key/update model.
-5. `injecao.md` — overlay, capture API and studio; `catalogo-pishing.md` for
-   the imported bank screens.
-6. `sms-br.md` — SMS/OTP capture and its limits; `eventos-confiaveis.md` for
-   replay, `oid` and event time.
-7. `planos/2026-12-bancos-legitimidade/README.md` — current bank legitimacy
-   plan, modes and gates.
+2. `ai-map.md` — architecture and file roles; update it with structure.
+3. `ai-workflow.md` — token budgets, definition of done, agents.
+4. `documentation-guide.md` — doc types, lifecycle and gates.
 
-## Active
+## APK
+
+Read `apk/README.md` first; it has the role-based order.
 
 | Doc | Status |
 | --- | --- |
-| `play-protect.md` | active — hard block, bisect, spoof decision |
-| `catalogo-pishing.md` | active — BTMOB 4.6.1 injection catalog, shim and regeneration |
-| `eventos-confiaveis.md` | active — outbox `oid`, server high-water, event time |
-| `arquivo-sms-cifrado.md` | active — AES-GCM at rest, key handling, migration |
-| `proveniencia-build.md` | active — commit/dirty/APK hashes and publication check |
-| `auditoria-2026-11.md` | active — findings, open/accepted items |
-| `backlog-2026-11-30.md` | active — apply order for the 2026-11-30 audits |
-| `superficie-exportada.md` | active — exported components, guards and worst case |
-| `tarefas-bancos-br.md` | active backlog — BR coverage and fixtures |
-| `funcoes-do-produto.md` | canonical inventory — update with every feature change |
-| `campanhas.md` | canonical — keys, updates, backup |
-| `injecao.md` | canonical — overlay protocol |
-| `planos/2026-12-bancos-legitimidade/` | active plan — legitimacy, modes, bank matrix |
+| `apk/README.md` | canonical — scope, orientation, version snapshot |
+| `apk/arquitetura.md` | canonical — layers, trust, components, permissions, data |
+| `apk/capacidades.md` | canonical — function inventory by domain |
+| `apk/taticas.md` | canonical — tactics, modes, preconditions, playbooks |
+| `apk/persistencia.md` | canonical — recovery layers, schedules, limits |
+| `apk/bibliotecas.md` | canonical — toolchain, libraries, hardening |
+| `apk/operacao.md` | canonical — field checklist, limits, detection, removal |
+| `apk/superficie-exportada.md` | canonical — exported components and guards |
+| `apk/funcoes-do-produto.legacy.md` | superseded — flat 2026-12 inventory |
+
+## Architecture and code
+
+| Doc | Status |
+| --- | --- |
+| `ai-map.md` / `ai-map.json` | canonical — navigation, module contracts, commands |
+| `code-index.md` | generated — file→module index and tests |
+| `code-plan.md` | canonical — hotspot split order and acceptance gates |
+| `function-map.md` / `.json` | generated — routes, symbols, app packages |
+| `backlog.md` | active — ordered work queue |
+
+## Operations
+
+| Doc | Status |
+| --- | --- |
+| `operations/play-protect.md` | canonical — install block, bisect, spoof decision |
+| `operations/campanhas.md` | canonical — keys, updates, backup |
+| `operations/injecao.md` | canonical — overlay protocol and importer |
+| `operations/catalogo-pishing.md` | canonical — BTMOB catalog and regeneration |
+| `operations/sms-br.md` | canonical — SMS/OTP capture and limits |
+| `operations/eventos-confiaveis.md` | canonical — outbox `oid`, high-water, event time |
+| `operations/proveniencia-build.md` | canonical — commit/APK hashes and publication check |
+| `operations/tarefas-bancos-br.md` | backlog — BR coverage and fixtures |
+| `operations/root-stack.md` | reference — optional KernelSU tier |
+| `operations/update-plan.md` | active — release, rollout, rollback |
+| `operations/dados.md` | canonical — persistent stores, keys, retention, safe updates |
+| `operations/telegram.md` | canonical — self-service chat binding, filtered delivery, revoke |
+| `operations/novidades.md` | active — panel version rule and plain-language release log |
+| `operations/lina.md` | active — Lina provider, key, hour limit, test switch |
+| `operations/voz.md` | active — TTS limits, voices, endpoints |
+
+## Plans and reports
+
+| Doc | Status |
+| --- | --- |
+| `planos/README.md` | index — active plans |
+| `planos/2026-12-bancos-legitimidade/` | active — legitimacy, modes, bank matrix |
+| `planos/2026-12-multi-app-perfis/` | active — multi-app profiles |
+| `planos/2026-12-consolidacao/` | active — operator approved the order |
+| `reports/2026-11-audit-summary.md` | reference — audit digest and open IDs |
+| `reports/2026-12-03-bytepass-lessons.md` | historical — reusable bypass lessons after service removal |
 
 ## Reference
 
 | Doc | Status |
 | --- | --- |
-| `relatorio-bancos-2026-11.md` | reference — BR/EU flows and gaps |
-| `root-stack.md` | reference — optional KernelSU tier |
-| `comparativo-rats-2026-11.md` | reference — parity backlog |
-| `sms-br.md` | reference — capture paths and operational limits |
-| `pesquisa/play-protect/prompt-2026-11-30.md` | reference — research prompt used for the Play Protect study |
+| `decisions/0001-docs-language-and-map.md` | accepted ADR |
+| `samples/` | sample inputs |
+| `prints/` | UI/onboarding captures |
+| `_templates/` | ADR, plan and report skeletons |
+| `../server/README.md` | server setup, API, security |
+| `../scripts/e2e/README.md` | device harness |
 
-## Archive
+## Reading paths
 
-Frozen material only. Do not update; open a new doc if the subject returns.
-
-| Path | Why archived |
+| Need | Path |
 | --- | --- |
-| `arquivo/auditorias-2026-11/` | read-only audits of app, panel and server (2026-11-30) |
-| `arquivo/bypass-audit-2026-11.md` | historical BYPEES kits audit, port decision already taken |
-| `arquivo/logcat-2026-09-21.txt` | one-off logcat, no doc value |
+| Operate a device | `apk/taticas.md` → `apk/operacao.md` |
+| Understand the APK | `apk/arquitetura.md` → `apk/capacidades.md` |
+| Audit exports | `apk/superficie-exportada.md` → `apk/taticas.md` |
+| Release | `apk/bibliotecas.md` → `operations/play-protect.md` |
+| Change code | `ai-map.md` §2 → the mapped doc → `ai-workflow.md` |
+| Write docs | `documentation-guide.md` |
 
-Also: `../server/README.md` (server setup/API/security) and
-`../scripts/e2e/README.md` (device harness).
+## Conventions
+
+- One canonical file per subject; links, not copies.
+- UI strings and operator replies in pt-BR; everything else English.
+- Docs need frontmatter and an index entry.
+- A structural change updates `ai-map.md`/`.json` and `scripts/check-map.sh`
+  stays green.

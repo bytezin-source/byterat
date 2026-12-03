@@ -46,7 +46,7 @@ var defaultAvatarMonoPNG []byte
 // verifier reads the local headers and fails the install session with
 // INSTALL_FAILED_VERIFICATION_FAILURE ("Harmful app blocked"). Keep it off
 // until a verifier-safe variant is proven; flip this to true to re-enable.
-// Diagnosis and bisect: docs/play-protect.md.
+// Diagnosis and bisect: docs/operations/play-protect.md.
 const zipHeaderSpoofEnabled = false
 
 // zipHeaderSpoofArgs returns the ProtectAntiLeak flags for the current policy.

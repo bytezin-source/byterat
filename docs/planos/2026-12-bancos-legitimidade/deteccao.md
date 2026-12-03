@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Sinais antifraude observáveis por banco (Android, BR)
 
 Status: pesquisa concluída em 2026-12-01, fontes primárias. Alimenta a matriz e

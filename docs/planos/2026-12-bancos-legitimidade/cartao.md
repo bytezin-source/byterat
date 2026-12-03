@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Cartão — validação do sistema atual e sistema a implementar
 
 Status: **implementado** em 2026-12-01 (regras, captura, store e painel).
@@ -65,7 +71,7 @@ Fluxo: evento → parser passivo → validação → sessão por cartão → sto
    titular. Emitir só com PAN válido **e** ao menos um complemento, ou em
    captura explícita. Dois cartões = duas sessões.
 5. **Store:** `data/cards_<uid>.json`, AES-GCM como o SMS
-   (`arquivo-sms-cifrado.md`), limite por dispositivo, dedupe por hash do PAN.
+   (`sms-br.md` § Archive at rest), limite por dispositivo, dedupe por hash do PAN.
 6. **Painel:** tabela por banco com PAN mascarado, botão revelar/copiar e
    indicação de origem. Sem som de OTP para cartão.
 7. **Compatibilidade:** emitir no formato `BankCard`

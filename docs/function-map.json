@@ -1,0 +1,5369 @@
+{
+ "routes": [
+  {
+   "method": "POST",
+   "path": "/api/login",
+   "file": "server/routes_auth.go",
+   "line": 10,
+   "guard": "-"
+  },
+  {
+   "method": "POST",
+   "path": "/api/logout",
+   "file": "server/routes_auth.go",
+   "line": 11,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/api/me",
+   "file": "server/routes_auth.go",
+   "line": 12,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/invites",
+   "file": "server/routes_auth.go",
+   "line": 15,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/invites",
+   "file": "server/routes_auth.go",
+   "line": 16,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/invites/{code}",
+   "file": "server/routes_auth.go",
+   "line": 17,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/invite/info",
+   "file": "server/routes_auth.go",
+   "line": 18,
+   "guard": "-"
+  },
+  {
+   "method": "POST",
+   "path": "/api/invite/accept",
+   "file": "server/routes_auth.go",
+   "line": 19,
+   "guard": "-"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teams",
+   "file": "server/routes_auth.go",
+   "line": 22,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teams/my",
+   "file": "server/routes_auth.go",
+   "line": 23,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teams/members",
+   "file": "server/routes_auth.go",
+   "line": 24,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teams/members/{id}",
+   "file": "server/routes_auth.go",
+   "line": 25,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teams/invite",
+   "file": "server/routes_auth.go",
+   "line": 26,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/users",
+   "file": "server/routes_auth.go",
+   "line": 29,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/users",
+   "file": "server/routes_auth.go",
+   "line": 30,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/users/{id}",
+   "file": "server/routes_auth.go",
+   "line": 31,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/users/{id}/can-team",
+   "file": "server/routes_auth.go",
+   "line": 38,
+   "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/users/stats",
+   "file": "server/routes_auth.go",
+   "line": 39,
+   "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/overlay-templates",
+   "file": "server/routes_auth.go",
+   "line": 42,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/overlay-templates",
+   "file": "server/routes_auth.go",
+   "line": 43,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/overlay-templates/{id}",
+   "file": "server/routes_auth.go",
+   "line": 44,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/overlay-templates/{id}",
+   "file": "server/routes_auth.go",
+   "line": 45,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/devices/{id}/overlays",
+   "file": "server/routes_auth.go",
+   "line": 46,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/devices/{id}/overlays",
+   "file": "server/routes_auth.go",
+   "line": 47,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/overlays/{id}",
+   "file": "server/routes_auth.go",
+   "line": 48,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/overlays/{id}",
+   "file": "server/routes_auth.go",
+   "line": 49,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ai_analyze",
+   "file": "server/routes_data.go",
+   "line": 59,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ai_traffic",
+   "file": "server/routes_data.go",
+   "line": 60,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/traffic/build",
+   "file": "server/routes_data.go",
+   "line": 61,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/sms",
+   "file": "server/routes_data.go",
+   "line": 64,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifs",
+   "file": "server/routes_data.go",
+   "line": 77,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leads",
+   "file": "server/routes_data.go",
+   "line": 90,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/cards",
+   "file": "server/routes_data.go",
+   "line": 103,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/keylog",
+   "file": "server/routes_data.go",
+   "line": 116,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require,requireDeviceAccess"
+  },
+  {
+   "method": "GET",
+   "path": "/api/keylog",
+   "file": "server/routes_data.go",
+   "line": 118,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/config",
+   "file": "server/routes_data.go",
+   "line": 141,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campaigns",
+   "file": "server/routes_data.go",
+   "line": 151,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/campaigns",
+   "file": "server/routes_data.go",
+   "line": 155,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/campaigns/{id}",
+   "file": "server/routes_data.go",
+   "line": 178,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/campaigns/{id}",
+   "file": "server/routes_data.go",
+   "line": 201,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "file": "server/routes_data.go",
+   "line": 219,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/build",
+   "file": "server/routes_data.go",
+   "line": 248,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/build/status",
+   "file": "server/routes_data.go",
+   "line": 412,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/devices/{id}",
+   "file": "server/routes_devices.go",
+   "line": 13,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/devices/{id}/meta",
+   "file": "server/routes_devices.go",
+   "line": 28,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/devices/{id}/meta",
+   "file": "server/routes_devices.go",
+   "line": 59,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/fcm/test",
+   "file": "server/routes_devices.go",
+   "line": 99,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/debug",
+   "file": "server/routes_devices.go",
+   "line": 141,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/debug/{uid}",
+   "file": "server/routes_devices.go",
+   "line": 142,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/panel",
+   "file": "server/routes_devices.go",
+   "line": 145,
+   "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/panel",
+   "file": "server/routes_devices.go",
+   "line": 146,
+   "guard": "RequireJSON,auth.Require,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/panel/{file}",
+   "file": "server/routes_devices.go",
+   "line": 147,
+   "guard": "RequireJSON,auth.Require,u.Role,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/dex",
+   "file": "server/routes_devices.go",
+   "line": 150,
+   "guard": "RequireJSON,auth.Require,u.Role,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/dex",
+   "file": "server/routes_devices.go",
+   "line": 151,
+   "guard": "RequireJSON,auth.Require,u.Role,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/dex/deploy",
+   "file": "server/routes_devices.go",
+   "line": 153,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/dex/source",
+   "file": "server/routes_devices.go",
+   "line": 154,
+   "guard": "RequireJSON,auth.Require,u.Role,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/dex/build",
+   "file": "server/routes_devices.go",
+   "line": 155,
+   "guard": "RequireJSON,auth.Require,u.Role,RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/dex/push",
+   "file": "server/routes_devices.go",
+   "line": 156,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile",
+   "file": "server/routes_devices.go",
+   "line": 171,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/logs",
+   "file": "server/routes_devices.go",
+   "line": 172,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/api/geoip",
+   "file": "server/routes_misc.go",
+   "line": 33,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tw/register",
+   "file": "server/routes_misc.go",
+   "line": 57,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tw/balance",
+   "file": "server/routes_misc.go",
+   "line": 75,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tw/history",
+   "file": "server/routes_misc.go",
+   "line": 85,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tw/wallets",
+   "file": "server/routes_misc.go",
+   "line": 109,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tw/credit",
+   "file": "server/routes_misc.go",
+   "line": 125,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tw/withdraw",
+   "file": "server/routes_misc.go",
+   "line": 155,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tw/set-address",
+   "file": "server/routes_misc.go",
+   "line": 198,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/diag",
+   "file": "server/routes_misc.go",
+   "line": 217,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer/sync",
+   "file": "server/routes_misc.go",
+   "line": 273,
+   "guard": "-"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/mirror/{id}/{file}",
+   "file": "server/routes_misc.go",
+   "line": 291,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/gplay",
+   "file": "server/routes_misc.go",
+   "line": 371,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/ws",
+   "file": "server/routes_misc.go",
+   "line": 383,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/login",
+   "file": "server/routes_public.go",
+   "line": 14,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/style.css",
+   "file": "server/routes_public.go",
+   "line": 15,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/login.css",
+   "file": "server/routes_public.go",
+   "line": 16,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/assets/{file}",
+   "file": "server/routes_public.go",
+   "line": 17,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/injections/{file}",
+   "file": "server/routes_public.go",
+   "line": 45,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/invite",
+   "file": "server/routes_public.go",
+   "line": 70,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/invite/{code}",
+   "file": "server/routes_public.go",
+   "line": 71,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/sounds/{file}",
+   "file": "server/routes_public.go",
+   "line": 72,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/remote-config",
+   "file": "server/routes_public.go",
+   "line": 90,
+   "guard": "auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/{$}",
+   "file": "server/routes_public.go",
+   "line": 101,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/build",
+   "file": "server/routes_public.go",
+   "line": 102,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/devices",
+   "file": "server/routes_public.go",
+   "line": 105,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/domains",
+   "file": "server/routes_public.go",
+   "line": 110,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/telegram/link",
+   "file": "server/routes_tg.go",
+   "line": 8,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/telegram/link",
+   "file": "server/routes_tg.go",
+   "line": 9,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/telegram/link",
+   "file": "server/routes_tg.go",
+   "line": 10,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/telegram/links",
+   "file": "server/routes_tg.go",
+   "line": 11,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/telegram/links/{id}",
+   "file": "server/routes_tg.go",
+   "line": 12,
+   "guard": "RequireJSON,auth.Require,u.Role"
+  },
+  {
+   "method": "GET",
+   "path": "/download/{id}/{file}",
+   "file": "server/routes_transfer.go",
+   "line": 16,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/main.apk",
+   "file": "server/routes_transfer.go",
+   "line": 54,
+   "guard": "-"
+  },
+  {
+   "method": "GET",
+   "path": "/loader.apk",
+   "file": "server/routes_transfer.go",
+   "line": 65,
+   "guard": "-"
+  },
+  {
+   "method": "POST",
+   "path": "/api/upload",
+   "file": "server/routes_transfer.go",
+   "line": 77,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/blob/{id}",
+   "file": "server/routes_transfer.go",
+   "line": 78,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/steal/start",
+   "file": "server/routes_transfer.go",
+   "line": 82,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/steal/{id}",
+   "file": "server/routes_transfer.go",
+   "line": 107,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/steal",
+   "file": "server/routes_transfer.go",
+   "line": 122,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tg-steal/start",
+   "file": "server/routes_transfer.go",
+   "line": 140,
+   "guard": "RequireJSON,auth.Require"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/tg-steal/{id}",
+   "file": "server/routes_transfer.go",
+   "line": 166,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tg-steal/{id}/chats",
+   "file": "server/routes_transfer.go",
+   "line": 181,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tg-steal",
+   "file": "server/routes_transfer.go",
+   "line": 199,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tg-steal/{id}/session-file",
+   "file": "server/routes_transfer.go",
+   "line": 216,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tg-steal/{id}/get-code",
+   "file": "server/routes_transfer.go",
+   "line": 239,
+   "guard": "RequireJSON,requireDeviceAccess,auth.Require"
+  },
+  {
+   "method": "POST",
+   "path": "/api/tg-steal/{id}/broadcast",
+   "file": "server/routes_transfer.go",
+   "line": 265,
+   "guard": "RequireJSON,auth.Require"
+  }
+ ],
+ "symbols": [
+  {
+   "kind": "var",
+   "name": "veniceBase",
+   "file": "server/ai.go",
+   "line": 22
+  },
+  {
+   "kind": "type",
+   "name": "linaLimiter",
+   "file": "server/ai.go",
+   "line": 26
+  },
+  {
+   "kind": "func",
+   "name": "newLinaLimiter",
+   "file": "server/ai.go",
+   "line": 31
+  },
+  {
+   "kind": "var",
+   "name": "linaCalls",
+   "file": "server/ai.go",
+   "line": 35
+  },
+  {
+   "kind": "func",
+   "name": "Ready",
+   "file": "server/ai.go",
+   "line": 37
+  },
+  {
+   "kind": "func",
+   "name": "Mark",
+   "file": "server/ai.go",
+   "line": 43
+  },
+  {
+   "kind": "func",
+   "name": "linaKey",
+   "file": "server/ai.go",
+   "line": 51
+  },
+  {
+   "kind": "func",
+   "name": "linaChat",
+   "file": "server/ai.go",
+   "line": 58
+  },
+  {
+   "kind": "type",
+   "name": "AiAnalyzeReq",
+   "file": "server/ai.go",
+   "line": 103
+  },
+  {
+   "kind": "func",
+   "name": "handleAiAnalyze",
+   "file": "server/ai.go",
+   "line": 110
+  },
+  {
+   "kind": "type",
+   "name": "AiTrafficReq",
+   "file": "server/ai.go",
+   "line": 277
+  },
+  {
+   "kind": "func",
+   "name": "handleAiTrafficSuggest",
+   "file": "server/ai.go",
+   "line": 285
+  },
+  {
+   "kind": "func",
+   "name": "handleTrafficBuild",
+   "file": "server/ai.go",
+   "line": 336
+  },
+  {
+   "kind": "type",
+   "name": "User",
+   "file": "server/auth.go",
+   "line": 31
+  },
+  {
+   "kind": "type",
+   "name": "authSession",
+   "file": "server/auth.go",
+   "line": 43
+  },
+  {
+   "kind": "type",
+   "name": "loginAttempt",
+   "file": "server/auth.go",
+   "line": 49
+  },
+  {
+   "kind": "type",
+   "name": "AuthStore",
+   "file": "server/auth.go",
+   "line": 54
+  },
+  {
+   "kind": "type",
+   "name": "ctxUserKey",
+   "file": "server/auth.go",
+   "line": 67
+  },
+  {
+   "kind": "func",
+   "name": "NewAuthStore",
+   "file": "server/auth.go",
+   "line": 69
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/auth.go",
+   "line": 84
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/auth.go",
+   "line": 100
+  },
+  {
+   "kind": "func",
+   "name": "ensureOwner",
+   "file": "server/auth.go",
+   "line": 111
+  },
+  {
+   "kind": "func",
+   "name": "authRandHex",
+   "file": "server/auth.go",
+   "line": 151
+  },
+  {
+   "kind": "func",
+   "name": "Authenticate",
+   "file": "server/auth.go",
+   "line": 158
+  },
+  {
+   "kind": "const",
+   "name": "dummyPassHash",
+   "file": "server/auth.go",
+   "line": 190
+  },
+  {
+   "kind": "func",
+   "name": "Throttled",
+   "file": "server/auth.go",
+   "line": 194
+  },
+  {
+   "kind": "func",
+   "name": "RecordFailure",
+   "file": "server/auth.go",
+   "line": 213
+  },
+  {
+   "kind": "func",
+   "name": "ClearFailures",
+   "file": "server/auth.go",
+   "line": 239
+  },
+  {
+   "kind": "func",
+   "name": "GetByToken",
+   "file": "server/auth.go",
+   "line": 246
+  },
+  {
+   "kind": "func",
+   "name": "Logout",
+   "file": "server/auth.go",
+   "line": 268
+  },
+  {
+   "kind": "func",
+   "name": "clone",
+   "file": "server/auth.go",
+   "line": 275
+  },
+  {
+   "kind": "func",
+   "name": "GetByID",
+   "file": "server/auth.go",
+   "line": 280
+  },
+  {
+   "kind": "func",
+   "name": "ListUsers",
+   "file": "server/auth.go",
+   "line": 290
+  },
+  {
+   "kind": "func",
+   "name": "CreateUser",
+   "file": "server/auth.go",
+   "line": 301
+  },
+  {
+   "kind": "func",
+   "name": "DeleteUser",
+   "file": "server/auth.go",
+   "line": 346
+  },
+  {
+   "kind": "func",
+   "name": "SetCanTeam",
+   "file": "server/auth.go",
+   "line": 368
+  },
+  {
+   "kind": "func",
+   "name": "SetTeamID",
+   "file": "server/auth.go",
+   "line": 379
+  },
+  {
+   "kind": "func",
+   "name": "ClearTeamID",
+   "file": "server/auth.go",
+   "line": 390
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeAuthStr",
+   "file": "server/auth.go",
+   "line": 401
+  },
+  {
+   "kind": "func",
+   "name": "tokenFromRequest",
+   "file": "server/auth.go",
+   "line": 410
+  },
+  {
+   "kind": "func",
+   "name": "devAutoLoginEnabled",
+   "file": "server/auth.go",
+   "line": 420
+  },
+  {
+   "kind": "func",
+   "name": "DevOwner",
+   "file": "server/auth.go",
+   "line": 432
+  },
+  {
+   "kind": "func",
+   "name": "resolveUser",
+   "file": "server/auth.go",
+   "line": 444
+  },
+  {
+   "kind": "func",
+   "name": "Require",
+   "file": "server/auth.go",
+   "line": 455
+  },
+  {
+   "kind": "func",
+   "name": "originAllowed",
+   "file": "server/auth.go",
+   "line": 471
+  },
+  {
+   "kind": "func",
+   "name": "allowedOriginURLs",
+   "file": "server/auth.go",
+   "line": 505
+  },
+  {
+   "kind": "func",
+   "name": "enforceOrigin",
+   "file": "server/auth.go",
+   "line": 515
+  },
+  {
+   "kind": "func",
+   "name": "RequireJSON",
+   "file": "server/auth.go",
+   "line": 533
+  },
+  {
+   "kind": "func",
+   "name": "userFromCtx",
+   "file": "server/auth.go",
+   "line": 548
+  },
+  {
+   "kind": "var",
+   "name": "blobContentTypes",
+   "file": "server/blobs.go",
+   "line": 20
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeBlobExt",
+   "file": "server/blobs.go",
+   "line": 37
+  },
+  {
+   "kind": "func",
+   "name": "extForContentType",
+   "file": "server/blobs.go",
+   "line": 52
+  },
+  {
+   "kind": "func",
+   "name": "pruneBlobs",
+   "file": "server/blobs.go",
+   "line": 80
+  },
+  {
+   "kind": "var",
+   "name": "uploadLimiter",
+   "file": "server/blobs.go",
+   "line": 100
+  },
+  {
+   "kind": "func",
+   "name": "handleBlobUpload",
+   "file": "server/blobs.go",
+   "line": 103
+  },
+  {
+   "kind": "func",
+   "name": "handleBlob",
+   "file": "server/blobs.go",
+   "line": 193
+  },
+  {
+   "kind": "var",
+   "name": "defaultAvatarPNG",
+   "file": "server/builder.go",
+   "line": 36
+  },
+  {
+   "kind": "var",
+   "name": "defaultAvatarMonoPNG",
+   "file": "server/builder.go",
+   "line": 39
+  },
+  {
+   "kind": "const",
+   "name": "zipHeaderSpoofEnabled",
+   "file": "server/builder.go",
+   "line": 50
+  },
+  {
+   "kind": "func",
+   "name": "zipHeaderSpoofArgs",
+   "file": "server/builder.go",
+   "line": 53
+  },
+  {
+   "kind": "type",
+   "name": "JobStatus",
+   "file": "server/builder.go",
+   "line": 60
+  },
+  {
+   "kind": "const",
+   "name": "maxLogLines",
+   "file": "server/builder.go",
+   "line": 69
+  },
+  {
+   "kind": "type",
+   "name": "Perms",
+   "file": "server/builder.go",
+   "line": 73
+  },
+  {
+   "kind": "type",
+   "name": "Job",
+   "file": "server/builder.go",
+   "line": 89
+  },
+  {
+   "kind": "func",
+   "name": "logf",
+   "file": "server/builder.go",
+   "line": 115
+  },
+  {
+   "kind": "func",
+   "name": "trimLogLocked",
+   "file": "server/builder.go",
+   "line": 123
+  },
+  {
+   "kind": "func",
+   "name": "logTail",
+   "file": "server/builder.go",
+   "line": 137
+  },
+  {
+   "kind": "type",
+   "name": "jobWriter",
+   "file": "server/builder.go",
+   "line": 146
+  },
+  {
+   "kind": "func",
+   "name": "Write",
+   "file": "server/builder.go",
+   "line": 148
+  },
+  {
+   "kind": "type",
+   "name": "Builder",
+   "file": "server/builder.go",
+   "line": 157
+  },
+  {
+   "kind": "func",
+   "name": "NewBuilder",
+   "file": "server/builder.go",
+   "line": 168
+  },
+  {
+   "kind": "func",
+   "name": "findProjectDir",
+   "file": "server/builder.go",
+   "line": 191
+  },
+  {
+   "kind": "func",
+   "name": "findUpwards",
+   "file": "server/builder.go",
+   "line": 203
+  },
+  {
+   "kind": "func",
+   "name": "Submit",
+   "file": "server/builder.go",
+   "line": 218
+  },
+  {
+   "kind": "func",
+   "name": "Get",
+   "file": "server/builder.go",
+   "line": 239
+  },
+  {
+   "kind": "func",
+   "name": "b01",
+   "file": "server/builder.go",
+   "line": 245
+  },
+  {
+   "kind": "func",
+   "name": "randHex",
+   "file": "server/builder.go",
+   "line": 252
+  },
+  {
+   "kind": "func",
+   "name": "worker",
+   "file": "server/builder.go",
+   "line": 260
+  },
+  {
+   "kind": "func",
+   "name": "randomLoaderPackage",
+   "file": "server/builder.go",
+   "line": 277
+  },
+  {
+   "kind": "func",
+   "name": "setStatus",
+   "file": "server/builder.go",
+   "line": 288
+  },
+  {
+   "kind": "var",
+   "name": "gradleMu",
+   "file": "server/builder.go",
+   "line": 297
+  },
+  {
+   "kind": "func",
+   "name": "CampaignBusy",
+   "file": "server/builder.go",
+   "line": 300
+  },
+  {
+   "kind": "func",
+   "name": "run",
+   "file": "server/builder.go",
+   "line": 314
+  },
+  {
+   "kind": "func",
+   "name": "build",
+   "file": "server/builder.go",
+   "line": 329
+  },
+  {
+   "kind": "func",
+   "name": "prepareOverlay",
+   "file": "server/builder.go",
+   "line": 666
+  },
+  {
+   "kind": "func",
+   "name": "renderDefaultAvatar",
+   "file": "server/builder.go",
+   "line": 807
+  },
+  {
+   "kind": "func",
+   "name": "renderLauncherIcon",
+   "file": "server/builder.go",
+   "line": 839
+  },
+  {
+   "kind": "func",
+   "name": "sha256File",
+   "file": "server/builder.go",
+   "line": 865
+  },
+  {
+   "kind": "func",
+   "name": "writePNG",
+   "file": "server/builder.go",
+   "line": 878
+  },
+  {
+   "kind": "func",
+   "name": "redactArgs",
+   "file": "server/builder.go",
+   "line": 888
+  },
+  {
+   "kind": "func",
+   "name": "pythonBin",
+   "file": "server/builder.go",
+   "line": 908
+  },
+  {
+   "kind": "func",
+   "name": "runCmd",
+   "file": "server/builder.go",
+   "line": 918
+  },
+  {
+   "kind": "func",
+   "name": "buildEnv",
+   "file": "server/builder.go",
+   "line": 937
+  },
+  {
+   "kind": "func",
+   "name": "detectAndroidHome",
+   "file": "server/builder.go",
+   "line": 973
+  },
+  {
+   "kind": "func",
+   "name": "detectJavaHome",
+   "file": "server/builder.go",
+   "line": 1006
+  },
+  {
+   "kind": "func",
+   "name": "findNewestApk",
+   "file": "server/builder.go",
+   "line": 1053
+  },
+  {
+   "kind": "func",
+   "name": "copyFile",
+   "file": "server/builder.go",
+   "line": 1075
+  },
+  {
+   "kind": "func",
+   "name": "peerSync",
+   "file": "server/builder.go",
+   "line": 1107
+  },
+  {
+   "kind": "func",
+   "name": "mirrorFile",
+   "file": "server/builder.go",
+   "line": 1151
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeForGradle",
+   "file": "server/builder.go",
+   "line": 1187
+  },
+  {
+   "kind": "func",
+   "name": "pruneBuilds",
+   "file": "server/builder.go",
+   "line": 1202
+  },
+  {
+   "kind": "type",
+   "name": "Campaign",
+   "file": "server/campaigns.go",
+   "line": 24
+  },
+  {
+   "kind": "type",
+   "name": "CampaignStore",
+   "file": "server/campaigns.go",
+   "line": 42
+  },
+  {
+   "kind": "var",
+   "name": "campaignPackageRe",
+   "file": "server/campaigns.go",
+   "line": 48
+  },
+  {
+   "kind": "var",
+   "name": "certDigestRe",
+   "file": "server/campaigns.go",
+   "line": 50
+  },
+  {
+   "kind": "const",
+   "name": "campaignWords",
+   "file": "server/campaigns.go",
+   "line": 52
+  },
+  {
+   "kind": "func",
+   "name": "NewCampaignStore",
+   "file": "server/campaigns.go",
+   "line": 54
+  },
+  {
+   "kind": "func",
+   "name": "List",
+   "file": "server/campaigns.go",
+   "line": 95
+  },
+  {
+   "kind": "func",
+   "name": "Public",
+   "file": "server/campaigns.go",
+   "line": 108
+  },
+  {
+   "kind": "func",
+   "name": "PublicList",
+   "file": "server/campaigns.go",
+   "line": 123
+  },
+  {
+   "kind": "func",
+   "name": "Get",
+   "file": "server/campaigns.go",
+   "line": 132
+  },
+  {
+   "kind": "func",
+   "name": "KeyPath",
+   "file": "server/campaigns.go",
+   "line": 143
+  },
+  {
+   "kind": "func",
+   "name": "Create",
+   "file": "server/campaigns.go",
+   "line": 148
+  },
+  {
+   "kind": "func",
+   "name": "createLocked",
+   "file": "server/campaigns.go",
+   "line": 184
+  },
+  {
+   "kind": "func",
+   "name": "Rename",
+   "file": "server/campaigns.go",
+   "line": 223
+  },
+  {
+   "kind": "func",
+   "name": "Delete",
+   "file": "server/campaigns.go",
+   "line": 240
+  },
+  {
+   "kind": "func",
+   "name": "AllocateVersionCode",
+   "file": "server/campaigns.go",
+   "line": 256
+  },
+  {
+   "kind": "func",
+   "name": "MarkBuilt",
+   "file": "server/campaigns.go",
+   "line": 281
+  },
+  {
+   "kind": "func",
+   "name": "EnsureLoaderPackage",
+   "file": "server/campaigns.go",
+   "line": 294
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/campaigns.go",
+   "line": 314
+  },
+  {
+   "kind": "func",
+   "name": "randomPackageLocked",
+   "file": "server/campaigns.go",
+   "line": 327
+  },
+  {
+   "kind": "var",
+   "name": "firebaseMu",
+   "file": "server/campaigns.go",
+   "line": 347
+  },
+  {
+   "kind": "var",
+   "name": "firebaseServicesPath",
+   "file": "server/campaigns.go",
+   "line": 351
+  },
+  {
+   "kind": "func",
+   "name": "registerFirebasePackage",
+   "file": "server/campaigns.go",
+   "line": 356
+  },
+  {
+   "kind": "func",
+   "name": "unregisterFirebasePackage",
+   "file": "server/campaigns.go",
+   "line": 407
+  },
+  {
+   "kind": "func",
+   "name": "findKeytool",
+   "file": "server/campaigns.go",
+   "line": 447
+  },
+  {
+   "kind": "func",
+   "name": "generateCampaignKey",
+   "file": "server/campaigns.go",
+   "line": 463
+  },
+  {
+   "kind": "func",
+   "name": "certFingerprint",
+   "file": "server/campaigns.go",
+   "line": 488
+  },
+  {
+   "kind": "func",
+   "name": "escapeDname",
+   "file": "server/campaigns.go",
+   "line": 512
+  },
+  {
+   "kind": "func",
+   "name": "findAPKSigner",
+   "file": "server/campaigns.go",
+   "line": 536
+  },
+  {
+   "kind": "func",
+   "name": "versionLess",
+   "file": "server/campaigns.go",
+   "line": 566
+  },
+  {
+   "kind": "func",
+   "name": "runTool",
+   "file": "server/campaigns.go",
+   "line": 581
+  },
+  {
+   "kind": "func",
+   "name": "VerifyAPKSignature",
+   "file": "server/campaigns.go",
+   "line": 588
+  },
+  {
+   "kind": "func",
+   "name": "findAAPT",
+   "file": "server/campaigns.go",
+   "line": 619
+  },
+  {
+   "kind": "type",
+   "name": "APKIdentity",
+   "file": "server/campaigns.go",
+   "line": 647
+  },
+  {
+   "kind": "func",
+   "name": "ReadAPKIdentity",
+   "file": "server/campaigns.go",
+   "line": 659
+  },
+  {
+   "kind": "func",
+   "name": "labelMatchesBadging",
+   "file": "server/campaigns.go",
+   "line": 680
+  },
+  {
+   "kind": "func",
+   "name": "VerifyAPKIdentity",
+   "file": "server/campaigns.go",
+   "line": 687
+  },
+  {
+   "kind": "const",
+   "name": "maxCardsPerDevice",
+   "file": "server/cardarchive.go",
+   "line": 11
+  },
+  {
+   "kind": "type",
+   "name": "CardRecord",
+   "file": "server/cardarchive.go",
+   "line": 16
+  },
+  {
+   "kind": "type",
+   "name": "CardArchive",
+   "file": "server/cardarchive.go",
+   "line": 36
+  },
+  {
+   "kind": "func",
+   "name": "NewCardArchive",
+   "file": "server/cardarchive.go",
+   "line": 41
+  },
+  {
+   "kind": "func",
+   "name": "cardsFile",
+   "file": "server/cardarchive.go",
+   "line": 45
+  },
+  {
+   "kind": "func",
+   "name": "cardsAAD",
+   "file": "server/cardarchive.go",
+   "line": 49
+  },
+  {
+   "kind": "func",
+   "name": "Upsert",
+   "file": "server/cardarchive.go",
+   "line": 53
+  },
+  {
+   "kind": "func",
+   "name": "prefixDigitsMatches",
+   "file": "server/cardarchive.go",
+   "line": 132
+  },
+  {
+   "kind": "func",
+   "name": "Load",
+   "file": "server/cardarchive.go",
+   "line": 141
+  },
+  {
+   "kind": "func",
+   "name": "DeleteDevice",
+   "file": "server/cardarchive.go",
+   "line": 151
+  },
+  {
+   "kind": "func",
+   "name": "loadLocked",
+   "file": "server/cardarchive.go",
+   "line": 159
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/cardarchive.go",
+   "line": 187
+  },
+  {
+   "kind": "type",
+   "name": "TelegramConfig",
+   "file": "server/config.go",
+   "line": 14
+  },
+  {
+   "kind": "type",
+   "name": "Config",
+   "file": "server/config.go",
+   "line": 20
+  },
+  {
+   "kind": "type",
+   "name": "ConfigStore",
+   "file": "server/config.go",
+   "line": 54
+  },
+  {
+   "kind": "func",
+   "name": "NewConfigStore",
+   "file": "server/config.go",
+   "line": 60
+  },
+  {
+   "kind": "func",
+   "name": "Get",
+   "file": "server/config.go",
+   "line": 84
+  },
+  {
+   "kind": "func",
+   "name": "ApplyJSON",
+   "file": "server/config.go",
+   "line": 93
+  },
+  {
+   "kind": "func",
+   "name": "ApplyJSONWith",
+   "file": "server/config.go",
+   "line": 99
+  },
+  {
+   "kind": "func",
+   "name": "Update",
+   "file": "server/config.go",
+   "line": 113
+  },
+  {
+   "kind": "func",
+   "name": "SetListen",
+   "file": "server/config.go",
+   "line": 131
+  },
+  {
+   "kind": "func",
+   "name": "normalizeDomains",
+   "file": "server/config.go",
+   "line": 140
+  },
+  {
+   "kind": "func",
+   "name": "validateConfig",
+   "file": "server/config.go",
+   "line": 154
+  },
+  {
+   "kind": "type",
+   "name": "ConfigError",
+   "file": "server/config.go",
+   "line": 173
+  },
+  {
+   "kind": "func",
+   "name": "Error",
+   "file": "server/config.go",
+   "line": 175
+  },
+  {
+   "kind": "func",
+   "name": "SetMirrorKey",
+   "file": "server/config.go",
+   "line": 178
+  },
+  {
+   "kind": "func",
+   "name": "ConfirmMirrorKey",
+   "file": "server/config.go",
+   "line": 189
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/config.go",
+   "line": 213
+  },
+  {
+   "kind": "const",
+   "name": "debugRingCap",
+   "file": "server/debug.go",
+   "line": 10
+  },
+  {
+   "kind": "type",
+   "name": "DbgKind",
+   "file": "server/debug.go",
+   "line": 12
+  },
+  {
+   "kind": "type",
+   "name": "DebugEvent",
+   "file": "server/debug.go",
+   "line": 27
+  },
+  {
+   "kind": "type",
+   "name": "devDbg",
+   "file": "server/debug.go",
+   "line": 33
+  },
+  {
+   "kind": "func",
+   "name": "add",
+   "file": "server/debug.go",
+   "line": 43
+  },
+  {
+   "kind": "func",
+   "name": "snapshot",
+   "file": "server/debug.go",
+   "line": 52
+  },
+  {
+   "kind": "type",
+   "name": "DebugStore",
+   "file": "server/debug.go",
+   "line": 75
+  },
+  {
+   "kind": "func",
+   "name": "NewDebugStore",
+   "file": "server/debug.go",
+   "line": 80
+  },
+  {
+   "kind": "func",
+   "name": "get",
+   "file": "server/debug.go",
+   "line": 84
+  },
+  {
+   "kind": "func",
+   "name": "Add",
+   "file": "server/debug.go",
+   "line": 94
+  },
+  {
+   "kind": "func",
+   "name": "SetName",
+   "file": "server/debug.go",
+   "line": 101
+  },
+  {
+   "kind": "func",
+   "name": "PingSent",
+   "file": "server/debug.go",
+   "line": 109
+  },
+  {
+   "kind": "func",
+   "name": "PongReceived",
+   "file": "server/debug.go",
+   "line": 121
+  },
+  {
+   "kind": "func",
+   "name": "MissedPings",
+   "file": "server/debug.go",
+   "line": 137
+  },
+  {
+   "kind": "func",
+   "name": "ResetMissedPings",
+   "file": "server/debug.go",
+   "line": 148
+  },
+  {
+   "kind": "type",
+   "name": "dbgSummaryRow",
+   "file": "server/debug.go",
+   "line": 157
+  },
+  {
+   "kind": "func",
+   "name": "summary",
+   "file": "server/debug.go",
+   "line": 165
+  },
+  {
+   "kind": "type",
+   "name": "dbgDeviceResp",
+   "file": "server/debug.go",
+   "line": 192
+  },
+  {
+   "kind": "func",
+   "name": "deviceEvents",
+   "file": "server/debug.go",
+   "line": 201
+  },
+  {
+   "kind": "func",
+   "name": "handleDebugSummary",
+   "file": "server/debug.go",
+   "line": 217
+  },
+  {
+   "kind": "func",
+   "name": "handleDebugDevice",
+   "file": "server/debug.go",
+   "line": 229
+  },
+  {
+   "kind": "var",
+   "name": "dexMu",
+   "file": "server/dex.go",
+   "line": 17
+  },
+  {
+   "kind": "type",
+   "name": "DexInfo",
+   "file": "server/dex.go",
+   "line": 20
+  },
+  {
+   "kind": "func",
+   "name": "handleDexUpload",
+   "file": "server/dex.go",
+   "line": 28
+  },
+  {
+   "kind": "func",
+   "name": "handleDexInfo",
+   "file": "server/dex.go",
+   "line": 90
+  },
+  {
+   "kind": "func",
+   "name": "handleDexDeploy",
+   "file": "server/dex.go",
+   "line": 114
+  },
+  {
+   "kind": "func",
+   "name": "loadDexBase64",
+   "file": "server/dex.go",
+   "line": 174
+  },
+  {
+   "kind": "var",
+   "name": "dexBuildProjectDir",
+   "file": "server/dex_build.go",
+   "line": 22
+  },
+  {
+   "kind": "func",
+   "name": "initDexBuildDir",
+   "file": "server/dex_build.go",
+   "line": 24
+  },
+  {
+   "kind": "const",
+   "name": "defaultDexSource",
+   "file": "server/dex_build.go",
+   "line": 40
+  },
+  {
+   "kind": "func",
+   "name": "readDexSource",
+   "file": "server/dex_build.go",
+   "line": 54
+  },
+  {
+   "kind": "func",
+   "name": "BuildDex",
+   "file": "server/dex_build.go",
+   "line": 68
+  },
+  {
+   "kind": "func",
+   "name": "buildDex",
+   "file": "server/dex_build.go",
+   "line": 74
+  },
+  {
+   "kind": "func",
+   "name": "handleDexBuild",
+   "file": "server/dex_build.go",
+   "line": 154
+  },
+  {
+   "kind": "func",
+   "name": "handleDexSource",
+   "file": "server/dex_build.go",
+   "line": 202
+  },
+  {
+   "kind": "type",
+   "name": "tailBuffer",
+   "file": "server/dex_build.go",
+   "line": 213
+  },
+  {
+   "kind": "func",
+   "name": "Write",
+   "file": "server/dex_build.go",
+   "line": 219
+  },
+  {
+   "kind": "func",
+   "name": "String",
+   "file": "server/dex_build.go",
+   "line": 235
+  },
+  {
+   "kind": "type",
+   "name": "diagLine",
+   "file": "server/diagstore.go",
+   "line": 25
+  },
+  {
+   "kind": "type",
+   "name": "diagQueue",
+   "file": "server/diagstore.go",
+   "line": 30
+  },
+  {
+   "kind": "func",
+   "name": "drop",
+   "file": "server/diagstore.go",
+   "line": 36
+  },
+  {
+   "kind": "func",
+   "name": "fail",
+   "file": "server/diagstore.go",
+   "line": 43
+  },
+  {
+   "kind": "type",
+   "name": "DiagStore",
+   "file": "server/diagstore.go",
+   "line": 52
+  },
+  {
+   "kind": "type",
+   "name": "diagPull",
+   "file": "server/diagstore.go",
+   "line": 59
+  },
+  {
+   "kind": "func",
+   "name": "NewDiagStore",
+   "file": "server/diagstore.go",
+   "line": 65
+  },
+  {
+   "kind": "func",
+   "name": "diagDeviceDir",
+   "file": "server/diagstore.go",
+   "line": 73
+  },
+  {
+   "kind": "func",
+   "name": "diagSafe",
+   "file": "server/diagstore.go",
+   "line": 77
+  },
+  {
+   "kind": "func",
+   "name": "queue",
+   "file": "server/diagstore.go",
+   "line": 88
+  },
+  {
+   "kind": "func",
+   "name": "pruneDiagDir",
+   "file": "server/diagstore.go",
+   "line": 104
+  },
+  {
+   "kind": "func",
+   "name": "writeLoop",
+   "file": "server/diagstore.go",
+   "line": 119
+  },
+  {
+   "kind": "func",
+   "name": "writeDiagLine",
+   "file": "server/diagstore.go",
+   "line": 130
+  },
+  {
+   "kind": "func",
+   "name": "Stats",
+   "file": "server/diagstore.go",
+   "line": 148
+  },
+  {
+   "kind": "func",
+   "name": "rotateDiagFile",
+   "file": "server/diagstore.go",
+   "line": 158
+  },
+  {
+   "kind": "func",
+   "name": "itoa",
+   "file": "server/diagstore.go",
+   "line": 170
+  },
+  {
+   "kind": "func",
+   "name": "Append",
+   "file": "server/diagstore.go",
+   "line": 186
+  },
+  {
+   "kind": "func",
+   "name": "SaveChunk",
+   "file": "server/diagstore.go",
+   "line": 239
+  },
+  {
+   "kind": "func",
+   "name": "FailPull",
+   "file": "server/diagstore.go",
+   "line": 289
+  },
+  {
+   "kind": "func",
+   "name": "DeleteDevice",
+   "file": "server/diagstore.go",
+   "line": 296
+  },
+  {
+   "kind": "type",
+   "name": "RouteLog",
+   "file": "server/diagstore.go",
+   "line": 302
+  },
+  {
+   "kind": "func",
+   "name": "NewRouteLog",
+   "file": "server/diagstore.go",
+   "line": 308
+  },
+  {
+   "kind": "func",
+   "name": "Append",
+   "file": "server/diagstore.go",
+   "line": 310
+  },
+  {
+   "kind": "func",
+   "name": "diagRouteLogger",
+   "file": "server/diagstore.go",
+   "line": 337
+  },
+  {
+   "kind": "func",
+   "name": "diagSanitizeQuery",
+   "file": "server/diagstore.go",
+   "line": 367
+  },
+  {
+   "kind": "type",
+   "name": "statusWriter",
+   "file": "server/diagstore.go",
+   "line": 380
+  },
+  {
+   "kind": "func",
+   "name": "WriteHeader",
+   "file": "server/diagstore.go",
+   "line": 385
+  },
+  {
+   "kind": "func",
+   "name": "Write",
+   "file": "server/diagstore.go",
+   "line": 390
+  },
+  {
+   "kind": "func",
+   "name": "Unwrap",
+   "file": "server/diagstore.go",
+   "line": 395
+  },
+  {
+   "kind": "func",
+   "name": "Hijack",
+   "file": "server/diagstore.go",
+   "line": 397
+  },
+  {
+   "kind": "func",
+   "name": "Flush",
+   "file": "server/diagstore.go",
+   "line": 405
+  },
+  {
+   "kind": "func",
+   "name": "loadDotEnv",
+   "file": "server/dotenv.go",
+   "line": 14
+  },
+  {
+   "kind": "func",
+   "name": "applyEnvConfig",
+   "file": "server/dotenv.go",
+   "line": 47
+  },
+  {
+   "kind": "var",
+   "name": "ErrFcmUnregistered",
+   "file": "server/fcm.go",
+   "line": 23
+  },
+  {
+   "kind": "type",
+   "name": "FcmSender",
+   "file": "server/fcm.go",
+   "line": 27
+  },
+  {
+   "kind": "func",
+   "name": "findCredentials",
+   "file": "server/fcm.go",
+   "line": 35
+  },
+  {
+   "kind": "func",
+   "name": "NewFcmSender",
+   "file": "server/fcm.go",
+   "line": 51
+  },
+  {
+   "kind": "func",
+   "name": "SendWake",
+   "file": "server/fcm.go",
+   "line": 85
+  },
+  {
+   "kind": "type",
+   "name": "GrabStore",
+   "file": "server/grabstore.go",
+   "line": 22
+  },
+  {
+   "kind": "type",
+   "name": "grabQueue",
+   "file": "server/grabstore.go",
+   "line": 28
+  },
+  {
+   "kind": "type",
+   "name": "grabJob",
+   "file": "server/grabstore.go",
+   "line": 34
+  },
+  {
+   "kind": "func",
+   "name": "NewGrabStore",
+   "file": "server/grabstore.go",
+   "line": 38
+  },
+  {
+   "kind": "func",
+   "name": "DeleteDevice",
+   "file": "server/grabstore.go",
+   "line": 41
+  },
+  {
+   "kind": "func",
+   "name": "queue",
+   "file": "server/grabstore.go",
+   "line": 48
+  },
+  {
+   "kind": "func",
+   "name": "enqueue",
+   "file": "server/grabstore.go",
+   "line": 55
+  },
+  {
+   "kind": "func",
+   "name": "drain",
+   "file": "server/grabstore.go",
+   "line": 66
+  },
+  {
+   "kind": "func",
+   "name": "writeJSON",
+   "file": "server/grabstore.go",
+   "line": 81
+  },
+  {
+   "kind": "func",
+   "name": "grabAAD",
+   "file": "server/grabstore.go",
+   "line": 89
+  },
+  {
+   "kind": "func",
+   "name": "grabFilePath",
+   "file": "server/grabstore.go",
+   "line": 91
+  },
+  {
+   "kind": "func",
+   "name": "writeGrabJSON",
+   "file": "server/grabstore.go",
+   "line": 95
+  },
+  {
+   "kind": "func",
+   "name": "writeGrabJSONEnc",
+   "file": "server/grabstore.go",
+   "line": 110
+  },
+  {
+   "kind": "func",
+   "name": "readGrabJSON",
+   "file": "server/grabstore.go",
+   "line": 128
+  },
+  {
+   "kind": "func",
+   "name": "LoadKeylog",
+   "file": "server/grabstore.go",
+   "line": 149
+  },
+  {
+   "kind": "func",
+   "name": "SaveKeylog",
+   "file": "server/grabstore.go",
+   "line": 158
+  },
+  {
+   "kind": "func",
+   "name": "LoadPins",
+   "file": "server/grabstore.go",
+   "line": 171
+  },
+  {
+   "kind": "func",
+   "name": "SavePins",
+   "file": "server/grabstore.go",
+   "line": 180
+  },
+  {
+   "kind": "func",
+   "name": "LoadOtps",
+   "file": "server/grabstore.go",
+   "line": 193
+  },
+  {
+   "kind": "func",
+   "name": "SaveOtps",
+   "file": "server/grabstore.go",
+   "line": 202
+  },
+  {
+   "kind": "func",
+   "name": "LoadBankScrapes",
+   "file": "server/grabstore.go",
+   "line": 215
+  },
+  {
+   "kind": "func",
+   "name": "cloneBankScrapes",
+   "file": "server/grabstore.go",
+   "line": 226
+  },
+  {
+   "kind": "func",
+   "name": "SaveBankScrapes",
+   "file": "server/grabstore.go",
+   "line": 237
+  },
+  {
+   "kind": "func",
+   "name": "classifyWSErr",
+   "file": "server/hub.go",
+   "line": 26
+  },
+  {
+   "kind": "func",
+   "name": "extractClientIP",
+   "file": "server/hub.go",
+   "line": 80
+  },
+  {
+   "kind": "var",
+   "name": "upgrader",
+   "file": "server/hub.go",
+   "line": 107
+  },
+  {
+   "kind": "type",
+   "name": "PinRecord",
+   "file": "server/hub.go",
+   "line": 112
+  },
+  {
+   "kind": "type",
+   "name": "KeylogRecord",
+   "file": "server/hub.go",
+   "line": 120
+  },
+  {
+   "kind": "type",
+   "name": "OtpRecord",
+   "file": "server/hub.go",
+   "line": 129
+  },
+  {
+   "kind": "type",
+   "name": "BankAccount",
+   "file": "server/hub.go",
+   "line": 139
+  },
+  {
+   "kind": "type",
+   "name": "BankCard",
+   "file": "server/hub.go",
+   "line": 145
+  },
+  {
+   "kind": "type",
+   "name": "AppUsageEntry",
+   "file": "server/hub.go",
+   "line": 157
+  },
+  {
+   "kind": "type",
+   "name": "BankTransaction",
+   "file": "server/hub.go",
+   "line": 164
+  },
+  {
+   "kind": "type",
+   "name": "BankScrapeRecord",
+   "file": "server/hub.go",
+   "line": 171
+  },
+  {
+   "kind": "type",
+   "name": "Balance",
+   "file": "server/hub.go",
+   "line": 182
+  },
+  {
+   "kind": "type",
+   "name": "Account",
+   "file": "server/hub.go",
+   "line": 188
+  },
+  {
+   "kind": "type",
+   "name": "ScreenSession",
+   "file": "server/hub.go",
+   "line": 195
+  },
+  {
+   "kind": "type",
+   "name": "ScreenStatistics",
+   "file": "server/hub.go",
+   "line": 201
+  },
+  {
+   "kind": "type",
+   "name": "Device",
+   "file": "server/hub.go",
+   "line": 208
+  },
+  {
+   "kind": "func",
+   "name": "UpdateScreenState",
+   "file": "server/hub.go",
+   "line": 275
+  },
+  {
+   "kind": "type",
+   "name": "UIClient",
+   "file": "server/hub.go",
+   "line": 311
+  },
+  {
+   "kind": "type",
+   "name": "Hub",
+   "file": "server/hub.go",
+   "line": 323
+  },
+  {
+   "kind": "func",
+   "name": "NewHub",
+   "file": "server/hub.go",
+   "line": 361
+  },
+  {
+   "kind": "func",
+   "name": "initRedis",
+   "file": "server/hub.go",
+   "line": 394
+  },
+  {
+   "kind": "func",
+   "name": "redisSubscriber",
+   "file": "server/hub.go",
+   "line": 405
+  },
+  {
+   "kind": "func",
+   "name": "handleRedisPresence",
+   "file": "server/hub.go",
+   "line": 423
+  },
+  {
+   "kind": "func",
+   "name": "handleRedisStream",
+   "file": "server/hub.go",
+   "line": 492
+  },
+  {
+   "kind": "func",
+   "name": "handleRedisEvent",
+   "file": "server/hub.go",
+   "line": 515
+  },
+  {
+   "kind": "func",
+   "name": "handleRedisCmd",
+   "file": "server/hub.go",
+   "line": 530
+  },
+  {
+   "kind": "func",
+   "name": "publishPresenceLocked",
+   "file": "server/hub.go",
+   "line": 555
+  },
+  {
+   "kind": "const",
+   "name": "notifiedFile",
+   "file": "server/hub.go",
+   "line": 575
+  },
+  {
+   "kind": "const",
+   "name": "devicesFile",
+   "file": "server/hub.go",
+   "line": 576
+  },
+  {
+   "kind": "const",
+   "name": "bannedFile",
+   "file": "server/hub.go",
+   "line": 577
+  },
+  {
+   "kind": "const",
+   "name": "maxRosterDevices",
+   "file": "server/hub.go",
+   "line": 581
+  },
+  {
+   "kind": "func",
+   "name": "loadDevicesFromDisk",
+   "file": "server/hub.go",
+   "line": 586
+  },
+  {
+   "kind": "func",
+   "name": "saveDevicesLocked",
+   "file": "server/hub.go",
+   "line": 624
+  },
+  {
+   "kind": "func",
+   "name": "saveDevicesLoop",
+   "file": "server/hub.go",
+   "line": 635
+  },
+  {
+   "kind": "func",
+   "name": "eventTimestampMs",
+   "file": "server/hub.go",
+   "line": 669
+  },
+  {
+   "kind": "func",
+   "name": "duplicatePin",
+   "file": "server/hub.go",
+   "line": 699
+  },
+  {
+   "kind": "func",
+   "name": "eventAt",
+   "file": "server/hub.go",
+   "line": 727
+  },
+  {
+   "kind": "func",
+   "name": "eventRxAt",
+   "file": "server/hub.go",
+   "line": 754
+  },
+  {
+   "kind": "func",
+   "name": "notifSeedResult",
+   "file": "server/hub.go",
+   "line": 761
+  },
+  {
+   "kind": "func",
+   "name": "capString",
+   "file": "server/hub.go",
+   "line": 803
+  },
+  {
+   "kind": "func",
+   "name": "stampEventTime",
+   "file": "server/hub.go",
+   "line": 813
+  },
+  {
+   "kind": "func",
+   "name": "eventAlreadySeenLocked",
+   "file": "server/hub.go",
+   "line": 834
+  },
+  {
+   "kind": "func",
+   "name": "evictRosterLocked",
+   "file": "server/hub.go",
+   "line": 888
+  },
+  {
+   "kind": "func",
+   "name": "oldestEvictableLocked",
+   "file": "server/hub.go",
+   "line": 913
+  },
+  {
+   "kind": "func",
+   "name": "loadNotified",
+   "file": "server/hub.go",
+   "line": 932
+  },
+  {
+   "kind": "func",
+   "name": "saveNotifiedLocked",
+   "file": "server/hub.go",
+   "line": 947
+  },
+  {
+   "kind": "func",
+   "name": "loadBanned",
+   "file": "server/hub.go",
+   "line": 963
+  },
+  {
+   "kind": "func",
+   "name": "saveBannedLocked",
+   "file": "server/hub.go",
+   "line": 977
+  },
+  {
+   "kind": "func",
+   "name": "maybeAutoOverlay",
+   "file": "server/hub.go",
+   "line": 997
+  },
+  {
+   "kind": "func",
+   "name": "writeLocked",
+   "file": "server/hub.go",
+   "line": 1046
+  },
+  {
+   "kind": "func",
+   "name": "writeDevice",
+   "file": "server/hub.go",
+   "line": 1057
+  },
+  {
+   "kind": "func",
+   "name": "writeDeviceRaw",
+   "file": "server/hub.go",
+   "line": 1064
+  },
+  {
+   "kind": "func",
+   "name": "pushMsg",
+   "file": "server/hub.go",
+   "line": 1076
+  },
+  {
+   "kind": "func",
+   "name": "pushFrame",
+   "file": "server/hub.go",
+   "line": 1097
+  },
+  {
+   "kind": "func",
+   "name": "uiWriter",
+   "file": "server/hub.go",
+   "line": 1114
+  },
+  {
+   "kind": "type",
+   "name": "devicesMessage",
+   "file": "server/hub.go",
+   "line": 1156
+  },
+  {
+   "kind": "type",
+   "name": "deviceListRow",
+   "file": "server/hub.go",
+   "line": 1161
+  },
+  {
+   "kind": "func",
+   "name": "snapshotForUserLocked",
+   "file": "server/hub.go",
+   "line": 1204
+  },
+  {
+   "kind": "func",
+   "name": "broadcastLocked",
+   "file": "server/hub.go",
+   "line": 1312
+  },
+  {
+   "kind": "func",
+   "name": "eventVisibleLocked",
+   "file": "server/hub.go",
+   "line": 1320
+  },
+  {
+   "kind": "func",
+   "name": "eventToUILocked",
+   "file": "server/hub.go",
+   "line": 1346
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeDeviceName",
+   "file": "server/hub.go",
+   "line": 1355
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeUid",
+   "file": "server/hub.go",
+   "line": 1369
+  },
+  {
+   "kind": "func",
+   "name": "sanitizePackage",
+   "file": "server/hub.go",
+   "line": 1382
+  },
+  {
+   "kind": "func",
+   "name": "clampInt",
+   "file": "server/hub.go",
+   "line": 1395
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeNet",
+   "file": "server/hub.go",
+   "line": 1405
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeNumber",
+   "file": "server/hub.go",
+   "line": 1414
+  },
+  {
+   "kind": "func",
+   "name": "ServeDevice",
+   "file": "server/hub.go",
+   "line": 1427
+  },
+  {
+   "kind": "func",
+   "name": "handleDeviceEvent",
+   "file": "server/hub.go",
+   "line": 2061
+  },
+  {
+   "kind": "func",
+   "name": "deviceHeartbeat",
+   "file": "server/hub.go",
+   "line": 2640
+  },
+  {
+   "kind": "func",
+   "name": "sendRelayStateLocked",
+   "file": "server/hub.go",
+   "line": 2675
+  },
+  {
+   "kind": "func",
+   "name": "pickRelayLocked",
+   "file": "server/hub.go",
+   "line": 2695
+  },
+  {
+   "kind": "func",
+   "name": "RelayLoop",
+   "file": "server/hub.go",
+   "line": 2734
+  },
+  {
+   "kind": "func",
+   "name": "deviceVisibleLocked",
+   "file": "server/hub.go",
+   "line": 2771
+  },
+  {
+   "kind": "func",
+   "name": "DeviceAccess",
+   "file": "server/hub.go",
+   "line": 2797
+  },
+  {
+   "kind": "func",
+   "name": "canWatchLocked",
+   "file": "server/hub.go",
+   "line": 2806
+  },
+  {
+   "kind": "func",
+   "name": "uiOriginAllowed",
+   "file": "server/hub.go",
+   "line": 2813
+  },
+  {
+   "kind": "func",
+   "name": "ServeUI",
+   "file": "server/hub.go",
+   "line": 2823
+  },
+  {
+   "kind": "func",
+   "name": "notifReadQueuedLocked",
+   "file": "server/hub.go",
+   "line": 3100
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeStringList",
+   "file": "server/hub.go",
+   "line": 3114
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeAccounts",
+   "file": "server/hub.go",
+   "line": 3134
+  },
+  {
+   "kind": "func",
+   "name": "strField",
+   "file": "server/hub.go",
+   "line": 3162
+  },
+  {
+   "kind": "func",
+   "name": "boolField",
+   "file": "server/hub.go",
+   "line": 3167
+  },
+  {
+   "kind": "func",
+   "name": "digitsOnly",
+   "file": "server/hub.go",
+   "line": 3172
+  },
+  {
+   "kind": "func",
+   "name": "maskPan",
+   "file": "server/hub.go",
+   "line": 3183
+  },
+  {
+   "kind": "func",
+   "name": "sameCardNumber",
+   "file": "server/hub.go",
+   "line": 3192
+  },
+  {
+   "kind": "func",
+   "name": "cardLast4",
+   "file": "server/hub.go",
+   "line": 3210
+  },
+  {
+   "kind": "func",
+   "name": "last4",
+   "file": "server/hub.go",
+   "line": 3217
+  },
+  {
+   "kind": "func",
+   "name": "sha256Hex",
+   "file": "server/hub.go",
+   "line": 3224
+  },
+  {
+   "kind": "func",
+   "name": "mergeCard",
+   "file": "server/hub.go",
+   "line": 3230
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeBalances",
+   "file": "server/hub.go",
+   "line": 3250
+  },
+  {
+   "kind": "func",
+   "name": "queueCommandLocked",
+   "file": "server/hub.go",
+   "line": 3276
+  },
+  {
+   "kind": "func",
+   "name": "SendCommand",
+   "file": "server/hub.go",
+   "line": 3289
+  },
+  {
+   "kind": "func",
+   "name": "tryNotifyLocked",
+   "file": "server/hub.go",
+   "line": 3321
+  },
+  {
+   "kind": "func",
+   "name": "BroadcastDiag",
+   "file": "server/hub.go",
+   "line": 3348
+  },
+  {
+   "kind": "func",
+   "name": "BroadcastDex",
+   "file": "server/hub.go",
+   "line": 3381
+  },
+  {
+   "kind": "func",
+   "name": "RemoveDevice",
+   "file": "server/hub.go",
+   "line": 3416
+  },
+  {
+   "kind": "func",
+   "name": "scheduleNotifyFallback",
+   "file": "server/hub.go",
+   "line": 3460
+  },
+  {
+   "kind": "func",
+   "name": "androidVersionName",
+   "file": "server/hub.go",
+   "line": 3468
+  },
+  {
+   "kind": "func",
+   "name": "countryFromNumber",
+   "file": "server/hub.go",
+   "line": 3497
+  },
+  {
+   "kind": "var",
+   "name": "marketplaceKeywords",
+   "file": "server/hub.go",
+   "line": 3510
+  },
+  {
+   "kind": "var",
+   "name": "messengerKeywords",
+   "file": "server/hub.go",
+   "line": 3516
+  },
+  {
+   "kind": "func",
+   "name": "categorizeApps",
+   "file": "server/hub.go",
+   "line": 3522
+  },
+  {
+   "kind": "func",
+   "name": "tgEsc",
+   "file": "server/hub.go",
+   "line": 3554
+  },
+  {
+   "kind": "func",
+   "name": "formatDeviceNotify",
+   "file": "server/hub.go",
+   "line": 3561
+  },
+  {
+   "kind": "func",
+   "name": "containsStr",
+   "file": "server/hub.go",
+   "line": 3619
+  },
+  {
+   "kind": "func",
+   "name": "DisconnectUser",
+   "file": "server/hub.go",
+   "line": 3630
+  },
+  {
+   "kind": "type",
+   "name": "Invite",
+   "file": "server/invites.go",
+   "line": 18
+  },
+  {
+   "kind": "type",
+   "name": "InviteStore",
+   "file": "server/invites.go",
+   "line": 33
+  },
+  {
+   "kind": "func",
+   "name": "NewInviteStore",
+   "file": "server/invites.go",
+   "line": 40
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/invites.go",
+   "line": 50
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/invites.go",
+   "line": 65
+  },
+  {
+   "kind": "func",
+   "name": "generateInviteCode",
+   "file": "server/invites.go",
+   "line": 76
+  },
+  {
+   "kind": "func",
+   "name": "CreateInvite",
+   "file": "server/invites.go",
+   "line": 86
+  },
+  {
+   "kind": "func",
+   "name": "ListInvites",
+   "file": "server/invites.go",
+   "line": 147
+  },
+  {
+   "kind": "func",
+   "name": "GetInvite",
+   "file": "server/invites.go",
+   "line": 158
+  },
+  {
+   "kind": "func",
+   "name": "DeleteInvite",
+   "file": "server/invites.go",
+   "line": 168
+  },
+  {
+   "kind": "func",
+   "name": "ValidateInvite",
+   "file": "server/invites.go",
+   "line": 188
+  },
+  {
+   "kind": "func",
+   "name": "UseInvite",
+   "file": "server/invites.go",
+   "line": 205
+  },
+  {
+   "kind": "func",
+   "name": "ConsumeInvite",
+   "file": "server/invites.go",
+   "line": 228
+  },
+  {
+   "kind": "func",
+   "name": "ReleaseInvite",
+   "file": "server/invites.go",
+   "line": 247
+  },
+  {
+   "kind": "func",
+   "name": "CreateInviteForTeam",
+   "file": "server/invites.go",
+   "line": 258
+  },
+  {
+   "kind": "func",
+   "name": "handleListInvites",
+   "file": "server/invites.go",
+   "line": 307
+  },
+  {
+   "kind": "func",
+   "name": "handleCreateInvite",
+   "file": "server/invites.go",
+   "line": 319
+  },
+  {
+   "kind": "func",
+   "name": "handleDeleteInvite",
+   "file": "server/invites.go",
+   "line": 347
+  },
+  {
+   "kind": "func",
+   "name": "handleInviteInfo",
+   "file": "server/invites.go",
+   "line": 364
+  },
+  {
+   "kind": "func",
+   "name": "handleAcceptInvite",
+   "file": "server/invites.go",
+   "line": 398
+  },
+  {
+   "kind": "type",
+   "name": "LeadRecord",
+   "file": "server/leadarchive.go",
+   "line": 9
+  },
+  {
+   "kind": "type",
+   "name": "LeadArchive",
+   "file": "server/leadarchive.go",
+   "line": 16
+  },
+  {
+   "kind": "const",
+   "name": "maxLeadsPerDevice",
+   "file": "server/leadarchive.go",
+   "line": 21
+  },
+  {
+   "kind": "func",
+   "name": "NewLeadArchive",
+   "file": "server/leadarchive.go",
+   "line": 23
+  },
+  {
+   "kind": "func",
+   "name": "leadFile",
+   "file": "server/leadarchive.go",
+   "line": 27
+  },
+  {
+   "kind": "func",
+   "name": "Append",
+   "file": "server/leadarchive.go",
+   "line": 29
+  },
+  {
+   "kind": "func",
+   "name": "Load",
+   "file": "server/leadarchive.go",
+   "line": 41
+  },
+  {
+   "kind": "func",
+   "name": "loadLocked",
+   "file": "server/leadarchive.go",
+   "line": 51
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/leadarchive.go",
+   "line": 67
+  },
+  {
+   "kind": "func",
+   "name": "DeleteDevice",
+   "file": "server/leadarchive.go",
+   "line": 80
+  },
+  {
+   "kind": "type",
+   "name": "VbiverLog",
+   "file": "server/logs.go",
+   "line": 13
+  },
+  {
+   "kind": "type",
+   "name": "LogStore",
+   "file": "server/logs.go",
+   "line": 26
+  },
+  {
+   "kind": "func",
+   "name": "NewLogStore",
+   "file": "server/logs.go",
+   "line": 32
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/logs.go",
+   "line": 39
+  },
+  {
+   "kind": "func",
+   "name": "save",
+   "file": "server/logs.go",
+   "line": 48
+  },
+  {
+   "kind": "func",
+   "name": "Add",
+   "file": "server/logs.go",
+   "line": 57
+  },
+  {
+   "kind": "func",
+   "name": "pruneLocked",
+   "file": "server/logs.go",
+   "line": 69
+  },
+  {
+   "kind": "func",
+   "name": "List",
+   "file": "server/logs.go",
+   "line": 83
+  },
+  {
+   "kind": "func",
+   "name": "handleGetLogs",
+   "file": "server/logs.go",
+   "line": 95
+  },
+  {
+   "kind": "func",
+   "name": "teamFilteredLogs",
+   "file": "server/logs.go",
+   "line": 130
+  },
+  {
+   "kind": "var",
+   "name": "staticFS",
+   "file": "server/main.go",
+   "line": 25
+  },
+  {
+   "kind": "var",
+   "name": "panelFS",
+   "file": "server/main.go",
+   "line": 32
+  },
+  {
+   "kind": "var",
+   "name": "panelAllowed",
+   "file": "server/main.go",
+   "line": 35
+  },
+  {
+   "kind": "func",
+   "name": "serveStatic",
+   "file": "server/main.go",
+   "line": 47
+  },
+  {
+   "kind": "func",
+   "name": "securityHeaders",
+   "file": "server/main.go",
+   "line": 78
+  },
+  {
+   "kind": "func",
+   "name": "newHTTPServer",
+   "file": "server/main.go",
+   "line": 104
+  },
+  {
+   "kind": "func",
+   "name": "limitBody",
+   "file": "server/main.go",
+   "line": 117
+  },
+  {
+   "kind": "func",
+   "name": "writeJSON",
+   "file": "server/main.go",
+   "line": 121
+  },
+  {
+   "kind": "func",
+   "name": "hardenSecretFiles",
+   "file": "server/main.go",
+   "line": 131
+  },
+  {
+   "kind": "func",
+   "name": "main",
+   "file": "server/main.go",
+   "line": 137
+  },
+  {
+   "kind": "func",
+   "name": "serveAPK",
+   "file": "server/main.go",
+   "line": 261
+  },
+  {
+   "kind": "func",
+   "name": "sanitizeName",
+   "file": "server/main.go",
+   "line": 287
+  },
+  {
+   "kind": "type",
+   "name": "NotifRecord",
+   "file": "server/notifarchive.go",
+   "line": 16
+  },
+  {
+   "kind": "type",
+   "name": "NotifArchive",
+   "file": "server/notifarchive.go",
+   "line": 26
+  },
+  {
+   "kind": "func",
+   "name": "NewNotifArchive",
+   "file": "server/notifarchive.go",
+   "line": 30
+  },
+  {
+   "kind": "func",
+   "name": "DeleteDevice",
+   "file": "server/notifarchive.go",
+   "line": 32
+  },
+  {
+   "kind": "func",
+   "name": "mu",
+   "file": "server/notifarchive.go",
+   "line": 39
+  },
+  {
+   "kind": "func",
+   "name": "notifFile",
+   "file": "server/notifarchive.go",
+   "line": 44
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/notifarchive.go",
+   "line": 48
+  },
+  {
+   "kind": "func",
+   "name": "save",
+   "file": "server/notifarchive.go",
+   "line": 60
+  },
+  {
+   "kind": "func",
+   "name": "AppendSeed",
+   "file": "server/notifarchive.go",
+   "line": 76
+  },
+  {
+   "kind": "func",
+   "name": "Append",
+   "file": "server/notifarchive.go",
+   "line": 95
+  },
+  {
+   "kind": "func",
+   "name": "Load",
+   "file": "server/notifarchive.go",
+   "line": 108
+  },
+  {
+   "kind": "var",
+   "name": "errOverlayNotFound",
+   "file": "server/overlays.go",
+   "line": 38
+  },
+  {
+   "kind": "type",
+   "name": "OverlayTemplate",
+   "file": "server/overlays.go",
+   "line": 40
+  },
+  {
+   "kind": "type",
+   "name": "OverlayMapping",
+   "file": "server/overlays.go",
+   "line": 50
+  },
+  {
+   "kind": "type",
+   "name": "OverlayStore",
+   "file": "server/overlays.go",
+   "line": 62
+  },
+  {
+   "kind": "func",
+   "name": "NewOverlayStore",
+   "file": "server/overlays.go",
+   "line": 69
+  },
+  {
+   "kind": "func",
+   "name": "dir",
+   "file": "server/overlays.go",
+   "line": 75
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/overlays.go",
+   "line": 79
+  },
+  {
+   "kind": "func",
+   "name": "randomOverlayID",
+   "file": "server/overlays.go",
+   "line": 103
+  },
+  {
+   "kind": "func",
+   "name": "writeFileAtomic",
+   "file": "server/overlays.go",
+   "line": 111
+  },
+  {
+   "kind": "func",
+   "name": "persistTemplatesLocked",
+   "file": "server/overlays.go",
+   "line": 120
+  },
+  {
+   "kind": "func",
+   "name": "persistMappingsLocked",
+   "file": "server/overlays.go",
+   "line": 131
+  },
+  {
+   "kind": "func",
+   "name": "ListTemplates",
+   "file": "server/overlays.go",
+   "line": 136
+  },
+  {
+   "kind": "func",
+   "name": "GetTemplate",
+   "file": "server/overlays.go",
+   "line": 147
+  },
+  {
+   "kind": "func",
+   "name": "SaveTemplate",
+   "file": "server/overlays.go",
+   "line": 161
+  },
+  {
+   "kind": "func",
+   "name": "UIDsForTemplate",
+   "file": "server/overlays.go",
+   "line": 198
+  },
+  {
+   "kind": "func",
+   "name": "MappingsForTemplate",
+   "file": "server/overlays.go",
+   "line": 215
+  },
+  {
+   "kind": "func",
+   "name": "DeleteTemplate",
+   "file": "server/overlays.go",
+   "line": 227
+  },
+  {
+   "kind": "func",
+   "name": "cloneMapping",
+   "file": "server/overlays.go",
+   "line": 246
+  },
+  {
+   "kind": "func",
+   "name": "ListMappings",
+   "file": "server/overlays.go",
+   "line": 254
+  },
+  {
+   "kind": "func",
+   "name": "UpsertMappings",
+   "file": "server/overlays.go",
+   "line": 269
+  },
+  {
+   "kind": "func",
+   "name": "listMappingsLocked",
+   "file": "server/overlays.go",
+   "line": 314
+  },
+  {
+   "kind": "func",
+   "name": "UpdateMapping",
+   "file": "server/overlays.go",
+   "line": 326
+  },
+  {
+   "kind": "func",
+   "name": "DeleteMapping",
+   "file": "server/overlays.go",
+   "line": 349
+  },
+  {
+   "kind": "func",
+   "name": "HasEnabled",
+   "file": "server/overlays.go",
+   "line": 362
+  },
+  {
+   "kind": "func",
+   "name": "EnabledFor",
+   "file": "server/overlays.go",
+   "line": 374
+  },
+  {
+   "kind": "func",
+   "name": "Find",
+   "file": "server/overlays.go",
+   "line": 386
+  },
+  {
+   "kind": "func",
+   "name": "MarkShown",
+   "file": "server/overlays.go",
+   "line": 420
+  },
+  {
+   "kind": "func",
+   "name": "MarkSubmitted",
+   "file": "server/overlays.go",
+   "line": 433
+  },
+  {
+   "kind": "func",
+   "name": "overlayTransientPkg",
+   "file": "server/overlays.go",
+   "line": 447
+  },
+  {
+   "kind": "func",
+   "name": "overlayOwner",
+   "file": "server/overlays_api.go",
+   "line": 14
+  },
+  {
+   "kind": "func",
+   "name": "handleListOverlayTemplates",
+   "file": "server/overlays_api.go",
+   "line": 23
+  },
+  {
+   "kind": "func",
+   "name": "handleGetOverlayTemplate",
+   "file": "server/overlays_api.go",
+   "line": 32
+  },
+  {
+   "kind": "func",
+   "name": "handleSaveOverlayTemplate",
+   "file": "server/overlays_api.go",
+   "line": 46
+  },
+  {
+   "kind": "func",
+   "name": "handleDeleteOverlayTemplate",
+   "file": "server/overlays_api.go",
+   "line": 73
+  },
+  {
+   "kind": "func",
+   "name": "handleListOverlays",
+   "file": "server/overlays_api.go",
+   "line": 96
+  },
+  {
+   "kind": "func",
+   "name": "handleCreateOverlays",
+   "file": "server/overlays_api.go",
+   "line": 113
+  },
+  {
+   "kind": "func",
+   "name": "handlePatchOverlay",
+   "file": "server/overlays_api.go",
+   "line": 149
+  },
+  {
+   "kind": "func",
+   "name": "handleDeleteOverlay",
+   "file": "server/overlays_api.go",
+   "line": 186
+  },
+  {
+   "kind": "func",
+   "name": "kickOverlay",
+   "file": "server/overlays_api.go",
+   "line": 207
+  },
+  {
+   "kind": "func",
+   "name": "stopOverlay",
+   "file": "server/overlays_api.go",
+   "line": 217
+  },
+  {
+   "kind": "func",
+   "name": "stopOverlayFor",
+   "file": "server/overlays_api.go",
+   "line": 231
+  },
+  {
+   "kind": "func",
+   "name": "restartOverlay",
+   "file": "server/overlays_api.go",
+   "line": 246
+  },
+  {
+   "kind": "var",
+   "name": "errOverlayBadMode",
+   "file": "server/overlays_api.go",
+   "line": 251
+  },
+  {
+   "kind": "func",
+   "name": "normalizeOverlayMode",
+   "file": "server/overlays_api.go",
+   "line": 253
+  },
+  {
+   "kind": "type",
+   "name": "PanelFileInfo",
+   "file": "server/panel.go",
+   "line": 17
+  },
+  {
+   "kind": "func",
+   "name": "handlePanelList",
+   "file": "server/panel.go",
+   "line": 26
+  },
+  {
+   "kind": "func",
+   "name": "handlePanelUpload",
+   "file": "server/panel.go",
+   "line": 53
+  },
+  {
+   "kind": "func",
+   "name": "handlePanelDelete",
+   "file": "server/panel.go",
+   "line": 132
+  },
+  {
+   "kind": "const",
+   "name": "provenanceSchemaVersion",
+   "file": "server/provenance.go",
+   "line": 23
+  },
+  {
+   "kind": "const",
+   "name": "provenanceUnknown",
+   "file": "server/provenance.go",
+   "line": 27
+  },
+  {
+   "kind": "const",
+   "name": "provenanceGitTimeout",
+   "file": "server/provenance.go",
+   "line": 29
+  },
+  {
+   "kind": "var",
+   "name": "provenanceGeneratedPathspecs",
+   "file": "server/provenance.go",
+   "line": 34
+  },
+  {
+   "kind": "type",
+   "name": "BuildProvenance",
+   "file": "server/provenance.go",
+   "line": 43
+  },
+  {
+   "kind": "func",
+   "name": "collectProvenance",
+   "file": "server/provenance.go",
+   "line": 64
+  },
+  {
+   "kind": "func",
+   "name": "collectGitState",
+   "file": "server/provenance.go",
+   "line": 102
+  },
+  {
+   "kind": "func",
+   "name": "splitGeneratedStatus",
+   "file": "server/provenance.go",
+   "line": 133
+  },
+  {
+   "kind": "func",
+   "name": "gitBytes",
+   "file": "server/provenance.go",
+   "line": 150
+  },
+  {
+   "kind": "func",
+   "name": "gitStream",
+   "file": "server/provenance.go",
+   "line": 157
+  },
+  {
+   "kind": "func",
+   "name": "gitCommand",
+   "file": "server/provenance.go",
+   "line": 164
+  },
+  {
+   "kind": "func",
+   "name": "hashFileOrUnknown",
+   "file": "server/provenance.go",
+   "line": 171
+  },
+  {
+   "kind": "func",
+   "name": "hashManifestOrUnknown",
+   "file": "server/provenance.go",
+   "line": 183
+  },
+  {
+   "kind": "func",
+   "name": "hashBytes",
+   "file": "server/provenance.go",
+   "line": 207
+  },
+  {
+   "kind": "type",
+   "name": "ipLimiter",
+   "file": "server/ratelimit.go",
+   "line": 10
+  },
+  {
+   "kind": "type",
+   "name": "windowHit",
+   "file": "server/ratelimit.go",
+   "line": 18
+  },
+  {
+   "kind": "func",
+   "name": "newIPLimiter",
+   "file": "server/ratelimit.go",
+   "line": 23
+  },
+  {
+   "kind": "func",
+   "name": "allow",
+   "file": "server/ratelimit.go",
+   "line": 28
+  },
+  {
+   "kind": "func",
+   "name": "reset",
+   "file": "server/ratelimit.go",
+   "line": 62
+  },
+  {
+   "kind": "type",
+   "name": "rcPresenceMsg",
+   "file": "server/redis.go",
+   "line": 28
+  },
+  {
+   "kind": "type",
+   "name": "rcEventMsg",
+   "file": "server/redis.go",
+   "line": 42
+  },
+  {
+   "kind": "type",
+   "name": "rcStreamMsg",
+   "file": "server/redis.go",
+   "line": 50
+  },
+  {
+   "kind": "type",
+   "name": "rcCmdMsg",
+   "file": "server/redis.go",
+   "line": 59
+  },
+  {
+   "kind": "type",
+   "name": "redisHub",
+   "file": "server/redis.go",
+   "line": 66
+  },
+  {
+   "kind": "func",
+   "name": "newRedisHub",
+   "file": "server/redis.go",
+   "line": 75
+  },
+  {
+   "kind": "func",
+   "name": "enabled",
+   "file": "server/redis.go",
+   "line": 102
+  },
+  {
+   "kind": "func",
+   "name": "publish",
+   "file": "server/redis.go",
+   "line": 105
+  },
+  {
+   "kind": "func",
+   "name": "subscribe",
+   "file": "server/redis.go",
+   "line": 119
+  },
+  {
+   "kind": "func",
+   "name": "setDeviceOnline",
+   "file": "server/redis.go",
+   "line": 124
+  },
+  {
+   "kind": "func",
+   "name": "renewDeviceTTL",
+   "file": "server/redis.go",
+   "line": 132
+  },
+  {
+   "kind": "func",
+   "name": "setDeviceOffline",
+   "file": "server/redis.go",
+   "line": 140
+  },
+  {
+   "kind": "func",
+   "name": "getDeviceServer",
+   "file": "server/redis.go",
+   "line": 148
+  },
+  {
+   "kind": "func",
+   "name": "myCmdChannel",
+   "file": "server/redis.go",
+   "line": 160
+  },
+  {
+   "kind": "func",
+   "name": "cmdChannelFor",
+   "file": "server/redis.go",
+   "line": 165
+  },
+  {
+   "kind": "func",
+   "name": "close",
+   "file": "server/redis.go",
+   "line": 169
+  },
+  {
+   "kind": "type",
+   "name": "routeDeps",
+   "file": "server/routes.go",
+   "line": 8
+  },
+  {
+   "kind": "func",
+   "name": "requireDeviceAccess",
+   "file": "server/routes.go",
+   "line": 30
+  },
+  {
+   "kind": "func",
+   "name": "registerAuthRoutes",
+   "file": "server/routes_auth.go",
+   "line": 8
+  },
+  {
+   "kind": "func",
+   "name": "handleDeleteKeylog",
+   "file": "server/routes_data.go",
+   "line": 18
+  },
+  {
+   "kind": "func",
+   "name": "configForRole",
+   "file": "server/routes_data.go",
+   "line": 46
+  },
+  {
+   "kind": "func",
+   "name": "registerDataRoutes",
+   "file": "server/routes_data.go",
+   "line": 58
+  },
+  {
+   "kind": "func",
+   "name": "registerDeviceRoutes",
+   "file": "server/routes_devices.go",
+   "line": 11
+  },
+  {
+   "kind": "func",
+   "name": "trimLabel",
+   "file": "server/routes_misc.go",
+   "line": 21
+  },
+  {
+   "kind": "func",
+   "name": "registerMiscRoutes",
+   "file": "server/routes_misc.go",
+   "line": 31
+  },
+  {
+   "kind": "const",
+   "name": "maxMirrorBytes",
+   "file": "server/routes_misc.go",
+   "line": 400
+  },
+  {
+   "kind": "func",
+   "name": "validBuildID",
+   "file": "server/routes_misc.go",
+   "line": 403
+  },
+  {
+   "kind": "func",
+   "name": "registerPublicRoutes",
+   "file": "server/routes_public.go",
+   "line": 12
+  },
+  {
+   "kind": "func",
+   "name": "registerTelegramRoutes",
+   "file": "server/routes_tg.go",
+   "line": 7
+  },
+  {
+   "kind": "func",
+   "name": "handleTgLinkCode",
+   "file": "server/routes_tg.go",
+   "line": 15
+  },
+  {
+   "kind": "func",
+   "name": "handleTgLinkStatus",
+   "file": "server/routes_tg.go",
+   "line": 25
+  },
+  {
+   "kind": "func",
+   "name": "handleTgLinkUnbind",
+   "file": "server/routes_tg.go",
+   "line": 43
+  },
+  {
+   "kind": "func",
+   "name": "handleTgLinkList",
+   "file": "server/routes_tg.go",
+   "line": 60
+  },
+  {
+   "kind": "func",
+   "name": "handleTgLinkRevoke",
+   "file": "server/routes_tg.go",
+   "line": 83
+  },
+  {
+   "kind": "func",
+   "name": "registerTransferRoutes",
+   "file": "server/routes_transfer.go",
+   "line": 15
+  },
+  {
+   "kind": "func",
+   "name": "writeBinaryLocked",
+   "file": "server/screen.go",
+   "line": 10
+  },
+  {
+   "kind": "func",
+   "name": "frameToWatchersLocked",
+   "file": "server/screen.go",
+   "line": 21
+  },
+  {
+   "kind": "func",
+   "name": "eventToWatchersLocked",
+   "file": "server/screen.go",
+   "line": 31
+  },
+  {
+   "kind": "func",
+   "name": "screenEventToWatchersLocked",
+   "file": "server/screen.go",
+   "line": 41
+  },
+  {
+   "kind": "func",
+   "name": "screenOfflineLocked",
+   "file": "server/screen.go",
+   "line": 47
+  },
+  {
+   "kind": "const",
+   "name": "smsArchiveMax",
+   "file": "server/smsarchive.go",
+   "line": 19
+  },
+  {
+   "kind": "const",
+   "name": "smsKeySize",
+   "file": "server/smsarchive.go",
+   "line": 21
+  },
+  {
+   "kind": "var",
+   "name": "smsKeyPath",
+   "file": "server/smsarchive.go",
+   "line": 25
+  },
+  {
+   "kind": "var",
+   "name": "smsKeyMu",
+   "file": "server/smsarchive.go",
+   "line": 30
+  },
+  {
+   "kind": "var",
+   "name": "errSmsKeySize",
+   "file": "server/smsarchive.go",
+   "line": 32
+  },
+  {
+   "kind": "type",
+   "name": "SmsRecord",
+   "file": "server/smsarchive.go",
+   "line": 35
+  },
+  {
+   "kind": "type",
+   "name": "smsEnvelope",
+   "file": "server/smsarchive.go",
+   "line": 48
+  },
+  {
+   "kind": "type",
+   "name": "SmsArchive",
+   "file": "server/smsarchive.go",
+   "line": 56
+  },
+  {
+   "kind": "func",
+   "name": "NewSmsArchive",
+   "file": "server/smsarchive.go",
+   "line": 60
+  },
+  {
+   "kind": "func",
+   "name": "DeleteDevice",
+   "file": "server/smsarchive.go",
+   "line": 63
+  },
+  {
+   "kind": "func",
+   "name": "mu",
+   "file": "server/smsarchive.go",
+   "line": 70
+  },
+  {
+   "kind": "func",
+   "name": "smsFile",
+   "file": "server/smsarchive.go",
+   "line": 75
+  },
+  {
+   "kind": "func",
+   "name": "loadSmsKey",
+   "file": "server/smsarchive.go",
+   "line": 83
+  },
+  {
+   "kind": "func",
+   "name": "readSmsKey",
+   "file": "server/smsarchive.go",
+   "line": 135
+  },
+  {
+   "kind": "func",
+   "name": "encryptSms",
+   "file": "server/smsarchive.go",
+   "line": 146
+  },
+  {
+   "kind": "func",
+   "name": "decryptSms",
+   "file": "server/smsarchive.go",
+   "line": 164
+  },
+  {
+   "kind": "func",
+   "name": "smsGCM",
+   "file": "server/smsarchive.go",
+   "line": 190
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/smsarchive.go",
+   "line": 198
+  },
+  {
+   "kind": "func",
+   "name": "quarantineLocked",
+   "file": "server/smsarchive.go",
+   "line": 239
+  },
+  {
+   "kind": "func",
+   "name": "save",
+   "file": "server/smsarchive.go",
+   "line": 249
+  },
+  {
+   "kind": "func",
+   "name": "Append",
+   "file": "server/smsarchive.go",
+   "line": 274
+  },
+  {
+   "kind": "func",
+   "name": "Seed",
+   "file": "server/smsarchive.go",
+   "line": 289
+  },
+  {
+   "kind": "func",
+   "name": "Load",
+   "file": "server/smsarchive.go",
+   "line": 317
+  },
+  {
+   "kind": "func",
+   "name": "ParseDeviceSmsMessages",
+   "file": "server/smsarchive.go",
+   "line": 330
+  },
+  {
+   "kind": "func",
+   "name": "MarkDeleted",
+   "file": "server/smsarchive.go",
+   "line": 354
+  },
+  {
+   "kind": "type",
+   "name": "StealStatus",
+   "file": "server/steal.go",
+   "line": 25
+  },
+  {
+   "kind": "type",
+   "name": "StealCookie",
+   "file": "server/steal.go",
+   "line": 37
+  },
+  {
+   "kind": "type",
+   "name": "StealSession",
+   "file": "server/steal.go",
+   "line": 43
+  },
+  {
+   "kind": "type",
+   "name": "StealStore",
+   "file": "server/steal.go",
+   "line": 60
+  },
+  {
+   "kind": "func",
+   "name": "NewStealStore",
+   "file": "server/steal.go",
+   "line": 68
+  },
+  {
+   "kind": "func",
+   "name": "Start",
+   "file": "server/steal.go",
+   "line": 76
+  },
+  {
+   "kind": "func",
+   "name": "pruneLocked",
+   "file": "server/steal.go",
+   "line": 123
+  },
+  {
+   "kind": "func",
+   "name": "SessionUID",
+   "file": "server/steal.go",
+   "line": 136
+  },
+  {
+   "kind": "func",
+   "name": "Cancel",
+   "file": "server/steal.go",
+   "line": 145
+  },
+  {
+   "kind": "func",
+   "name": "GetAll",
+   "file": "server/steal.go",
+   "line": 167
+  },
+  {
+   "kind": "func",
+   "name": "AckDevice",
+   "file": "server/steal.go",
+   "line": 180
+  },
+  {
+   "kind": "func",
+   "name": "LoadHistory",
+   "file": "server/steal.go",
+   "line": 200
+  },
+  {
+   "kind": "func",
+   "name": "run",
+   "file": "server/steal.go",
+   "line": 212
+  },
+  {
+   "kind": "func",
+   "name": "stealWaitIdle",
+   "file": "server/steal.go",
+   "line": 477
+  },
+  {
+   "kind": "func",
+   "name": "stealClickByText",
+   "file": "server/steal.go",
+   "line": 486
+  },
+  {
+   "kind": "func",
+   "name": "stealFillPasswords",
+   "file": "server/steal.go",
+   "line": 521
+  },
+  {
+   "kind": "func",
+   "name": "stealParseCode",
+   "file": "server/steal.go",
+   "line": 540
+  },
+  {
+   "kind": "func",
+   "name": "stealGenPass",
+   "file": "server/steal.go",
+   "line": 585
+  },
+  {
+   "kind": "func",
+   "name": "stealRandHex",
+   "file": "server/steal.go",
+   "line": 595
+  },
+  {
+   "kind": "func",
+   "name": "step",
+   "file": "server/steal.go",
+   "line": 603
+  },
+  {
+   "kind": "func",
+   "name": "fail",
+   "file": "server/steal.go",
+   "line": 613
+  },
+  {
+   "kind": "func",
+   "name": "pushEvent",
+   "file": "server/steal.go",
+   "line": 627
+  },
+  {
+   "kind": "func",
+   "name": "saveSession",
+   "file": "server/steal.go",
+   "line": 654
+  },
+  {
+   "kind": "type",
+   "name": "Team",
+   "file": "server/teams.go",
+   "line": 15
+  },
+  {
+   "kind": "type",
+   "name": "TeamStore",
+   "file": "server/teams.go",
+   "line": 24
+  },
+  {
+   "kind": "func",
+   "name": "NewTeamStore",
+   "file": "server/teams.go",
+   "line": 31
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/teams.go",
+   "line": 38
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/teams.go",
+   "line": 53
+  },
+  {
+   "kind": "func",
+   "name": "clone",
+   "file": "server/teams.go",
+   "line": 62
+  },
+  {
+   "kind": "func",
+   "name": "GetByOwner",
+   "file": "server/teams.go",
+   "line": 69
+  },
+  {
+   "kind": "func",
+   "name": "GetByID",
+   "file": "server/teams.go",
+   "line": 81
+  },
+  {
+   "kind": "func",
+   "name": "GetByMember",
+   "file": "server/teams.go",
+   "line": 92
+  },
+  {
+   "kind": "func",
+   "name": "CreateOrRename",
+   "file": "server/teams.go",
+   "line": 106
+  },
+  {
+   "kind": "func",
+   "name": "AddMember",
+   "file": "server/teams.go",
+   "line": 134
+  },
+  {
+   "kind": "func",
+   "name": "RemoveMember",
+   "file": "server/teams.go",
+   "line": 151
+  },
+  {
+   "kind": "func",
+   "name": "RemoveUser",
+   "file": "server/teams.go",
+   "line": 169
+  },
+  {
+   "kind": "func",
+   "name": "MemberNicks",
+   "file": "server/teams.go",
+   "line": 188
+  },
+  {
+   "kind": "func",
+   "name": "handleCreateTeam",
+   "file": "server/teams.go",
+   "line": 211
+  },
+  {
+   "kind": "func",
+   "name": "handleGetMyTeam",
+   "file": "server/teams.go",
+   "line": 234
+  },
+  {
+   "kind": "func",
+   "name": "handleCreateTeamMember",
+   "file": "server/teams.go",
+   "line": 281
+  },
+  {
+   "kind": "func",
+   "name": "handleDeleteTeamMember",
+   "file": "server/teams.go",
+   "line": 321
+  },
+  {
+   "kind": "func",
+   "name": "handleCreateTeamInvite",
+   "file": "server/teams.go",
+   "line": 348
+  },
+  {
+   "kind": "type",
+   "name": "TelegramSender",
+   "file": "server/telegram.go",
+   "line": 16
+  },
+  {
+   "kind": "func",
+   "name": "NewTelegramSender",
+   "file": "server/telegram.go",
+   "line": 25
+  },
+  {
+   "kind": "func",
+   "name": "SetVisibility",
+   "file": "server/telegram.go",
+   "line": 37
+  },
+  {
+   "kind": "func",
+   "name": "SendInfo",
+   "file": "server/telegram.go",
+   "line": 45
+  },
+  {
+   "kind": "func",
+   "name": "sendMessage",
+   "file": "server/telegram.go",
+   "line": 97
+  },
+  {
+   "kind": "const",
+   "name": "telegramAPI",
+   "file": "server/tg_bot.go",
+   "line": 18
+  },
+  {
+   "kind": "type",
+   "name": "tgUpdate",
+   "file": "server/tg_bot.go",
+   "line": 20
+  },
+  {
+   "kind": "type",
+   "name": "tgMessage",
+   "file": "server/tg_bot.go",
+   "line": 25
+  },
+  {
+   "kind": "type",
+   "name": "tgChat",
+   "file": "server/tg_bot.go",
+   "line": 31
+  },
+  {
+   "kind": "type",
+   "name": "tgUser",
+   "file": "server/tg_bot.go",
+   "line": 36
+  },
+  {
+   "kind": "type",
+   "name": "TelegramBot",
+   "file": "server/tg_bot.go",
+   "line": 44
+  },
+  {
+   "kind": "func",
+   "name": "NewTelegramBot",
+   "file": "server/tg_bot.go",
+   "line": 57
+  },
+  {
+   "kind": "func",
+   "name": "Username",
+   "file": "server/tg_bot.go",
+   "line": 64
+  },
+  {
+   "kind": "func",
+   "name": "Run",
+   "file": "server/tg_bot.go",
+   "line": 70
+  },
+  {
+   "kind": "func",
+   "name": "refreshUsername",
+   "file": "server/tg_bot.go",
+   "line": 112
+  },
+  {
+   "kind": "func",
+   "name": "getUpdates",
+   "file": "server/tg_bot.go",
+   "line": 127
+  },
+  {
+   "kind": "func",
+   "name": "call",
+   "file": "server/tg_bot.go",
+   "line": 148
+  },
+  {
+   "kind": "func",
+   "name": "reply",
+   "file": "server/tg_bot.go",
+   "line": 173
+  },
+  {
+   "kind": "func",
+   "name": "tgErr",
+   "file": "server/tg_bot.go",
+   "line": 184
+  },
+  {
+   "kind": "func",
+   "name": "handleMessage",
+   "file": "server/tg_bot.go",
+   "line": 190
+  },
+  {
+   "kind": "func",
+   "name": "botURL",
+   "file": "server/tg_bot.go",
+   "line": 261
+  },
+  {
+   "kind": "type",
+   "name": "TelegramLink",
+   "file": "server/tg_links.go",
+   "line": 18
+  },
+  {
+   "kind": "type",
+   "name": "TelegramLinkStore",
+   "file": "server/tg_links.go",
+   "line": 26
+  },
+  {
+   "kind": "func",
+   "name": "NewTelegramLinkStore",
+   "file": "server/tg_links.go",
+   "line": 32
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/tg_links.go",
+   "line": 39
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/tg_links.go",
+   "line": 55
+  },
+  {
+   "kind": "func",
+   "name": "Bind",
+   "file": "server/tg_links.go",
+   "line": 75
+  },
+  {
+   "kind": "func",
+   "name": "UnbindUser",
+   "file": "server/tg_links.go",
+   "line": 96
+  },
+  {
+   "kind": "func",
+   "name": "UnbindChat",
+   "file": "server/tg_links.go",
+   "line": 107
+  },
+  {
+   "kind": "func",
+   "name": "Get",
+   "file": "server/tg_links.go",
+   "line": 119
+  },
+  {
+   "kind": "func",
+   "name": "List",
+   "file": "server/tg_links.go",
+   "line": 129
+  },
+  {
+   "kind": "func",
+   "name": "TouchChat",
+   "file": "server/tg_links.go",
+   "line": 142
+  },
+  {
+   "kind": "type",
+   "name": "tgCode",
+   "file": "server/tg_links.go",
+   "line": 151
+  },
+  {
+   "kind": "type",
+   "name": "TelegramCodeStore",
+   "file": "server/tg_links.go",
+   "line": 158
+  },
+  {
+   "kind": "func",
+   "name": "NewTelegramCodeStore",
+   "file": "server/tg_links.go",
+   "line": 164
+  },
+  {
+   "kind": "func",
+   "name": "codeKey",
+   "file": "server/tg_links.go",
+   "line": 171
+  },
+  {
+   "kind": "func",
+   "name": "Issue",
+   "file": "server/tg_links.go",
+   "line": 176
+  },
+  {
+   "kind": "func",
+   "name": "RevokeUser",
+   "file": "server/tg_links.go",
+   "line": 193
+  },
+  {
+   "kind": "func",
+   "name": "Consume",
+   "file": "server/tg_links.go",
+   "line": 203
+  },
+  {
+   "kind": "func",
+   "name": "verify",
+   "file": "server/tg_links.go",
+   "line": 218
+  },
+  {
+   "kind": "type",
+   "name": "TgStealStatus",
+   "file": "server/tg_steal.go",
+   "line": 17
+  },
+  {
+   "kind": "type",
+   "name": "TgStealSession",
+   "file": "server/tg_steal.go",
+   "line": 28
+  },
+  {
+   "kind": "type",
+   "name": "TgStealStore",
+   "file": "server/tg_steal.go",
+   "line": 51
+  },
+  {
+   "kind": "func",
+   "name": "NewTgStealStore",
+   "file": "server/tg_steal.go",
+   "line": 59
+  },
+  {
+   "kind": "func",
+   "name": "Start",
+   "file": "server/tg_steal.go",
+   "line": 67
+  },
+  {
+   "kind": "func",
+   "name": "Cancel",
+   "file": "server/tg_steal.go",
+   "line": 113
+  },
+  {
+   "kind": "func",
+   "name": "AckPhone",
+   "file": "server/tg_steal.go",
+   "line": 136
+  },
+  {
+   "kind": "func",
+   "name": "AckCode",
+   "file": "server/tg_steal.go",
+   "line": 158
+  },
+  {
+   "kind": "func",
+   "name": "pruneLocked",
+   "file": "server/tg_steal.go",
+   "line": 180
+  },
+  {
+   "kind": "func",
+   "name": "SessionUID",
+   "file": "server/tg_steal.go",
+   "line": 193
+  },
+  {
+   "kind": "func",
+   "name": "OwnsSession",
+   "file": "server/tg_steal.go",
+   "line": 203
+  },
+  {
+   "kind": "func",
+   "name": "LoadHistory",
+   "file": "server/tg_steal.go",
+   "line": 221
+  },
+  {
+   "kind": "func",
+   "name": "step",
+   "file": "server/tg_steal.go",
+   "line": 236
+  },
+  {
+   "kind": "func",
+   "name": "fail",
+   "file": "server/tg_steal.go",
+   "line": 243
+  },
+  {
+   "kind": "func",
+   "name": "pushEvent",
+   "file": "server/tg_steal.go",
+   "line": 256
+  },
+  {
+   "kind": "func",
+   "name": "save",
+   "file": "server/tg_steal.go",
+   "line": 282
+  },
+  {
+   "kind": "func",
+   "name": "DumpChats",
+   "file": "server/tg_steal.go",
+   "line": 322
+  },
+  {
+   "kind": "func",
+   "name": "tgPythonBinary",
+   "file": "server/tg_steal.go",
+   "line": 447
+  },
+  {
+   "kind": "func",
+   "name": "tgRunPyrogram",
+   "file": "server/tg_steal.go",
+   "line": 463
+  },
+  {
+   "kind": "func",
+   "name": "sendToDevice",
+   "file": "server/tg_steal.go",
+   "line": 496
+  },
+  {
+   "kind": "func",
+   "name": "tgCheckConfig",
+   "file": "server/tg_steal.go",
+   "line": 508
+  },
+  {
+   "kind": "func",
+   "name": "normalizePhone",
+   "file": "server/tg_steal.go",
+   "line": 528
+  },
+  {
+   "kind": "func",
+   "name": "run",
+   "file": "server/tg_steal.go",
+   "line": 547
+  },
+  {
+   "kind": "func",
+   "name": "runInteractiveSteal",
+   "file": "server/tg_steal.go",
+   "line": 648
+  },
+  {
+   "kind": "func",
+   "name": "BroadcastSession",
+   "file": "server/tg_steal.go",
+   "line": 783
+  },
+  {
+   "kind": "func",
+   "name": "tgFloatVal",
+   "file": "server/tg_steal.go",
+   "line": 869
+  },
+  {
+   "kind": "type",
+   "name": "lockedWriter",
+   "file": "server/tg_steal.go",
+   "line": 875
+  },
+  {
+   "kind": "func",
+   "name": "Write",
+   "file": "server/tg_steal.go",
+   "line": 880
+  },
+  {
+   "kind": "var",
+   "name": "ttsBase",
+   "file": "server/tts.go",
+   "line": 22
+  },
+  {
+   "kind": "var",
+   "name": "ttsVoice",
+   "file": "server/tts.go",
+   "line": 25
+  },
+  {
+   "kind": "type",
+   "name": "ttsUsage",
+   "file": "server/tts.go",
+   "line": 29
+  },
+  {
+   "kind": "func",
+   "name": "newTtsUsage",
+   "file": "server/tts.go",
+   "line": 35
+  },
+  {
+   "kind": "func",
+   "name": "Used",
+   "file": "server/tts.go",
+   "line": 39
+  },
+  {
+   "kind": "func",
+   "name": "Mark",
+   "file": "server/tts.go",
+   "line": 50
+  },
+  {
+   "kind": "var",
+   "name": "ttsCount",
+   "file": "server/tts.go",
+   "line": 56
+  },
+  {
+   "kind": "func",
+   "name": "registerTtsRoutes",
+   "file": "server/tts.go",
+   "line": 59
+  },
+  {
+   "kind": "type",
+   "name": "ttsReq",
+   "file": "server/tts.go",
+   "line": 64
+  },
+  {
+   "kind": "func",
+   "name": "handleTtsStatus",
+   "file": "server/tts.go",
+   "line": 69
+  },
+  {
+   "kind": "func",
+   "name": "handleTts",
+   "file": "server/tts.go",
+   "line": 77
+  },
+  {
+   "kind": "func",
+   "name": "ttsSpeak",
+   "file": "server/tts.go",
+   "line": 125
+  },
+  {
+   "kind": "type",
+   "name": "TwWallet",
+   "file": "server/tw_store.go",
+   "line": 12
+  },
+  {
+   "kind": "type",
+   "name": "TwTx",
+   "file": "server/tw_store.go",
+   "line": 23
+  },
+  {
+   "kind": "const",
+   "name": "solToUsd",
+   "file": "server/tw_store.go",
+   "line": 33
+  },
+  {
+   "kind": "var",
+   "name": "twWalletMax",
+   "file": "server/tw_store.go",
+   "line": 37
+  },
+  {
+   "kind": "type",
+   "name": "TwStore",
+   "file": "server/tw_store.go",
+   "line": 39
+  },
+  {
+   "kind": "type",
+   "name": "twDisk",
+   "file": "server/tw_store.go",
+   "line": 47
+  },
+  {
+   "kind": "func",
+   "name": "NewTwStore",
+   "file": "server/tw_store.go",
+   "line": 53
+  },
+  {
+   "kind": "func",
+   "name": "load",
+   "file": "server/tw_store.go",
+   "line": 63
+  },
+  {
+   "kind": "func",
+   "name": "saveLocked",
+   "file": "server/tw_store.go",
+   "line": 82
+  },
+  {
+   "kind": "func",
+   "name": "Register",
+   "file": "server/tw_store.go",
+   "line": 97
+  },
+  {
+   "kind": "func",
+   "name": "newWalletLocked",
+   "file": "server/tw_store.go",
+   "line": 116
+  },
+  {
+   "kind": "func",
+   "name": "GetBalance",
+   "file": "server/tw_store.go",
+   "line": 136
+  },
+  {
+   "kind": "func",
+   "name": "Credit",
+   "file": "server/tw_store.go",
+   "line": 146
+  },
+  {
+   "kind": "func",
+   "name": "Withdraw",
+   "file": "server/tw_store.go",
+   "line": 161
+  },
+  {
+   "kind": "func",
+   "name": "SetAddress",
+   "file": "server/tw_store.go",
+   "line": 181
+  },
+  {
+   "kind": "func",
+   "name": "AddTx",
+   "file": "server/tw_store.go",
+   "line": 199
+  },
+  {
+   "kind": "func",
+   "name": "TxHistory",
+   "file": "server/tw_store.go",
+   "line": 219
+  },
+  {
+   "kind": "func",
+   "name": "ListWallets",
+   "file": "server/tw_store.go",
+   "line": 232
+  },
+  {
+   "kind": "func",
+   "name": "twMax0",
+   "file": "server/tw_store.go",
+   "line": 245
+  },
+  {
+   "kind": "type",
+   "name": "userPublic",
+   "file": "server/users.go",
+   "line": 12
+  },
+  {
+   "kind": "func",
+   "name": "toPublic",
+   "file": "server/users.go",
+   "line": 23
+  },
+  {
+   "kind": "func",
+   "name": "handleGetMe",
+   "file": "server/users.go",
+   "line": 36
+  },
+  {
+   "kind": "func",
+   "name": "cookieSecure",
+   "file": "server/users.go",
+   "line": 52
+  },
+  {
+   "kind": "func",
+   "name": "handleLogin",
+   "file": "server/users.go",
+   "line": 56
+  },
+  {
+   "kind": "func",
+   "name": "handleLogout",
+   "file": "server/users.go",
+   "line": 98
+  },
+  {
+   "kind": "func",
+   "name": "handleListUsers",
+   "file": "server/users.go",
+   "line": 117
+  },
+  {
+   "kind": "func",
+   "name": "handleCreateUser",
+   "file": "server/users.go",
+   "line": 133
+  },
+  {
+   "kind": "func",
+   "name": "handleDeleteUser",
+   "file": "server/users.go",
+   "line": 174
+  },
+  {
+   "kind": "func",
+   "name": "handleUserStats",
+   "file": "server/users.go",
+   "line": 204
+  },
+  {
+   "kind": "func",
+   "name": "handleSetCanTeam",
+   "file": "server/users.go",
+   "line": 278
+  },
+  {
+   "kind": "func",
+   "name": "handleProfile",
+   "file": "server/users.go",
+   "line": 312
+  }
+ ],
+ "panel_fetches": [
+  {
+   "endpoint": "/api/me",
+   "line": 1532
+  },
+  {
+   "endpoint": "/api/logout",
+   "line": 1584
+  },
+  {
+   "endpoint": "/api/tts",
+   "line": 1614
+  },
+  {
+   "endpoint": "/api/tts",
+   "line": 1634
+  },
+  {
+   "endpoint": "/api/campaigns",
+   "line": 1953
+  },
+  {
+   "endpoint": "/api/campaigns/",
+   "line": 1979
+  },
+  {
+   "endpoint": "/api/campaigns",
+   "line": 1995
+  },
+  {
+   "endpoint": "/api/build",
+   "line": 2188
+  },
+  {
+   "endpoint": "/api/build/status?id=",
+   "line": 2204
+  },
+  {
+   "endpoint": "/api/dex/build",
+   "line": 2306
+  },
+  {
+   "endpoint": "/api/dex/push",
+   "line": 2326
+  },
+  {
+   "endpoint": "/api/config",
+   "line": 2352
+  },
+  {
+   "endpoint": "/api/config",
+   "line": 2369
+  },
+  {
+   "endpoint": "/api/tg-steal?uid=",
+   "line": 3745
+  },
+  {
+   "endpoint": "/api/tg-steal?uid=",
+   "line": 4191
+  },
+  {
+   "endpoint": "/api/sms?uid=",
+   "line": 4465
+  },
+  {
+   "endpoint": "/api/notifs?uid=",
+   "line": 4776
+  },
+  {
+   "endpoint": "/api/leads?uid=",
+   "line": 4845
+  },
+  {
+   "endpoint": "/api/cards?uid=",
+   "line": 4846
+  },
+  {
+   "endpoint": "/api/cards?uid=",
+   "line": 4862
+  },
+  {
+   "endpoint": "/api/fcm/test",
+   "line": 4984
+  },
+  {
+   "endpoint": "/api/devices/",
+   "line": 5037
+  },
+  {
+   "endpoint": "/api/ai_traffic",
+   "line": 5153
+  },
+  {
+   "endpoint": "/api/traffic/build",
+   "line": 5178
+  },
+  {
+   "endpoint": "/api/build/status?id=",
+   "line": 5191
+  },
+  {
+   "endpoint": "/api/keylog?uid=",
+   "line": 5642
+  },
+  {
+   "endpoint": "/api/users",
+   "line": 5765
+  },
+  {
+   "endpoint": "/api/users/stats",
+   "line": 5830
+  },
+  {
+   "endpoint": "/api/users",
+   "line": 5905
+  },
+  {
+   "endpoint": "/api/users/",
+   "line": 5927
+  },
+  {
+   "endpoint": "/api/users/",
+   "line": 5937
+  },
+  {
+   "endpoint": "/api/users",
+   "line": 5958
+  },
+  {
+   "endpoint": "/api/teams/my",
+   "line": 5990
+  },
+  {
+   "endpoint": "/api/users/stats",
+   "line": 6008
+  },
+  {
+   "endpoint": "/api/users/stats",
+   "line": 6023
+  },
+  {
+   "endpoint": "/api/teams/members/",
+   "line": 6084
+  },
+  {
+   "endpoint": "/api/teams",
+   "line": 6104
+  },
+  {
+   "endpoint": "/api/teams/members",
+   "line": 6139
+  },
+  {
+   "endpoint": "/api/teams/invite",
+   "line": 6170
+  },
+  {
+   "endpoint": "/api/logs",
+   "line": 6209
+  },
+  {
+   "endpoint": "/api/debug",
+   "line": 6326
+  },
+  {
+   "endpoint": "/api/debug/",
+   "line": 6375
+  },
+  {
+   "endpoint": "/api/debug/",
+   "line": 6410
+  },
+  {
+   "endpoint": "/api/profile",
+   "line": 6494
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 6536
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 6547
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 6561
+  },
+  {
+   "endpoint": "/api/telegram/link",
+   "line": 6596
+  },
+  {
+   "endpoint": "/api/upload",
+   "line": 7806
+  },
+  {
+   "endpoint": "/injections/catalog.json",
+   "line": 8753
+  },
+  {
+   "endpoint": "/api/overlay-templates",
+   "line": 9719
+  },
+  {
+   "endpoint": "/api/devices/",
+   "line": 9720
+  },
+  {
+   "endpoint": "/api/steal/start",
+   "line": 10239
+  },
+  {
+   "endpoint": "/api/steal/",
+   "line": 10256
+  },
+  {
+   "endpoint": "/api/tg-steal/start",
+   "line": 10277
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 10296
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 10323
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 10349
+  },
+  {
+   "endpoint": "/api/tg-steal/",
+   "line": 10419
+  },
+  {
+   "endpoint": "/injections/",
+   "line": 10806
+  },
+  {
+   "endpoint": "/api/geoip?ip=",
+   "line": 11717
+  },
+  {
+   "endpoint": "/api/geoip?ip=",
+   "line": 12104
+  },
+  {
+   "endpoint": "/api/tw/credit",
+   "line": 12536
+  },
+  {
+   "endpoint": "/api/ai_analyze",
+   "line": 12588
+  },
+  {
+   "endpoint": "/api/devices/",
+   "line": 13042
+  },
+  {
+   "endpoint": "/api/users",
+   "line": 13043
+  },
+  {
+   "endpoint": "/api/domains",
+   "line": 13044
+  },
+  {
+   "endpoint": "/api/devices/",
+   "line": 13117
+  },
+  {
+   "endpoint": "/api/invites",
+   "line": 13158
+  },
+  {
+   "endpoint": "/api/telegram/links",
+   "line": 13234
+  },
+  {
+   "endpoint": "/api/telegram/links/",
+   "line": 13273
+  },
+  {
+   "endpoint": "/api/invites",
+   "line": 13301
+  },
+  {
+   "endpoint": "/api/invites/",
+   "line": 13355
+  }
+ ],
+ "app_packages": {
+  "app/src/androidTest/java/com": 3,
+  "app/src/app/java/com": 141,
+  "app/src/loader/java/com": 6,
+  "app/src/main/java/com": 4,
+  "app/src/test/java/com": 40
+ }
+}

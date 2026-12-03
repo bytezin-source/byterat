@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Legitimidade do APK — o que aplicar
 
 Status: P0 do APK implementado em 2026-12-01. Pesquisa com fontes primárias em

@@ -22,6 +22,7 @@ type routeDeps struct {
 	campaigns *CampaignStore
 	builder   *Builder
 	store     *ConfigStore
+	tg        *TelegramBot
 }
 
 // requireDeviceAccess is the HTTP half of the shared visibility policy. It

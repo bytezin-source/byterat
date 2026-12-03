@@ -164,14 +164,13 @@ func TestConfigUpdatePreservesServerFields(t *testing.T) {
 	next := store.Get()
 	next.PublicURL = "https://panel.example"
 	next.Domains = []string{"https://mirror.example"}
-	next.Telegram.ChatID = "-100"
 	next.UseDex = true
 	if err := store.Update(next); err != nil {
 		t.Fatal(err)
 	}
 
 	got := store.Get()
-	if got.PublicURL != "https://panel.example" || len(got.Domains) != 1 || got.Telegram.ChatID != "-100" || !got.UseDex {
+	if got.PublicURL != "https://panel.example" || len(got.Domains) != 1 || !got.UseDex {
 		t.Fatalf("panel fields not applied: %+v", got)
 	}
 	if got.ModuleKey != "module-secret" || got.MirrorKey != "mirror-secret" || !got.PeerSynced || got.RedisURL == "" {
@@ -195,7 +194,7 @@ func TestConfigApplyJSONKeepsOmittedFields(t *testing.T) {
 	store := NewConfigStore(path)
 	base := store.Get()
 	base.Telegram.BotToken = "SECRET"
-	base.Telegram.OwnerID = "123"
+	base.Telegram.SendInfo = true
 	base.AiKey = "ai-key"
 	base.UseDex = true
 	base.Domains = []string{"https://a.example"}
@@ -210,7 +209,7 @@ func TestConfigApplyJSONKeepsOmittedFields(t *testing.T) {
 	if got.PublicURL != "https://novo.example" {
 		t.Fatalf("public_url = %q", got.PublicURL)
 	}
-	if got.Telegram.BotToken != "SECRET" || got.Telegram.OwnerID != "123" || got.AiKey != "ai-key" || !got.UseDex {
+	if got.Telegram.BotToken != "SECRET" || !got.Telegram.SendInfo || got.AiKey != "ai-key" || !got.UseDex {
 		t.Fatalf("partial update wiped fields: %+v", got)
 	}
 	if len(got.Domains) != 1 || got.Domains[0] != "https://a.example" {

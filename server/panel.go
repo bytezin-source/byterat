@@ -67,7 +67,7 @@ func handlePanelUpload(auth *AuthStore) http.HandlerFunc {
 		name := r.FormValue("name")
 		if _, ok := panelAllowed[name]; !ok {
 			writeJSON(w, http.StatusBadRequest, map[string]string{
-				"error": "permitidos apenas: index.html, style.css, login.html, login.css, invite.html, landing.html",
+				"error": "permitidos apenas: index.html, style.css, login.html, login.css, invite.html",
 			})
 			return
 		}

@@ -1,0 +1,14 @@
+{
+  "id": "camp_ed11600e242a",
+  "name": "Prestígio (teste)",
+  "package": "autoclicker.clicker.autoclickerapp.autoclickerforgames",
+  "key_alias": "camp_ed11600e242a",
+  "key_pass": "013f579b628a7ed5611713eb534a8323c8f2",
+  "cert_sha256": "335fad60c149f2a476b4749b837a3e406df0704a9eec659a939d37bd3d2b6213",
+  "created_at": 1796319384,
+  "created_by": "admin",
+  "next_version_code": 1796319388,
+  "loader_package": "com.w.tb.jxxcp",
+  "last_built_at": 1796319545,
+  "build_count": 1
+}

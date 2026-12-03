@@ -431,15 +431,32 @@ func TestBuildRejectsBadWebviewURL(t *testing.T) {
 	}
 }
 
-func TestTraferConfigOnlyExposesSendInfo(t *testing.T) {
+func TestCommonRolesCannotReadConfig(t *testing.T) {
+	for _, role := range []string{RoleWorker, RoleVbiver, RoleTrafer} {
+		t.Run(role, func(t *testing.T) {
+			deps, mux := roleTestDeps(t)
+			_, tok := roleUser(t, deps.auth, role)
+			rec := httptest.NewRecorder()
+			r := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+			r.AddCookie(&http.Cookie{Name: "session", Value: tok})
+			mux.ServeHTTP(rec, r)
+			if rec.Code != http.StatusForbidden {
+				t.Fatalf("status = %d, want 403", rec.Code)
+			}
+		})
+	}
+}
+
+func TestAdminConfigHidesOwnerSecrets(t *testing.T) {
 	deps, mux := roleTestDeps(t)
 	cfg := deps.store.Get()
-	cfg.Telegram = TelegramConfig{BotToken: "tok", OwnerID: "123", ChatID: "-100", FallbackNumber: "+55", SendInfo: true}
-	cfg.Listen = ":8080"
+	cfg.Telegram = TelegramConfig{BotToken: "tok", FallbackNumber: "+55", SendInfo: true}
+	cfg.AiKey = "ai-secret"
+	cfg.ModuleKey = "mod-secret"
 	if err := deps.store.Update(cfg); err != nil {
 		t.Fatal(err)
 	}
-	_, tok := roleUser(t, deps.auth, RoleTrafer)
+	_, tok := roleUser(t, deps.auth, RoleAdmin)
 	rec := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/api/config", nil)
 	r.AddCookie(&http.Cookie{Name: "session", Value: tok})
@@ -451,14 +468,48 @@ func TestTraferConfigOnlyExposesSendInfo(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Telegram.OwnerID != "" || got.Telegram.ChatID != "" || got.Telegram.BotToken != "" || got.Telegram.FallbackNumber != "" {
-		t.Fatalf("telegram leaked: %+v", got.Telegram)
+	if got.Telegram != (TelegramConfig{}) || got.AiKey != "" || got.ModuleKey != "" {
+		t.Fatalf("owner secrets leaked to admin: %+v", got)
 	}
-	if got.Listen != "" || got.MirrorKey != "" || got.AiKey != "" {
-		t.Fatalf("server fields leaked: %+v", got)
+	if got.PublicURL == "" {
+		t.Fatal("admin should still read server settings")
 	}
-	if !got.Telegram.SendInfo {
-		t.Fatal("send_info should stay visible")
+}
+
+func TestAdminSaveKeepsOwnerSecrets(t *testing.T) {
+	deps, mux := roleTestDeps(t)
+	cfg := deps.store.Get()
+	cfg.Telegram = TelegramConfig{BotToken: "tok", SendInfo: true}
+	cfg.AiKey = "ai-secret"
+	if err := deps.store.Update(cfg); err != nil {
+		t.Fatal(err)
+	}
+	_, tok := roleUser(t, deps.auth, RoleAdmin)
+	body := `{"public_url":"https://admin.example","telegram":{"bot_token":"","send_info":false},"ai_key":""}`
+	rec := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/config", strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	r.AddCookie(&http.Cookie{Name: "session", Value: tok})
+	mux.ServeHTTP(rec, r)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	got := deps.store.Get()
+	if got.PublicURL != "https://admin.example" {
+		t.Fatalf("public_url = %q", got.PublicURL)
+	}
+	if got.Telegram.BotToken != "tok" || !got.Telegram.SendInfo {
+		t.Fatalf("admin wiped telegram: %+v", got.Telegram)
+	}
+	if got.AiKey != "ai-secret" {
+		t.Fatalf("admin wiped ai key: %q", got.AiKey)
+	}
+	var resp Config
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp.Telegram.BotToken != "" || resp.AiKey != "" {
+		t.Fatalf("save response leaked secrets: %+v", resp)
 	}
 }
 

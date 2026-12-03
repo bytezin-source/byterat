@@ -9,7 +9,8 @@ import (
 
 // loadDotEnv reads simple KEY=VALUE pairs from path (default ".env") into the
 // process environment without overriding variables already set. Only the keys
-// the server actually consumes are applied: PUBLIC_URL and LISTEN.
+// the server actually consumes are applied; VENICE_API_KEY stays here so the
+// panel never has to store it.
 func loadDotEnv(path string) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -29,7 +30,7 @@ func loadDotEnv(path string) {
 		key = strings.TrimSpace(key)
 		val = strings.Trim(strings.TrimSpace(val), `"'`)
 		switch key {
-		case "PUBLIC_URL", "LISTEN", "DEV_AUTO_LOGIN", "OWNER_PASSWORD":
+		case "PUBLIC_URL", "LISTEN", "DEV_AUTO_LOGIN", "OWNER_PASSWORD", "VENICE_API_KEY":
 			if _, exists := os.LookupEnv(key); !exists && val != "" {
 				_ = os.Setenv(key, val)
 			}

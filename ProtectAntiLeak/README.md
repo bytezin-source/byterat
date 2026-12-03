@@ -3,7 +3,7 @@
 APK protection pipeline used by `server/builder.go` and the standalone Telegram
 bot. `protect_policy.py` holds the ZIP-spoof decision: the spoof is currently
 off because Play Protect's verifier fails installs that carry it. See
-`docs/play-protect.md`.
+`docs/operations/play-protect.md`.
 
 ## Telegram bot
 

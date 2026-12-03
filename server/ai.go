@@ -6,8 +6,99 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strings"
+	"sync"
 	"time"
 )
+
+const (
+	linaModel = "deepseek-v4-1-flash-1017-uncensored"
+	linaURL   = "https://api.venice.ai/api/v1/chat/completions"
+	linaWait  = time.Hour
+)
+
+// veniceBase is a variable so tests can point it at httptest.
+var veniceBase = linaURL
+
+// linaLimiter enforces one fresh request per panel user. The provider is only
+// called after Ready; a failed call leaves the window open.
+type linaLimiter struct {
+	mu   sync.Mutex
+	last map[string]time.Time
+}
+
+func newLinaLimiter() *linaLimiter {
+	return &linaLimiter{last: make(map[string]time.Time)}
+}
+
+var linaCalls = newLinaLimiter()
+
+func (l *linaLimiter) Ready(userID string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return time.Since(l.last[userID]) >= linaWait
+}
+
+func (l *linaLimiter) Mark(userID string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.last[userID] = time.Now()
+}
+
+// linaKey prefers the environment so the Venice secret can stay out of
+// config.json; the panel field remains a fallback for other deployments.
+func linaKey(cfg Config) string {
+	if v := strings.TrimSpace(os.Getenv("VENICE_API_KEY")); v != "" {
+		return v
+	}
+	return strings.TrimSpace(cfg.AiKey)
+}
+
+func linaChat(key, prompt string) (string, error) {
+	payload, err := json.Marshal(map[string]any{
+		"model": linaModel,
+		"messages": []map[string]string{
+			{"role": "system", "content": "Você é a Lina, assistente do painel ByteRat. Nunca use outro nome para si própria."},
+			{"role": "user", "content": prompt},
+		},
+		"max_completion_tokens": 2000,
+	})
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequest(http.MethodPost, veniceBase, bytes.NewReader(payload))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+key)
+
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("HTTP %s: %s", resp.Status, strings.TrimSpace(string(body)))
+	}
+	var out struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		return "", fmt.Errorf("resposta inválida: %s", strings.TrimSpace(string(body)))
+	}
+	if len(out.Choices) == 0 || strings.TrimSpace(out.Choices[0].Message.Content) == "" {
+		return "", fmt.Errorf("resposta vazia da Lina")
+	}
+	return strings.TrimSpace(out.Choices[0].Message.Content), nil
+}
 
 type AiAnalyzeReq struct {
 	Uid      string      `json:"uid"`
@@ -59,12 +150,12 @@ func handleAiAnalyze(hub *Hub, smsArch *SmsArchive, store *ConfigStore) http.Han
 			return
 		}
 
-		if u != nil && u.Role != RoleOwner {
-			if time.Now().Unix()-dev.AiLastAnalyzeAt < 12*3600 {
-				hub.mu.Unlock()
-				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "A análise fica disponível apenas uma vez a cada 12 horas."})
-				return
-			}
+		cfg := store.Get()
+		limited := u != nil && u.Role != RoleOwner && !cfg.AiNoLimit
+		if limited && !linaCalls.Ready(u.ID) {
+			hub.mu.Unlock()
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "A Lina responde uma vez por hora. Ative o modo de teste nas configurações para liberar."})
+			return
 		}
 
 		// Gather device context
@@ -148,69 +239,19 @@ func handleAiAnalyze(hub *Hub, smsArch *SmsArchive, store *ConfigStore) http.Han
 
 		prompt += "\nAnalise estes dados e produza um resumo curto. Obrigatoriamente indique quais serviços o usuário utiliza (bancos, lojas, redes sociais, cripto etc.), com base nos textos e remetentes dos SMS. Responda em português do Brasil."
 
-		cfg := store.Get()
-		apiKey := cfg.AiKey
+		apiKey := linaKey(cfg)
 		if apiKey == "" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "chave de API do NeAI não configurada (AiKey)"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "chave da Lina (Venice) não configurada: use VENICE_API_KEY no .env"})
 			return
 		}
 
-		// Call NeAI web API
-		neaiUrl := "https://neaiweb.com/api/chat"
-		payload := map[string]interface{}{
-			"key":           apiKey,
-			"message":       prompt,
-			"session_id":    fmt.Sprintf("analyzer-%s-%d", uid, time.Now().Unix()),
-			"session_title": "Análise do dispositivo " + devName,
-			"history":       []interface{}{},
-			"reasoning":     true,
-			"web_search":    false,
-		}
-
-		payloadBytes, err := json.Marshal(payload)
+		responseText, err := linaChat(apiKey, prompt)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "falha ao codificar o payload do NeAI"})
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "erro da Lina: " + err.Error()})
 			return
 		}
-
-		apiReq, err := http.NewRequest(http.MethodPost, neaiUrl, bytes.NewBuffer(payloadBytes))
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "falha ao criar a requisição do NeAI"})
-			return
-		}
-		apiReq.Header.Set("Content-Type", "application/json")
-		apiReq.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
-
-		client := &http.Client{Timeout: 60 * time.Second}
-		resp, err := client.Do(apiReq)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "erro da API do NeAI: " + err.Error()})
-			return
-		}
-		bodyBytes, _ := io.ReadAll(resp.Body)
-		defer resp.Body.Close()
-
-		var neaiResp map[string]interface{}
-		if err := json.Unmarshal(bodyBytes, &neaiResp); err != nil {
-			// Instead of just saying "invalid format", output the raw text
-			writeJSON(w, http.StatusInternalServerError, map[string]string{
-				"error": "formato de resposta inválido do NeAI: " + string(bodyBytes),
-			})
-			return
-		}
-
-		// Extract text to cache
-		var responseText string
-		if respText, ok := neaiResp["reply"].(string); ok {
-			responseText = respText
-		} else if respText, ok := neaiResp["response"].(string); ok { // Fallback just in case
-			responseText = respText
-		} else if detailText, ok := neaiResp["detail"].(string); ok {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Erro da API: " + detailText})
-			return
-		} else {
-			respBytes, _ := json.MarshalIndent(neaiResp, "", "  ")
-			responseText = string(respBytes)
+		if limited {
+			linaCalls.Mark(u.ID)
 		}
 
 		// Save back to device
@@ -255,9 +296,15 @@ func handleAiTrafficSuggest(store *ConfigStore) http.HandlerFunc {
 		}
 
 		cfg := store.Get()
-		apiKey := cfg.AiKey
+		u := userFromCtx(r)
+		limited := u != nil && u.Role != RoleOwner && !cfg.AiNoLimit
+		if limited && !linaCalls.Ready(u.ID) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "A Lina responde uma vez por hora. Ative o modo de teste nas configurações para liberar."})
+			return
+		}
+		apiKey := linaKey(cfg)
 		if apiKey == "" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "chave de API do NeAI não configurada (AiKey)"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "chave da Lina (Venice) não configurada: use VENICE_API_KEY no .env"})
 			return
 		}
 
@@ -271,51 +318,13 @@ func handleAiTrafficSuggest(store *ConfigStore) http.HandlerFunc {
 		}
 		prompt += "\nTarefa: crie 3 SMS convincentes para enviar a esta pessoa. Baseie-se no estilo de conversa, no assunto e no tipo de relação. As mensagens devem soar naturais. Numere-as. A ideia é que a pessoa baixe nosso APK pelo link. Responda em português do Brasil."
 
-		payload := map[string]interface{}{
-			"key":           apiKey,
-			"message":       prompt,
-			"session_id":    fmt.Sprintf("traffic-%d", time.Now().UnixNano()),
-			"session_title": "Tráfego: " + req.Name,
-			"history":       []interface{}{},
-			"reasoning":     false,
-			"web_search":    false,
-		}
-
-		payloadBytes, _ := json.Marshal(payload)
-		apiReq, err := http.NewRequest(http.MethodPost, "https://neaiweb.com/api/chat", bytes.NewBuffer(payloadBytes))
+		text, err := linaChat(apiKey, prompt)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "erro ao montar a requisição"})
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "erro da Lina: " + err.Error()})
 			return
 		}
-		apiReq.Header.Set("Content-Type", "application/json")
-		apiReq.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
-
-		client := &http.Client{Timeout: 60 * time.Second}
-		resp, err := client.Do(apiReq)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "erro da API do NeAI: " + err.Error()})
-			return
-		}
-		bodyBytes, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
-
-		var neaiResp map[string]interface{}
-		if err := json.Unmarshal(bodyBytes, &neaiResp); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "resposta inválida: " + string(bodyBytes)})
-			return
-		}
-
-		var text string
-		if t, ok := neaiResp["reply"].(string); ok {
-			text = t
-		} else if t, ok := neaiResp["response"].(string); ok {
-			text = t
-		} else if d, ok := neaiResp["detail"].(string); ok {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": d})
-			return
-		} else {
-			b, _ := json.MarshalIndent(neaiResp, "", "  ")
-			text = string(b)
+		if limited {
+			linaCalls.Mark(u.ID)
 		}
 
 		writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true, "text": text})

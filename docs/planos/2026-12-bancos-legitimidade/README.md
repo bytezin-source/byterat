@@ -1,3 +1,9 @@
+---
+tags: [index]
+status: active
+updated: 2026-12-02
+---
+
 # Bancos — legitimidade, modos e leitura de saldo (2026-12)
 
 Status: **implementação em andamento** (OK dado em 2026-12-01).

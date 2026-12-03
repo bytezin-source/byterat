@@ -12,9 +12,6 @@ import (
 func registerPublicRoutes(mux *http.ServeMux, dep *routeDeps) {
 	// Public pages (no authentication).
 	mux.HandleFunc("GET /login", serveStatic("login.html", "text/html; charset=utf-8"))
-	// Product landing page: standalone (../landing.html) and as a panel subpage.
-	mux.HandleFunc("GET /landing", serveStatic("landing.html", "text/html; charset=utf-8"))
-	mux.HandleFunc("GET /site", serveStatic("landing.html", "text/html; charset=utf-8"))
 	mux.HandleFunc("GET /style.css", serveStatic("style.css", "text/css; charset=utf-8"))
 	mux.HandleFunc("GET /login.css", serveStatic("login.css", "text/css; charset=utf-8"))
 	mux.HandleFunc("GET /assets/{file}", func(w http.ResponseWriter, r *http.Request) {

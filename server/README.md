@@ -3,6 +3,24 @@
 HTTP + WebSocket server for the panel: authentication, devices, APK builds, DEX
 module, SMS/notifications, bank captures, Telegram and TrustWallet screens.
 
+## Files
+
+Start from `../docs/ai-map.md` and `../docs/function-map.md`; do not open the
+whole directory. Groups:
+
+| Group | Files |
+| --- | --- |
+| Startup/routes | `main.go`, `routes*.go` |
+| Device hub | `hub.go`, `screen.go`, `redis.go` |
+| Builds/signing | `builder.go`, `campaigns.go`, `provenance.go`, `dex*.go` |
+| Stores/archives | `auth.go`, `users.go`, `teams.go`, `grabstore.go`, `*archive.go`, `overlays.go`, `steal*.go` |
+| Panel UI | `panel/`, `static/` |
+| Runtime state | `data/` (users, invites, keys), `keys/` |
+| Generated | `builds/`, `public/`, `uploads/`, `data/diag/`, `data/modules/` |
+
+Plugin-like one-offs live in `scripts/legacy/`; runtime Python helpers
+(`tg_steal.py`, `tg_config.json`) stay here because Go invokes them by path.
+
 ## Requirements
 
 - Go 1.26 or newer.
@@ -113,6 +131,8 @@ $EDITOR .env
 In `.env`: `PUBLIC_URL`, `LISTEN`, `DEV_AUTO_LOGIN` and `OWNER_PASSWORD`. Only the
 first two also exist in `config.json`; the others are environment-only.
 
+`GET /api/config` is owner/admin only; admins receive the config without
+Telegram, AI and internal keys, and their saves keep the owner's values.
 Changes made through `POST /api/config` apply without a restart and require
 owner/admin. Secrets are stored in plain text; the server writes `config.json`
 with `0600` and fixes the permission on every save.
@@ -146,7 +166,7 @@ with `0600` and fixes the permission on every save.
   is implemented but **off by default**: Play Protect's verifier rejects it, so
   builds pass `--no-zip-header-spoof` (`zipHeaderSpoofEnabled = false` in
   `builder.go`). The Windows `build_protect.bat` passes the flag too.
-  See `docs/play-protect.md`.
+  See `docs/operations/play-protect.md`.
 - `ui_theme` — empty or `trustwallet`.
 - `webview_url` — URL opened after “Concluído”; empty disables it.
 - `lang` — `pt`, `en`, `eg`, `ar` or `ru` (default `pt`).
@@ -167,7 +187,7 @@ Campaigns:
 - `DELETE /api/campaigns/<id>` — removes campaign and key; already published
   builds stay downloadable.
 
-Operator flow and details in `../docs/campanhas.md`.
+Operator flow and details in `../docs/operations/campanhas.md`.
 
 ## Signing
 
@@ -215,6 +235,10 @@ updates. OpenSSL alternative:
 tar czf - config.json data panel keys | openssl enc -aes-256-cbc -pbkdf2 -out backup-$(date +%F).tgz.enc
 ```
 
+`scripts/clean.sh` keeps only the newest build. Device archives, `data/diag/`,
+`builds/`, `public/` and `uploads/` are disposable; never delete `keys/`,
+`data/users.json` or `data/invites.json`.
+
 ## Panel hot replacement
 
 `GET/POST/DELETE /api/panel` lists, uploads and removes overrides in `panel/`
@@ -224,7 +248,7 @@ Static brand assets are served from `/assets/`.
 
 Panel JavaScript is checked with Node 24 (`nvm use 24`, then `node --check`);
 older Node versions may reject syntax the panel already uses. See
-`docs/injecao.md` for the ZIP importer and the inject contract.
+`docs/operations/injecao.md` for the ZIP importer and the inject contract.
 
 ## Optional services
 

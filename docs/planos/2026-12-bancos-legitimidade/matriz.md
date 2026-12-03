@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Matriz de teste por banco
 
 Preencher com resultado observado. `OK` = passou, `BLOQ` = bloqueou,

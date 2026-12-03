@@ -34,7 +34,6 @@ async function visit(path, waitMs) {
 
 try {
   await visit('/login', 500);
-  await visit('/landing', 1200);
 
   const login = await context.request.post(BASE + '/api/login', {
     data: { login: LOGIN, password: PASSWORD },

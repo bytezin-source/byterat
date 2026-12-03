@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Achado — leitura de saldo e recursos bancários no `view/vida`
 
 Fonte: agente de comparação (2026-12-01), somente leitura. Evidência nos dois

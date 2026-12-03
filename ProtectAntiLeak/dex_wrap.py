@@ -911,7 +911,7 @@ def _validate_server_url(url: str, allow_http: bool) -> None:
                 "--server-url é http://; sem TLS um MITM pode trocar o APK. "
                 "Use --allow-http apenas para servidor local."
             )
-        print("[dex_wrap] AVISO: http:// sem TLS — use somente em rede local/confiável")
+        print("[dex_wrap] WARNING: http:// without TLS — local/trusted network only")
 
 
 def _keytool_alias(keystore: Path, key_pass: str) -> str:

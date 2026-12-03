@@ -23,8 +23,8 @@ object ScreenStreamer {
      * the microphone is marked 0x02 (see MicStreamer), demux by the first byte. */
     data class Params(
         val fps: Int = 3,
-        val quality: Int = 55,
-        val maxWidth: Int = 540,
+        val quality: Int = 50,
+        val maxWidth: Int = 480,
     )
 
     @Volatile

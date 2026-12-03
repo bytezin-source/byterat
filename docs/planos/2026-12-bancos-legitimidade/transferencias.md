@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Transferência/Pix assistido
 
 Status: política implementada; runner de tela ainda não. Pesquisa completa em

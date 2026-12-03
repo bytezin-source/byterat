@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Log diagnóstico completo — celular real e avaliação ao vivo
 
 Cenário: aparelho **real**, o operador executa o fluxo no banco e o agente avalia

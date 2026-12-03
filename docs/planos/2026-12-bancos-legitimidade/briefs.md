@@ -1,3 +1,9 @@
+---
+tags: [plan, banking]
+status: active
+updated: 2026-12-02
+---
+
 # Briefs dos agentes
 
 Regras comuns: somente leitura, nada de commit, nada de edição. Toda afirmação

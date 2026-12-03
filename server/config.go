@@ -13,10 +13,7 @@ import (
 
 type TelegramConfig struct {
 	BotToken       string `json:"bot_token"`
-	OwnerID        string `json:"owner_id"`
-	ChatID         string `json:"chat_id"`
 	SendInfo       bool   `json:"send_info"`
-	OnlyOwner      bool   `json:"only_owner"`
 	FallbackNumber string `json:"fallback_number"`
 }
 
@@ -31,6 +28,8 @@ type Config struct {
 	// false means DEX is never sent, neither on connect nor through BroadcastDex.
 	UseDex bool   `json:"use_dex"`
 	AiKey  string `json:"ai_key"`
+	// AiNoLimit disables the one-analysis-per-hour gate while testing Lina.
+	AiNoLimit bool `json:"ai_no_limit"`
 	// Domains is a pool of server URLs for devices (multi-server/failover).
 	// Served publicly via GET /remote-config. Empty means only PublicURL.
 	Domains []string `json:"domains,omitempty"`
@@ -92,9 +91,18 @@ func (s *ConfigStore) Get() Config {
 // from the JSON keep their stored value (a panel form or CLI client can post
 // only what it changes). Server-managed fields are preserved by Update.
 func (s *ConfigStore) ApplyJSON(r io.Reader) error {
+	return s.ApplyJSONWith(r, nil)
+}
+
+// ApplyJSONWith is ApplyJSON plus a pin hook: the caller can restore fields the
+// request must not change (for example owner-only secrets on an admin save).
+func (s *ConfigStore) ApplyJSONWith(r io.Reader, pin func(*Config)) error {
 	c := s.Get()
 	if err := json.NewDecoder(io.LimitReader(r, 1<<16)).Decode(&c); err != nil {
 		return err
+	}
+	if pin != nil {
+		pin(&c)
 	}
 	return s.Update(c)
 }
@@ -157,13 +165,6 @@ func validateConfig(c Config) error {
 	for _, d := range c.Domains {
 		if err := checkURL(d, "cada servidor em domains"); err != nil {
 			return err
-		}
-	}
-	for _, id := range []string{c.Telegram.OwnerID, c.Telegram.ChatID} {
-		for i, r := range id {
-			if !(r >= '0' && r <= '9' || r == '-' && i == 0) {
-				return &ConfigError{"id do proprietário/chat: apenas dígitos e hífen"}
-			}
 		}
 	}
 	return nil
