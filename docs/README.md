@@ -70,6 +70,7 @@ Read `apk/README.md` first; it has the role-based order.
 | `planos/2026-12-bancos-legitimidade/` | active — legitimacy, modes, bank matrix |
 | `planos/2026-12-multi-app-perfis/` | active — multi-app profiles |
 | `planos/2026-12-consolidacao/` | active — operator approved the order |
+| `planos/2026-12-reliability-0.2.2/` | draft — 0.2.2 plan, awaiting approval |
 | `reports/2026-11-audit-summary.md` | reference — audit digest and open IDs |
 | `reports/2026-12-03-bytepass-lessons.md` | historical — reusable bypass lessons after service removal |
 

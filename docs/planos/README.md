@@ -24,6 +24,7 @@ or closed.
 | `2026-12-bancos-legitimidade/` | active | BR/EU banking legitimacy, modes, matrix |
 | `2026-12-multi-app-perfis/` | active | multiple app profiles per device |
 | `2026-12-consolidacao/` | active — operator approved | landing, Telegram, accounts, Lina, BytePass, Play Protect |
+| `2026-12-reliability-0.2.2/` | draft — awaiting approval | skeleton/touch, capture dispatch, diag ANR, state, loader |
 
 ## Done
 
