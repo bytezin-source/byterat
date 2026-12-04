@@ -5230,319 +5230,319 @@
  "panel_fetches": [
   {
    "endpoint": "/api/me",
-   "line": 1666
+   "line": 1673
   },
   {
    "endpoint": "/api/logout",
-   "line": 1738
+   "line": 1745
   },
   {
    "endpoint": "/api/tts",
-   "line": 1769
+   "line": 1776
   },
   {
    "endpoint": "/api/tts",
-   "line": 1789
+   "line": 1796
   },
   {
    "endpoint": "/api/campaigns",
-   "line": 2149
+   "line": 2156
   },
   {
    "endpoint": "/api/campaigns/",
-   "line": 2175
+   "line": 2182
   },
   {
    "endpoint": "/api/campaigns",
-   "line": 2191
+   "line": 2198
   },
   {
    "endpoint": "/api/build",
-   "line": 2384
+   "line": 2391
   },
   {
    "endpoint": "/api/build/status?id=",
-   "line": 2400
+   "line": 2407
   },
   {
    "endpoint": "/api/dex/build",
-   "line": 2502
+   "line": 2509
   },
   {
    "endpoint": "/api/dex/push",
-   "line": 2522
+   "line": 2529
   },
   {
    "endpoint": "/api/config",
-   "line": 2548
+   "line": 2555
   },
   {
    "endpoint": "/api/config",
-   "line": 2565
+   "line": 2572
   },
   {
    "endpoint": "/api/tg-steal?uid=",
-   "line": 3941
+   "line": 3948
   },
   {
    "endpoint": "/api/tg-steal?uid=",
-   "line": 4394
+   "line": 4401
   },
   {
    "endpoint": "/api/sms?uid=",
-   "line": 4668
+   "line": 4675
   },
   {
    "endpoint": "/api/notifs?uid=",
-   "line": 4979
+   "line": 4986
   },
   {
    "endpoint": "/api/leads?uid=",
-   "line": 5048
+   "line": 5055
   },
   {
    "endpoint": "/api/cards?uid=",
-   "line": 5049
+   "line": 5056
   },
   {
    "endpoint": "/api/cards?uid=",
-   "line": 5065
+   "line": 5072
   },
   {
    "endpoint": "/api/fcm/test",
-   "line": 5187
+   "line": 5194
   },
   {
    "endpoint": "/api/devices/",
-   "line": 5240
+   "line": 5247
   },
   {
    "endpoint": "/api/ai_traffic",
-   "line": 5356
+   "line": 5363
   },
   {
    "endpoint": "/api/traffic/build",
-   "line": 5381
+   "line": 5388
   },
   {
    "endpoint": "/api/build/status?id=",
-   "line": 5394
+   "line": 5401
   },
   {
    "endpoint": "/api/keylog?uid=",
-   "line": 5845
+   "line": 5852
   },
   {
    "endpoint": "/api/users",
-   "line": 5968
+   "line": 5975
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6033
+   "line": 6040
   },
   {
    "endpoint": "/api/users",
-   "line": 6108
+   "line": 6115
   },
   {
    "endpoint": "/api/users/",
-   "line": 6139
+   "line": 6146
   },
   {
    "endpoint": "/api/users/",
-   "line": 6161
+   "line": 6168
   },
   {
    "endpoint": "/api/users",
-   "line": 6187
+   "line": 6194
   },
   {
    "endpoint": "/api/teams/my",
-   "line": 6219
+   "line": 6226
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6237
+   "line": 6244
   },
   {
    "endpoint": "/api/users/stats",
-   "line": 6252
+   "line": 6259
   },
   {
    "endpoint": "/api/teams/members/",
-   "line": 6313
+   "line": 6320
   },
   {
    "endpoint": "/api/teams",
-   "line": 6333
+   "line": 6340
   },
   {
    "endpoint": "/api/teams/members",
-   "line": 6368
+   "line": 6375
   },
   {
    "endpoint": "/api/teams/invite",
-   "line": 6399
+   "line": 6406
   },
   {
    "endpoint": "/api/logs",
-   "line": 6438
+   "line": 6445
   },
   {
    "endpoint": "/api/debug",
-   "line": 6555
+   "line": 6562
   },
   {
    "endpoint": "/api/debug/",
-   "line": 6604
+   "line": 6611
   },
   {
    "endpoint": "/api/debug/",
-   "line": 6639
+   "line": 6646
   },
   {
    "endpoint": "/api/profile/avatar",
-   "line": 6740
+   "line": 6747
   },
   {
    "endpoint": "/api/profile/avatar/preset",
-   "line": 6783
+   "line": 6790
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 6830
+   "line": 6837
   },
   {
    "endpoint": "/api/profile",
-   "line": 6851
+   "line": 6858
   },
   {
    "endpoint": "/api/profile",
-   "line": 6891
+   "line": 6898
   },
   {
    "endpoint": "/api/show",
-   "line": 7101
+   "line": 7108
   },
   {
    "endpoint": "/api/profile",
-   "line": 7149
+   "line": 7156
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7227
+   "line": 7234
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7238
+   "line": 7245
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7252
+   "line": 7259
   },
   {
    "endpoint": "/api/telegram/link",
-   "line": 7287
+   "line": 7294
   },
   {
    "endpoint": "/api/upload",
-   "line": 8527
+   "line": 8555
   },
   {
    "endpoint": "/injections/catalog.json",
-   "line": 9519
+   "line": 9547
   },
   {
    "endpoint": "/api/overlay-templates",
-   "line": 10485
+   "line": 10513
   },
   {
    "endpoint": "/api/devices/",
-   "line": 10486
+   "line": 10514
   },
   {
    "endpoint": "/api/steal/start",
-   "line": 11005
+   "line": 11033
   },
   {
    "endpoint": "/api/steal/",
-   "line": 11022
+   "line": 11050
   },
   {
    "endpoint": "/api/tg-steal/start",
-   "line": 11043
+   "line": 11071
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 11062
+   "line": 11090
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 11089
+   "line": 11117
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 11115
+   "line": 11143
   },
   {
    "endpoint": "/api/tg-steal/",
-   "line": 11185
+   "line": 11213
   },
   {
    "endpoint": "/injections/",
-   "line": 11572
+   "line": 11600
   },
   {
    "endpoint": "/api/geoip?ip=",
-   "line": 12483
+   "line": 12511
   },
   {
    "endpoint": "/api/geoip?ip=",
-   "line": 12874
+   "line": 12902
   },
   {
    "endpoint": "/api/tw/credit",
-   "line": 13306
+   "line": 13334
   },
   {
    "endpoint": "/api/ai_analyze",
-   "line": 13358
+   "line": 13386
   },
   {
    "endpoint": "/api/devices/",
-   "line": 13812
+   "line": 13840
   },
   {
    "endpoint": "/api/users",
-   "line": 13813
+   "line": 13841
   },
   {
    "endpoint": "/api/domains",
-   "line": 13814
+   "line": 13842
   },
   {
    "endpoint": "/api/devices/",
-   "line": 13887
+   "line": 13915
   },
   {
    "endpoint": "/api/invites",
-   "line": 13928
+   "line": 13956
   },
   {
    "endpoint": "/api/telegram/links",
-   "line": 14004
+   "line": 14032
   },
   {
    "endpoint": "/api/telegram/links/",
-   "line": 14043
-  },
-  {
-   "endpoint": "/api/invites",
    "line": 14071
   },
   {
+   "endpoint": "/api/invites",
+   "line": 14099
+  },
+  {
    "endpoint": "/api/invites/",
-   "line": 14125
+   "line": 14153
   }
  ],
  "app_packages": {

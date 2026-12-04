@@ -44,7 +44,7 @@ Anchors are stable: `../ai-map.json` points module docs here.
 
 | Capability | Where | Precondition / limit |
 | --- | --- | --- |
-| Live screen | `screen/ScreenStreamer.kt` | accessibility + screenshot; params accept 1-15 fps, pacing is ~1-3 fps; quality 20-90, width 240-1080 |
+| Live screen | `screen/ScreenStreamer.kt` | accessibility + screenshot; params accept 3-5 fps, pacing is capped near 3 fps by the system; quality 20-90, width 240-1080 |
 | Black-frame compensation | `ScreenStreamer.kt:178-205` | detects mostly-black frames and amplifies; `FLAG_SECURE` still needs skeleton |
 | Skeleton mode | `screen/SkeletonDumper.kt`, panel canvas | a11y tree boxes; VNC stays warm behind it; screen does not shrink |
 | HVNC overlay | `screen/HvncOverlay.kt` | a11y overlay; can hide the real screen and block touch |

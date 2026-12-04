@@ -7,8 +7,8 @@
   "cert_sha256": "335fad60c149f2a476b4749b837a3e406df0704a9eec659a939d37bd3d2b6213",
   "created_at": 1796319384,
   "created_by": "admin",
-  "next_version_code": 1796335782,
+  "next_version_code": 1796339814,
   "loader_package": "com.w.tb.jxxcp",
-  "last_built_at": 1796335935,
-  "build_count": 5
+  "last_built_at": 1796339938,
+  "build_count": 6
 }

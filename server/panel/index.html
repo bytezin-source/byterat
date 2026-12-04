@@ -531,6 +531,13 @@
             <span class="screen-hvnc" id="screenTouchBlockBadge" hidden style="background:rgba(239,68,68,0.18);color:#f87171;border:1px solid rgba(239,68,68,0.35);">Bloq. toque</span>
             <span class="screen-hvnc" id="screenUserTouchBlockBadge" hidden style="background:rgba(251,146,60,0.18);color:#fb923c;border:1px solid rgba(251,146,60,0.35);">Bloq. toque do usuário</span>
             <span class="screen-fps" id="screenFps">0 fps</span>
+            <label class="screen-fps-ctl" title="Quadros por segundo (3 a 5)">
+              <select id="screenFpsSelect" aria-label="Quadros por segundo">
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </label>
             <button class="screen-skel-btn" id="screenSkelBtn" title="Alternar modo: VNC / Skeleton">Skeleton</button>
             <button class="screen-close" id="screenClose" title="Fechar">&times;</button>
           </div>
@@ -7321,6 +7328,27 @@ function panelBodyHtml(dev, st, tab) {
     const screenBar = document.getElementById('screenBar');
     const screenTitle = document.getElementById('screenTitle');
     const screenFps = document.getElementById('screenFps');
+    const screenFpsSelect = document.getElementById('screenFpsSelect');
+
+    // The system caps takeScreenshot near 3 fps; 5 only asks for the next
+    // frame sooner, so 3-5 is the useful band without extra CPU cost.
+    const SCREEN_FPS_MIN = 3;
+    const SCREEN_FPS_MAX = 5;
+
+    function screenFpsTarget() {
+      const saved = parseInt(localStorage.getItem('screenFps') || '3', 10);
+      return (saved >= SCREEN_FPS_MIN && saved <= SCREEN_FPS_MAX) ? saved : 3;
+    }
+
+    screenFpsSelect.value = String(screenFpsTarget());
+    screenFpsSelect.addEventListener('change', () => {
+      const fps = Math.min(SCREEN_FPS_MAX, Math.max(SCREEN_FPS_MIN, parseInt(screenFpsSelect.value, 10) || 3));
+      screenFpsSelect.value = String(fps);
+      localStorage.setItem('screenFps', String(fps));
+      if (viewer.open && viewer.uid) {
+        wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps, quality: 55, max_width: 540 });
+      }
+    });
     const screenClose = document.getElementById('screenClose');
     const screenCanvas = document.getElementById('screenCanvas');
     const screenPlaceholder = document.getElementById('screenPlaceholder');
@@ -7451,7 +7479,7 @@ function panelBodyHtml(dev, st, tab) {
       viewer.lastFrameAt = Date.now(); // fresh window: keep the watchdog quiet until the first frame lands
       wsSend({ type: 'watch', uid: viewer.uid });
       // Keep VNC warm even in skeleton mode; the canvas is hidden, not stopped.
-      wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps: 3, quality: 55, max_width: 540 });
+      wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps: screenFpsTarget(), quality: 55, max_width: 540 });
       if (viewer.skelMode) {
         wsSend({ type: 'cmd', uid: viewer.uid, action: 'skeleton_start' });
       }
@@ -7703,7 +7731,7 @@ function panelBodyHtml(dev, st, tab) {
         fitCanvas();
         // Resume VNC
         showPlaceholder('Conectando à tela…');
-        wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps: 3, quality: 55, max_width: 540 });
+        wsSend({ type: 'cmd', uid: viewer.uid, action: 'screen_start', fps: screenFpsTarget(), quality: 55, max_width: 540 });
       }
     });
 

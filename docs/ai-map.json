@@ -702,6 +702,7 @@
       "doc": "docs/apk/capacidades.md#controle-de-tela",
       "invariants": [
         "Screenshot streaming requires an attached accessibility service. Capture targets the default display and uses an in-flight guard. app/src/app/java/com/bytrat/core/screen/ScreenStreamer.kt:76–85, 110–132",
+        "FPS is clamped to 3-5 in the command handler and in the frame interval; the system still caps capture near 3 fps. app/src/app/java/com/bytrat/core/net/CommandHandler.kt:121, app/src/app/java/com/bytrat/core/screen/ScreenStreamer.kt:259",
         "Swipe and scroll reject coordinates outside the normalized range from zero to one. app/src/app/java/com/bytrat/core/screen/GestureInjector.kt:81–82, 106–107",
         "A one-shot tree snapshot requires an active-window root. Tree traversal includes at most 60 children per node and stops descending at depth 14. app/src/app/java/com/bytrat/core/screen/SkeletonDumper.kt:87–88, 165–172",
         "The touch blocker has a timeout renewed by blocked touches. Network-loss handling posts blocker removal, and service detach clears the blocker state. app/src/app/java/com/bytrat/core/screen/HvncOverlay.kt:50–51, 70–84, 144–148, 192–198"
@@ -709,7 +710,7 @@
       "tests": [
         "app/src/test/java/com/bytrat/core/bg/TouchBlockStateTest.kt"
       ],
-      "verify": "rg -n -C 2 'captureInFlight|DEFAULT_DISPLAY|depth < 14|coerceAtMost\\(60\\)|releaseTouchOnNetworkLoss' app/src/app/java/com/bytrat/core/screen",
+      "verify": "rg -n -C 2 'captureInFlight|DEFAULT_DISPLAY|depth < 14|coerceAtMost\\(60\\)|releaseTouchOnNetworkLoss|coerceIn\\(3, 5\\)' app/src/app/java/com/bytrat/core/screen",
       "paths": [
         "app/src/app/java/com/bytrat/core/screen"
       ]
@@ -1386,7 +1387,8 @@
         "The wallpaper picker cover-crops the selected photo to 1080x2340 on a canvas and uploads a JPEG; the preview keeps a fixed 9:19.5 frame. server/panel/index.html:8498",
         "Staff edit a user role and can_team through PATCH /api/users/{id}; admins cannot edit another admin, the owner row and self stay read-only, delete is owner-only. server/panel/index.html:6124, server/users.go:288",
         "The theme card lives on the Profile page so every role can pick skeet or crimson; the sidebar toggle remains. server/panel/index.html:1291",
-        "The build page and news warn that the APK currently needs Android 11+. server/panel/index.html:265"
+        "The build page and news warn that the APK currently needs Android 11+. server/panel/index.html:265",
+        "The screen viewer offers a persisted FPS select clamped to 3-5 and re-sends screen_start on change. server/panel/index.html:534"
       ],
       "tests": [
         "scripts/tests/test_panel_extract.py",

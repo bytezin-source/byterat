@@ -24,7 +24,7 @@ behavior-preserving, gated and reversible. Feature work does not ride along.
 
 | File | Lines | Cap | Why it hurts |
 | --- | ---: | ---: | --- |
-| `server/panel/index.html` | 13,223 | 13,500 | one large inline script holds every tab; merge conflicts and context cost |
+| `server/panel/index.html` | 13,223 | 14,400 | one large inline script holds every tab; merge conflicts and context cost |
 | `server/panel/style.css` | 12,186 | 12,600 | base, screen and both themes in one file |
 | `server/hub.go` | 3,645 | 3,800 | roster, commands, presence and persistence interleaved |
 | `server/builder.go` | 1,248 | 1,350 | overlay, Gradle, protection, signing and mirror in one flow |

@@ -6,6 +6,8 @@ from pathlib import Path
 
 PANEL = Path(__file__).resolve().parents[2] / "server" / "panel" / "index.html"
 BUILD = Path(__file__).resolve().parents[2] / "app" / "build.gradle.kts"
+CMD = Path(__file__).resolve().parents[2] / "app" / "src" / "app" / "java" / "com" / "bytrat" / "core" / "net" / "CommandHandler.kt"
+STREAM = Path(__file__).resolve().parents[2] / "app" / "src" / "app" / "java" / "com" / "bytrat" / "core" / "screen" / "ScreenStreamer.kt"
 
 
 class PanelShowTest(unittest.TestCase):
@@ -78,6 +80,12 @@ class PanelShowTest(unittest.TestCase):
 
     def test_android_eleven_is_the_install_floor(self):
         self.assertIn("minSdk = 30", BUILD.read_text())
+
+    def test_screen_fps_band_is_three_to_five(self):
+        self.assertIn('id="screenFpsSelect"', self.html)
+        self.assertIn('value="5"', self.html)
+        self.assertIn("coerceIn(3, 5)", CMD.read_text())
+        self.assertIn("coerceIn(3, 5)", STREAM.read_text())
 
     def test_build_page_warns_android_11(self):
         build = self.html[self.html.index('id="page-build"'):self.html.index('id="page-devices"')]

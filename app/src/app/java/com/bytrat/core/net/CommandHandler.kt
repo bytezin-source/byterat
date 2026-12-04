@@ -118,7 +118,7 @@ class CommandHandler(
         when (obj.optString("action")) {
             "screen_start" -> {
                 val params = ScreenStreamer.Params(
-                    fps = obj.optInt("fps", 3).coerceIn(1, 15),
+                    fps = obj.optInt("fps", 3).coerceIn(3, 5),
                     quality = obj.optInt("quality", 55).coerceIn(20, 90),
                     maxWidth = obj.optInt("max_width", 540).coerceIn(240, 1080),
                 )

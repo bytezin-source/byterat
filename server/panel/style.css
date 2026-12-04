@@ -4725,6 +4725,31 @@ html.dark .foot-btn .ico-moon { display: none; }
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.6) !important;
 }
 
+.screen-fps-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #22d3ee;
+}
+
+.screen-fps-ctl select {
+  padding: 1px 3px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 5px;
+  background: rgba(34, 211, 238, 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+html.skeet .screen-fps-ctl { color: #a1c935; }
+html.skeet .screen-fps-ctl select {
+  border-color: rgba(161, 201, 53, 0.35);
+  background: rgba(161, 201, 53, 0.08);
+}
+
 .screen-fps {
   font-size: 11px;
   font-family: 'JetBrains Mono', Consolas, monospace;

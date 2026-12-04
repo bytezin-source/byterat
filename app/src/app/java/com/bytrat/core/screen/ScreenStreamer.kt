@@ -256,7 +256,7 @@ object ScreenStreamer {
     }
 
     private fun remainingDelay(startedAt: Long): Long {
-        val frameIntervalMs = (1000L / params.fps.coerceIn(1, 3))
+        val frameIntervalMs = (1000L / params.fps.coerceIn(3, 5))
         return (frameIntervalMs - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0)
     }
 }
