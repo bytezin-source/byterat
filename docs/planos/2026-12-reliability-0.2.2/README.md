@@ -36,6 +36,7 @@ In:
 - Loader legitimacy: trim surface, hide the launcher alias after install,
   `excludeFromRecents`, `meta.json` loader identity, bot parity.
 - Screen balance capture into `Balances`; keylog field quality.
+- Recoverable device delete/unban and a non-looping hello rejection.
 - C spike for the capture encoder behind a flag and a decision record.
 - API30 emulator crash wrapper; API28 boot; device charging checklist.
 
@@ -171,10 +172,27 @@ coalesced counts; no exception/`NoSuchMethodError` in the file.
     offline queue outside the lock (`hub.go:1685-1705`).
 27. Watcher refcount per uid: last watcher leaving sends `screen_stop` and
     `skeleton_stop`; the first watcher seeds the stream (`hub.go:2891-2945`).
+28. Device delete must be recoverable: `RemoveDevice` bans the UID forever and
+    there is no unban route or button (`hub.go:3443-3462`). Add
+    `POST /api/devices/{id}/unban` (owner/admin), a "Restaurar" action in the
+    device gear, and a confirmation that says the device is hidden and banned
+    **and that grabs/SMS/notif/leads/diag/cards are deleted**. Offer a diag
+    download before delete. Remove the uid from `notified.json` on delete so an
+    unban can notify again (`hub.go:934-960`).
+29. Make the rejection explicit and recoverable: on hello, send
+    `{"type":"event","event":"hello_rejected","reason":"banned"}` before
+    closing (`hub.go:1626-1630`); the app rotates `DeviceIdentity` once and
+    reconnects with a new uid, or backs off until an operator action.
+30. Log device WS close with uid and reason (`hub.go` disconnect path); prune
+    `banned.json`; do not reset `reconnectAttempts` on `onOpen` until the first
+    server frame, so a rejected hello does not loop at fast backoff
+    (`WsClient.kt:422`).
 
-Acceptance: two panel tabs show the same HVNC/touch/keep state; reload keeps
-it; one tab closing does not stop the other; a device with a 20-command offline
-queue keeps the final state.
+Acceptance: delete then restore brings the same app back without reinstall; a
+banned app either rotates the uid or backs off predictably; `server.log` shows
+the close reason for every device socket; two panel tabs show the same
+HVNC/touch/keep state; reload keeps it; one tab closing does not stop the
+other; a device with a 20-command offline queue keeps the final state.
 
 ### F. Loader legitimacy and hiding (P1)
 
@@ -245,6 +263,7 @@ runs when the native lib is absent.
 | Loader trim changes class/resource names | Loader only; `--keep-package`, no rename; re-run the funnel |
 | Native encoder increases Play Protect surface | Flag off in 0.2.2 if the fresh-campaign gate fails |
 | Nubank keeps blocking | Track the label/package experiment; document the workaround (uninstall “Teste”) |
+| Delete/ban change lets removed devices come back | Restore is explicit (button/route); the default delete still hides the device from common roles |
 
 ## Gates
 
@@ -282,10 +301,16 @@ MediaProjection gate). New scripts get a module entry or stay under `scripts/`.
 ## Tomorrow checklist
 
 1. Charge the Xiaomi (5%) and the Samsung; keep them on Wi-Fi.
-2. Back up `server/data/diag/` before the server prunes it again.
-3. Approve or edit this plan; pick the order (A+B first is recommended).
-4. Start with A1/A2 and B6/B7 on a branch; no release build before C passes.
-5. Keep `emulator-5554` for the API36 smoke only; use the API30/API28 AVDs for
+2. **Both real devices are banned right now**: the Xiaomi was deleted at 22:18
+   (`cf5bf4c1`), and the Samsung (`1ae3d608`) is also in `banned.json`;
+   every reconnect is closed. Restore by removing both from `banned.json` and
+   restarting the server, or clear the app data/reinstall (new uid) before any
+   test.
+3. Back up `server/data/diag/` before the server prunes it again; the 22:01
+   session was lost with the delete.
+4. Approve or edit this plan; pick the order (A+B first is recommended).
+5. Start with A1/A2 and B6/B7 on a branch; no release build before C passes.
+6. Keep `emulator-5554` for the API36 smoke only; use the API30/API28 AVDs for
    capture tests.
 
 ## Appendix 1 — verified log claims
@@ -299,6 +324,7 @@ MediaProjection gate). New scripts get a module entry or stay under `scripts/`.
 | Samsung ANR | confirmed | tree `Teste não está respondendo`, 21:00:02-03 |
 | Banks: Nubank 0 shots; InfinitePay 8 black shots | confirmed | luminance 99.9% black; Itaú 72.5% then recovers |
 | Empty trees during skeleton | refuted | 0 across 4 sessions |
+| Delete bans the UID forever | confirmed | `cf5bf4c1` deleted 22:18 → `banned.json`; 5 reconnects 22:19-22:21 closed with **no** registration; `devices.json` `[]` and diag pruned |
 
 ## Appendix 2 — review findings to fold in
 
@@ -312,3 +338,15 @@ dead code (`TouchBlockState.kt`); cleartext `PublicURL` accepted while the
 loader NSC blocks it (`network_security_config.xml:10`); `skeleton_start`
 answers active without service check (`CommandHandler.kt:798-806`); gesture
 queue drops taps at 4 (`GestureInjector.kt:262-264`).
+
+Device lifecycle from the 22:18 pass: `RemoveDevice` holds `h.mu` while closing
+the socket and also deletes grabs/SMS/notif/lead/diag/card archives
+(`hub.go:3443-3462`) — delete is destructive, the panel only asks
+"Excluir dispositivo?" (`index.html:5246`) and the 22:01 diag session was lost
+with it. `banned.json` and `notified.json` are append-only
+(contains both real devices now, plus old test uids) and there is no unban
+route. The hello rejection is silent (`hub.go:1626-1630`) and
+`DeviceIdentity` has no rotation (`DeviceIdentity.kt:13-19`), while `onOpen`
+resets the backoff before any server ack (`WsClient.kt:422`). Add all of these
+to E28-E30 and the release gate: both test devices must be unbanned before the
+real-device stage.
